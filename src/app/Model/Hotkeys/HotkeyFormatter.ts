@@ -1,18 +1,6 @@
 import {Injectable} from '@angular/core';
 import {HotkeyBinding} from '@src/Model/Hotkeys/HotkeyBinding';
 
-const KEY_NAMES: Record<string, string> = {
-	' ': 'Space',
-	'Escape': 'Esc',
-	'Delete': 'Del',
-	'ArrowUp': '↑',
-	'ArrowDown': '↓',
-	'ArrowLeft': '←',
-	'ArrowRight': '→',
-	'PageUp': 'PgUp',
-	'PageDown': 'PgDn',
-};
-
 /**
  * For a printable non-letter the browser bakes Shift into the character itself ("+" is Shift and "=" on most
  * layouts), so comparing Shift separately would never match: the signature drops Shift for those keys only.
@@ -20,6 +8,18 @@ const KEY_NAMES: Record<string, string> = {
 @Injectable({providedIn: 'root'})
 export class HotkeyFormatter
 {
+
+	private static readonly KEY_NAMES: Record<string, string> = {
+		' ': 'Space',
+		'Escape': 'Esc',
+		'Delete': 'Del',
+		'ArrowUp': '↑',
+		'ArrowDown': '↓',
+		'ArrowLeft': '←',
+		'ArrowRight': '→',
+		'PageUp': 'PgUp',
+		'PageDown': 'PgDn',
+	};
 
 	public format(binding: HotkeyBinding | null): string
 	{
@@ -87,7 +87,7 @@ export class HotkeyFormatter
 	private keyName(key: string): string
 	{
 		const normalized = this.normalizeKey(key);
-		return KEY_NAMES[normalized] ?? (normalized.length === 1 ? normalized.toUpperCase() : normalized);
+		return HotkeyFormatter.KEY_NAMES[normalized] ?? (normalized.length === 1 ? normalized.toUpperCase() : normalized);
 	}
 
 	private compact(binding: HotkeyBinding): HotkeyBinding

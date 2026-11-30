@@ -6,6 +6,7 @@ import {AuthLayoutComponent} from '@src/Components/Auth/AuthLayoutComponent';
 import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderButtonsComponent';
 import {AuthApiService} from '@src/Model/API/AuthApiService';
 import {AuthReturnUrlService} from '@src/Model/Auth/AuthReturnUrlService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	selector: 'auth-register',
@@ -42,7 +43,7 @@ export class RegisterComponent
 				this.loading = false;
 			},
 			error: (err: HttpErrorResponse) => {
-				this.error = (err.error as {error?: string})?.error ?? 'Registration failed. Please try again.';
+				this.error = ApiErrorMessage.of(err, 'Registration failed. Please try again.');
 				this.loading = false;
 			},
 		});

@@ -130,20 +130,12 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 
 	private read(key: string): OfflineMirror<T> | null
 	{
-		const raw = this.storage.getItem(key);
-		if (raw === null) {
-			return null;
-		}
-		try {
-			return JSON.parse(raw) as OfflineMirror<T>;
-		} catch {
-			return null;
-		}
+		return this.storage.getJson(key) as OfflineMirror<T> | null;
 	}
 
 	private write(key: string, mirror: OfflineMirror<T>): void
 	{
-		this.storage.setItem(key, JSON.stringify(mirror));
+		this.storage.setJson(key, mirror);
 	}
 
 }

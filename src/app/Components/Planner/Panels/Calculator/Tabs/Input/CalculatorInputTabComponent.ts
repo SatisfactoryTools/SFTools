@@ -96,7 +96,7 @@ export class CalculatorInputTabComponent implements OnDestroy
 
 	public defaultWeightFor(itemClassName: string): number
 	{
-		const item = this.versionManager.activeVersionData()?.searchItemByClassName(itemClassName);
+		const item = this.versionManager.activeItem(itemClassName);
 		if (!item) return 1;
 		const resourceWeight = this.resourceWeights()[itemClassName];
 		if (resourceWeight !== undefined) return this.weightResolver.round(resourceWeight / 2);

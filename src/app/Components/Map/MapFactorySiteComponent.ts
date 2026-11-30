@@ -113,12 +113,12 @@ export class MapFactorySiteComponent
 
 	public iconHash(row: FactorySiteRow): string | null
 	{
-		return this.versionManager.activeVersionData()?.iconForClassName(row.className) ?? null;
+		return this.versionManager.activeIcon(row.className);
 	}
 
 	public rate(row: FactorySiteRow, amount: number): string
 	{
-		return this.rateFormatter.rate(amount, this.versionManager.activeVersionData()?.searchItemByClassName(row.className) ?? null);
+		return this.rateFormatter.rate(amount, this.versionManager.activeItem(row.className));
 	}
 
 	public shortfall(row: FactorySiteRow): boolean

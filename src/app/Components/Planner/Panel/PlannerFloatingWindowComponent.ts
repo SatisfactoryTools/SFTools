@@ -10,8 +10,6 @@ import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeasurer';
 
-const OVERFLOW_BUTTON_WIDTH = 30;
-
 @Component({
 	selector: 'planner-floating-window',
 	templateUrl: './PlannerFloatingWindowComponent.html',
@@ -150,6 +148,8 @@ const OVERFLOW_BUTTON_WIDTH = 30;
 export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewChecked, OnDestroy
 {
 
+	private static readonly OVERFLOW_BUTTON_WIDTH = 30;
+
 	@Input() public group!: FloatingGroup;
 
 	public readonly faAnglesRight = faAnglesRight;
@@ -229,7 +229,7 @@ export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewC
 		const widths = Array.from(measure.children).map(child => child.getBoundingClientRect().width);
 		// The help button takes a fixed slice of the bar, so only the rest is for tabs.
 		const available = bar.clientWidth - (this.helpRef?.nativeElement.offsetWidth ?? 0);
-		const count = this.measurer.fit(available, widths, OVERFLOW_BUTTON_WIDTH);
+		const count = this.measurer.fit(available, widths, PlannerFloatingWindowComponent.OVERFLOW_BUTTON_WIDTH);
 		if (count !== this.visibleTabCountSignal()) {
 			this.visibleTabCountSignal.set(count);
 		}

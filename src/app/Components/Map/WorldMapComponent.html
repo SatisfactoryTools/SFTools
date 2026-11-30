@@ -8,16 +8,16 @@
 			[symbols]="location.layers().symbols"
 			[clusters]="location.layers().isLayerOn('clusters')"
 			[coordinates]="coordinates()"
-			[areas]="areaOutlines()"
-			[pins]="pins()"
-			[drafting]="drafting()"
-			[draft]="draft() ?? []"
-			[measuring]="measuring()"
-			[measure]="measure() ?? []"
-			[highlight]="highlight()"
-			[focus]="focus()"
-			[heatmap]="heatmap()"
-			[spots]="spots()"
+			[areas]="overlays.areas()"
+			[pins]="overlays.pins()"
+			[drafting]="draw.editing()"
+			[draft]="draw.points() ?? []"
+			[measuring]="measure.editing()"
+			[measure]="measure.points() ?? []"
+			[highlight]="mapFocus.highlight()"
+			[focus]="mapFocus.focus()"
+			[heatmap]="overlays.heatmap()"
+			[spots]="overlays.spots()"
 			[siteFocus]="siteFocus()"
 			[siteClicks]="siteClicks()"
 			[marksEditable]="true"
@@ -25,9 +25,9 @@
 			(markToggle)="onMarkToggle($event)"
 			(pinRemove)="removePin($event)"
 			(viewChange)="onViewChange($event)"
-			(draftPoint)="addPoint($event)"
+			(draftPoint)="draw.add($event)"
 			(draftClose)="finishDrawing()"
-			(measurePoint)="addMeasurePoint($event)"
+			(measurePoint)="measure.add($event)"
 			(measureEnd)="finishMeasuring()"
 			(keydown.escape)="onEscape($event)"
 		/>
@@ -46,8 +46,8 @@
 				<button
 					type="button"
 					class="btn btn-sm btn-dark"
-					[class.active]="measuring()"
-					[attr.aria-pressed]="measuring()"
+					[class.active]="measure.editing()"
+					[attr.aria-pressed]="measure.editing()"
 					tooltip="Measure a distance" placement="bottom" container="body"
 					aria-label="Measure a distance"
 					(click)="startMeasuring()"
@@ -64,7 +64,7 @@
 			</div>
 			<map-game (load)="openSaveDialog()"/>
 			<span class="map-game-extra"><ng-content/></span>
-			<map-search [entries]="searchEntries()" [coordinates]="coordinates()" (pick)="onSearch($event)" (cleared)="clearHighlight()" (activated)="markers.requestCollectibles()"/>
+			<map-search [entries]="search.entries()" [coordinates]="coordinates()" (pick)="search.pick($event)" (cleared)="mapFocus.clearHighlight()" (activated)="markers.requestCollectibles()"/>
 		</div>
 
 		@switch (sidePanel()) {
@@ -72,7 +72,7 @@
 				<div class="map-game-panel">
 					<map-layers
 						class="shadow"
-						[layers]="layers()"
+						[layers]="overlays.layers()"
 						[state]="location.layers()"
 						[photo]="backgrounds.photo()"
 						(stateChange)="onLayersChange($event)"
@@ -139,11 +139,11 @@
 							@if (isFolder()) {
 								<plan-tree-icon kind="folder"/>
 							} @else {
-								<plan-tree-icon [iconHash]="targetIconHash()" [alt]="targetName() ?? ''"/>
+								<plan-tree-icon [iconHash]="targetIconHash()" [alt]="overlays.targetName() ?? ''"/>
 							}
 							<span class="d-flex flex-column" style="min-width: 0">
 								<span class="strip-kind text-secondary">{{ isFolder() ? 'Folder' : 'Plan' }}</span>
-								<span class="text-truncate">{{ targetName() }}</span>
+								<span class="text-truncate">{{ overlays.targetName() }}</span>
 							</span>
 						</div>
 					} @else {
@@ -156,7 +156,7 @@
 								<button
 									type="button"
 									class="btn btn-sm btn-dark"
-									[class.active]="planPanel() === 'area' || drafting()"
+									[class.active]="planPanel() === 'area' || draw.editing()"
 									[disabled]="areaButtonDisabled()"
 									[attr.aria-label]="areaButtonLabel()"
 									(click)="onAreaButton()"
@@ -212,7 +212,7 @@
 			</div>
 		}
 
-		@if (draft(); as points) {
+		@if (draw.points(); as points) {
 			<div #drawBar class="map-draw-bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 shadow">
 				<span class="small">
 					@if (points.length < 3) {
@@ -222,29 +222,29 @@
 					}
 				</span>
 				<span class="d-flex gap-2 ms-auto">
-					<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="undoPoint()">Undo</button>
-					<button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelDrawing()">Cancel</button>
+					<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="draw.undo()">Undo</button>
+					<button type="button" class="btn btn-sm btn-outline-secondary" (click)="draw.stop()">Cancel</button>
 					<button type="button" class="btn btn-sm btn-primary" [disabled]="points.length < 3" (click)="finishDrawing()">Finish</button>
 				</span>
 			</div>
-		} @else if (measure(); as points) {
+		} @else if (measure.points(); as points) {
 			<div #drawBar class="map-draw-bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 shadow">
 				<span class="small">
 					@if (points.length < 2) {
 						Click on the map to measure from point to point.
 					} @else {
 						<strong>{{ measureText() }}</strong>
-						@if (measuring()) {
+						@if (measure.editing()) {
 							&middot; double-click or press Enter to stop
 						}
 					}
 				</span>
 				<span class="d-flex gap-2 ms-auto">
-					@if (measuring()) {
-						<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="undoMeasurePoint()">Undo</button>
+					@if (measure.editing()) {
+						<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="measure.undo()">Undo</button>
 						<button type="button" class="btn btn-sm btn-primary" (click)="finishMeasuring()">Done</button>
 					} @else {
-						<button type="button" class="btn btn-sm btn-outline-secondary" (click)="stopMeasuring()">Clear</button>
+						<button type="button" class="btn btn-sm btn-outline-secondary" (click)="measure.stop()">Clear</button>
 					}
 				</span>
 			</div>

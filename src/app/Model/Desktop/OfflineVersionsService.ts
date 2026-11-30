@@ -10,13 +10,14 @@ import {OfflineCacheKey} from '@src/Model/Network/OfflineCacheKey';
 import {NotificationService} from '@src/Model/NotificationService';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.desktop.offlineVersions';
-/** Icon hashes are file-name safe; brush strings and the like are not icons. */
-const ICON_HASH = /^[A-Za-z0-9_-]+$/;
-
 @Injectable({providedIn: 'root'})
 export class OfflineVersionsService
 {
+
+	private static readonly STORAGE_KEY = 'sftools.desktop.offlineVersions';
+
+	/** Icon hashes are file-name safe; brush strings and the like are not icons. */
+	private static readonly ICON_HASH = /^[A-Za-z0-9_-]+$/;
 
 	private readonly versionsSignal: WritableSignal<Record<string, OfflineVersion>>;
 	public readonly versions: Signal<Record<string, OfflineVersion>>;
@@ -53,11 +54,6 @@ export class OfflineVersionsService
 	{
 		const entry = this.versionsSignal()[version.id];
 		return entry !== undefined && entry.dataPath !== version.dataPath;
-	}
-
-	public isDownloading(version: Version): boolean
-	{
-		return this.downloadSignal()?.versionId === version.id;
 	}
 
 	public async downloadVersion(version: Version): Promise<void>
@@ -116,7 +112,7 @@ export class OfflineVersionsService
 			value.forEach(entry => this.iconHashes(entry, found));
 		} else if (value !== null && typeof value === 'object') {
 			for (const [key, entry] of Object.entries(value)) {
-				if (key === 'icon' && typeof entry === 'string' && ICON_HASH.test(entry)) {
+				if (key === 'icon' && typeof entry === 'string' && OfflineVersionsService.ICON_HASH.test(entry)) {
 					found.add(entry);
 				} else {
 					this.iconHashes(entry, found);
@@ -143,17 +139,13 @@ export class OfflineVersionsService
 
 	private load(): Record<string, OfflineVersion>
 	{
-		try {
-			return JSON.parse(this.storage.getItem(STORAGE_KEY) ?? '{}') as Record<string, OfflineVersion>;
-		} catch {
-			return {};
-		}
+		return (this.storage.getJson(OfflineVersionsService.STORAGE_KEY) ?? {}) as Record<string, OfflineVersion>;
 	}
 
 	private store(versions: Record<string, OfflineVersion>): void
 	{
 		this.versionsSignal.set(versions);
-		this.storage.setItem(STORAGE_KEY, JSON.stringify(versions));
+		this.storage.setJson(OfflineVersionsService.STORAGE_KEY, versions);
 	}
 
 }

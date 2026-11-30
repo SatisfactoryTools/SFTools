@@ -1,12 +1,12 @@
 import {Injectable, Signal, computed, signal} from '@angular/core';
 import {GraphSnapshot} from '@src/Model/Planner/Graph/GraphSnapshot';
 
-const MAX_DEPTH = 50;
-
 /** Node position moves are deliberately not tracked. */
 @Injectable()
 export class GraphHistoryService
 {
+
+	private static readonly MAX_DEPTH = 50;
 
 	private readonly undoStackSignal = signal<GraphSnapshot[]>([]);
 	private readonly redoStackSignal = signal<GraphSnapshot[]>([]);
@@ -16,7 +16,7 @@ export class GraphHistoryService
 
 	public push(snapshot: GraphSnapshot): void
 	{
-		this.undoStackSignal.update(stack => [...stack, snapshot].slice(-MAX_DEPTH));
+		this.undoStackSignal.update(stack => [...stack, snapshot].slice(-GraphHistoryService.MAX_DEPTH));
 		this.redoStackSignal.set([]);
 	}
 

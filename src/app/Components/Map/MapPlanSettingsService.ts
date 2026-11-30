@@ -3,15 +3,17 @@ import {MapTargetSource} from '@src/Components/Map/MapTargetSource';
 import {MapPlanDefaults} from '@src/Model/Map/MapPlanDefaults';
 import {MapTarget} from '@src/Model/Map/MapTarget';
 import {MapConveyors} from '@src/Model/Planner/MapConveyors';
+import {Plan} from '@src/Model/Planner/Plan';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanSettings} from '@src/Model/Planner/PlanSettings';
+import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
 
 /** The map's own settings live in the plan's or folder's settings, next to the limits they produce. */
 @Injectable()
 export class MapPlanSettingsService
 {
 
-	public readonly target: Signal<MapTarget | null> = computed(() => this.targets.target());
+	public readonly target: Signal<MapTarget | null>;
 
 	/** A folder without its own settings shows what its plans start from. */
 	public readonly settings: Signal<PlanSettings | null> = computed(() => {
@@ -20,6 +22,26 @@ export class MapPlanSettingsService
 			return null;
 		}
 		return target.settings ?? (target.folder !== null ? this.planManager.effectiveFolderSettings(target.folder.id) : null);
+	});
+
+	/** The target plan, or every plan in the target folder. */
+	public readonly plans: Signal<Plan[] | null> = computed(() => {
+		const target = this.target();
+		if (target === null) {
+			return null;
+		}
+		return target.plan !== null ? [target.plan] : this.planManager.innerPlans(target.folder!.id);
+	});
+
+	public readonly calculated: Signal<boolean> = computed(() => this.plans()?.some(plan => plan.graph !== null) ?? false);
+
+	/** What the target mines, by resource class name. */
+	public readonly usage: Signal<Map<string, number> | null> = computed(() => {
+		const target = this.target();
+		if (target === null) {
+			return null;
+		}
+		return target.plan !== null ? this.pool.usageOfPlan(target.plan) : this.pool.usageInFolder(target.folder!.id);
 	});
 
 	public readonly conveyors: Signal<MapConveyors> = computed(() => this.settings()?.mapConveyors ?? MapPlanDefaults.CONVEYORS);
@@ -59,8 +81,10 @@ export class MapPlanSettingsService
 	public constructor(
 		private readonly targets: MapTargetSource,
 		private readonly planManager: PlanManager,
+		private readonly pool: ResourcePoolService,
 	)
 	{
+		this.target = targets.target;
 	}
 
 	public update(change: (settings: PlanSettings) => PlanSettings, resources: boolean): boolean

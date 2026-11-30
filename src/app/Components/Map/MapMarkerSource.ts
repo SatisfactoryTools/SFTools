@@ -1,4 +1,4 @@
-import {computed, Injectable, signal} from '@angular/core';
+import {computed, Injectable, signal, Signal} from '@angular/core';
 import {httpResource} from '@angular/common/http';
 import {env} from '@env/env';
 import {MapLocation} from '@src/Components/Map/MapLocation';
@@ -19,14 +19,12 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 export class MapMarkerSource
 {
 
-	private readonly data = computed(() => this.versionManager.activeVersionData());
-
 	// The collectibles file is ten times the nodes one, so it waits until the nodes are in (the layer list needs its counts), then is kept.
 	private collectiblesRequested = false;
 	private readonly collectiblesWantedSignal = signal(false);
 
 	private readonly collectiblesResource = httpResource<CollectiblesSchema>(() => {
-		const path = this.data()?.collectiblesPath ?? null;
+		const path = this.versionManager.activeVersionData()?.collectiblesPath ?? null;
 		if (path === null) {
 			return undefined;
 		}
@@ -37,10 +35,10 @@ export class MapMarkerSource
 		return this.collectiblesRequested ? `${env.apiUrl}/${path}` : undefined;
 	});
 
-	public readonly worldNodes = computed<WorldNodesSchema | null>(() => this.worldNodesManager.nodes());
+	public readonly worldNodes: Signal<WorldNodesSchema | null>;
 
 	public readonly nodeMarkers = computed<MapMarker[] | null>(() => {
-		const data = this.data();
+		const data = this.versionManager.activeVersionData();
 		const world = this.worldNodes();
 		return data !== null && world !== null ? this.builder.nodes(world, data, this.games.taken()) : null;
 	});
@@ -50,7 +48,7 @@ export class MapMarkerSource
 	public readonly playerMarkers = computed<MapMarker[]>(() => this.builder.players(this.games.activeGame()?.players ?? []));
 
 	public readonly collectibleMarkers = computed<MapMarker[] | null>(() => {
-		const data = this.data();
+		const data = this.versionManager.activeVersionData();
 		const background = this.backgrounds.background();
 		return data !== null && background !== null && this.collectiblesResource.hasValue()
 			? this.builder.collectibles(this.collectiblesResource.value(), data, background, this.settings.map().arachnophobia, this.games.collected())
@@ -72,7 +70,7 @@ export class MapMarkerSource
 		this.nodeMarkers(),
 		this.collectibleMarkers(),
 		this.worldNodesManager.path() !== null,
-		(this.data()?.collectiblesPath ?? null) !== null,
+		(this.versionManager.activeVersionData()?.collectiblesPath ?? null) !== null,
 	));
 
 	public readonly visibleMarkers = computed<MapMarker[]>(() => {
@@ -98,6 +96,7 @@ export class MapMarkerSource
 		private readonly used: MapUsedResources,
 	)
 	{
+		this.worldNodes = worldNodesManager.nodes;
 	}
 
 	/** Searching finds single items on the ground, so it needs them loaded. */

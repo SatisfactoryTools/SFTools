@@ -1,11 +1,11 @@
 import {Injectable} from '@angular/core';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.customVersions';
-
 @Injectable({providedIn: 'root'})
 export class LocalCustomVersionsService
 {
+
+	private static readonly STORAGE_KEY = 'sftools.customVersions';
 
 	public constructor(private readonly storage: AppStorage)
 	{
@@ -13,12 +13,8 @@ export class LocalCustomVersionsService
 
 	public list(): string[]
 	{
-		try {
-			const parsed: unknown = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? '[]');
-			return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-		} catch {
-			return [];
-		}
+		const parsed = this.storage.getJson(LocalCustomVersionsService.STORAGE_KEY);
+		return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
 	}
 
 	public add(id: string): void
@@ -36,7 +32,7 @@ export class LocalCustomVersionsService
 
 	private store(ids: string[]): void
 	{
-		this.storage.setItem(STORAGE_KEY, JSON.stringify(ids));
+		this.storage.setJson(LocalCustomVersionsService.STORAGE_KEY, ids);
 	}
 
 }

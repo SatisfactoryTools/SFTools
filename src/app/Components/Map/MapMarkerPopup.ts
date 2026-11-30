@@ -2,6 +2,7 @@ import {MapCoordinateFormatter} from '@src/Model/Map/MapCoordinateFormatter';
 import {MapLayerId} from '@src/Model/Map/MapLayerId';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkerShapes} from '@src/Model/Map/MapMarkerShapes';
+import {MapPin} from '@src/Model/Map/MapPin';
 import {MapUnlockCost} from '@src/Model/Map/MapUnlockCost';
 
 export class MapMarkerPopup
@@ -62,6 +63,20 @@ export class MapMarkerPopup
 		root.append(coordinates);
 		if (marker.kind !== 'player') {
 			root.append(this.element('code', 'map-popup-id', marker.id));
+		}
+		return root;
+	}
+
+	/** `onRemove` is given when the location can be removed from here. */
+	public buildPin(pin: MapPin, onRemove: (() => void) | null): HTMLElement
+	{
+		const root = this.element('div', 'map-popup-body selectable');
+		root.append(this.element('div', 'map-popup-title', 'Factory location'), this.element('div', 'map-popup-description', pin.label));
+		if (onRemove !== null) {
+			const button = this.element('button', 'btn btn-sm btn-outline-light py-0 mt-2', 'Remove the location') as HTMLButtonElement;
+			button.type = 'button';
+			button.addEventListener('click', () => onRemove());
+			root.append(button);
 		}
 		return root;
 	}

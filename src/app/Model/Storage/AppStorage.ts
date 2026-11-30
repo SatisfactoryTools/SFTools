@@ -10,4 +10,22 @@ export abstract class AppStorage
 
 	public abstract keys(prefix: string): string[];
 
+	public getJson(key: string): unknown | null
+	{
+		const raw = this.getItem(key);
+		if (raw === null) {
+			return null;
+		}
+		try {
+			return JSON.parse(raw);
+		} catch {
+			return null;
+		}
+	}
+
+	public setJson(key: string, value: unknown): void
+	{
+		this.setItem(key, JSON.stringify(value));
+	}
+
 }

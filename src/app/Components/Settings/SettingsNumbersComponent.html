@@ -7,7 +7,7 @@
 					id="decimal-separator"
 					class="form-select"
 					[ngModel]="numbers.decimalSeparator"
-					(ngModelChange)="setDecimalSeparator($event)"
+					(ngModelChange)="set('decimalSeparator', $event)"
 				>
 					<option value="dot">Dot - 1234.5</option>
 					<option value="comma">Comma - 1234,5</option>
@@ -20,7 +20,7 @@
 					id="power-display"
 					class="form-select"
 					[ngModel]="numbers.powerDisplay"
-					(ngModelChange)="setPowerDisplay($event)"
+					(ngModelChange)="set('powerDisplay', $event)"
 				>
 					<option value="scaled">Bigger units when needed - MW / GW / TW</option>
 					<option value="mw">Megawatts only - MW</option>
@@ -37,7 +37,7 @@
 					step="1"
 					class="form-control text-start"
 					[ngModel]="numbers.itemAmountPrecision"
-					(ngModelChange)="setItemAmountPrecision($event)"
+					(ngModelChange)="setPrecision('itemAmountPrecision', $event, 6)"
 				/>
 			</div>
 
@@ -51,7 +51,7 @@
 					step="1"
 					class="form-control text-start"
 					[ngModel]="numbers.clockSpeedPrecision"
-					(ngModelChange)="setClockSpeedPrecision($event)"
+					(ngModelChange)="setPrecision('clockSpeedPrecision', $event, 4)"
 				/>
 				<div class="form-text">The game allows at most 4.</div>
 			</div>
@@ -66,7 +66,7 @@
 					step="1"
 					class="form-control text-start"
 					[ngModel]="numbers.machineCountPrecision"
-					(ngModelChange)="setMachineCountPrecision($event)"
+					(ngModelChange)="setPrecision('machineCountPrecision', $event, 6)"
 				/>
 				<div class="form-text">Only used when the graph shows machine counts as decimals (see Graph).</div>
 			</div>
@@ -78,7 +78,7 @@
 						type="checkbox"
 						class="form-check-input"
 						[ngModel]="numbers.showFluidUnit"
-						(ngModelChange)="setShowFluidUnit($event)"
+						(ngModelChange)="set('showFluidUnit', $event)"
 					/>
 					<label class="form-check-label" for="show-fluid-unit">
 						Show m³ unit for fluids ("120 m³/min" instead of "120/min")

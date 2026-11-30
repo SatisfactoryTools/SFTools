@@ -15,4 +15,19 @@ export abstract class ItemAmountNode extends Node
 		return this.item.name;
 	}
 
+	public abstract withAmount(id: string, amount: number): ItemAmountNode;
+
+	public toJSON(): object
+	{
+		return {
+			type: this.type,
+			id: this.id,
+			itemClassName: this.item.className,
+			amount: this.amount,
+			x: this.x,
+			y: this.y,
+			...this.serializeFlags(),
+		};
+	}
+
 }

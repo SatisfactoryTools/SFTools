@@ -11,24 +11,24 @@ import {SearchResultGroup} from '@src/Model/Search/SearchResultGroup';
 import {SearchResultType} from '@src/Model/Search/SearchResultType';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
 
-const MAX_RESULTS_PER_GROUP = 5;
-const MAX_FLAT_RESULTS = 12;
-const MAX_FLAT_RESULTS_PER_TYPE = 3;
-const ALL_TYPES: SearchResultType[] = ['plan', 'folder', 'item', 'recipe', 'building', 'schematic', 'version', 'article'];
-const GROUP_LABELS: Record<SearchResultType, string> = {
-	plan: 'Plans',
-	folder: 'Folders',
-	item: 'Items',
-	recipe: 'Recipes',
-	building: 'Buildings',
-	schematic: 'Schematics',
-	version: 'Versions',
-	article: 'Help',
-};
-
 @Injectable({providedIn: 'root'})
 export class SearchService
 {
+
+	private static readonly MAX_RESULTS_PER_GROUP = 5;
+	private static readonly MAX_FLAT_RESULTS = 12;
+	private static readonly MAX_FLAT_RESULTS_PER_TYPE = 3;
+	private static readonly ALL_TYPES: SearchResultType[] = ['plan', 'folder', 'item', 'recipe', 'building', 'schematic', 'version', 'article'];
+	private static readonly GROUP_LABELS: Record<SearchResultType, string> = {
+		plan: 'Plans',
+		folder: 'Folders',
+		item: 'Items',
+		recipe: 'Recipes',
+		building: 'Buildings',
+		schematic: 'Schematics',
+		version: 'Versions',
+		article: 'Help',
+	};
 
 	public static readonly MIN_QUERY_LENGTH = 2;
 
@@ -43,8 +43,8 @@ export class SearchService
 
 	public search(
 		query: string,
-		types: SearchResultType[] = ALL_TYPES,
-		limitPerGroup: number = MAX_RESULTS_PER_GROUP,
+		types: SearchResultType[] = SearchService.ALL_TYPES,
+		limitPerGroup: number = SearchService.MAX_RESULTS_PER_GROUP,
 		modFilter: ModFilter | null = null,
 	): SearchResultGroup[]
 	{
@@ -55,7 +55,7 @@ export class SearchService
 
 		return types
 			.map(type => this.group(
-				GROUP_LABELS[type],
+				SearchService.GROUP_LABELS[type],
 				this.candidates(type, normalized).filter(result => modFilter === null || (result !== null && modFilter.matches(result.mod ?? null))),
 				limitPerGroup,
 			))
@@ -65,8 +65,8 @@ export class SearchService
 	/** One list for every kind: best match first, ties go to the kind listed first in ALL_TYPES. */
 	public searchFlat(
 		query: string,
-		limit: number = MAX_FLAT_RESULTS,
-		limitPerType: number = MAX_FLAT_RESULTS_PER_TYPE,
+		limit: number = SearchService.MAX_FLAT_RESULTS,
+		limitPerType: number = SearchService.MAX_FLAT_RESULTS_PER_TYPE,
 	): SearchResult[]
 	{
 		const normalized = this.matcher.normalize(query);
@@ -74,11 +74,11 @@ export class SearchService
 			return [];
 		}
 
-		const ranked = ALL_TYPES
+		const ranked = SearchService.ALL_TYPES
 			.flatMap(type => this.candidates(type, normalized))
 			.filter((candidate): candidate is SearchResult => candidate !== null)
 			.sort((a, b) => b.score - a.score
-				|| ALL_TYPES.indexOf(a.type) - ALL_TYPES.indexOf(b.type)
+				|| SearchService.ALL_TYPES.indexOf(a.type) - SearchService.ALL_TYPES.indexOf(b.type)
 				|| a.name.localeCompare(b.name));
 
 		// Within one kind of match, a crowded kind goes after the first few of every other kind - but never below a weaker kind of match.

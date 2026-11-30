@@ -1,62 +1,37 @@
 @if (activeShare.payload(); as share) {
 
-	<div class="p-3">
-		<div class="d-flex align-items-center gap-2 mb-1">
-			@if (share.sharedBySupporter) {
-				<supporter-badge/>
-			}
-			<span class="fw-semibold">{{ share.type === 'plan' ? planNames.displayNameOf(share.root.name) : share.root.name }}</span>
-			<span class="badge bg-secondary">shared {{ share.sharedAt | date: 'mediumDate' }}</span>
-		</div>
-		<info-note class="mb-3">
-			This is a shared {{ share.type === 'folder' ? 'folder' : 'plan' }}. It is read-only and never changes.
-			Add it to your plans to get {{ share.type === 'folder' ? 'a copy of the whole folder' : 'a copy' }} you can edit.
-		</info-note>
-		<button
-			class="btn btn-sm btn-primary"
-			type="button"
-			(click)="addShareToMyPlans()"
-		><fa-icon [icon]="faDownload"></fa-icon> Add to my plans</button>
-	</div>
+	<read-only-plan-banner
+		[name]="share.type === 'plan' ? planNames.displayNameOf(share.root.name) : share.root.name"
+		[badge]="'shared ' + (share.sharedAt | date: 'mediumDate')"
+		[supporter]="share.sharedBySupporter"
+		(add)="addShareToMyPlans()"
+	>
+		This is a shared {{ share.type === 'folder' ? 'folder' : 'plan' }}. It is read-only and never changes.
+		Add it to your plans to get {{ share.type === 'folder' ? 'a copy of the whole folder' : 'a copy' }} you can edit.
+	</read-only-plan-banner>
 
 } @else if (planLink.payload(); as link) {
 
-	<div class="p-3">
-		<div class="d-flex align-items-center gap-2 mb-1">
-			@if (link.sharedBySupporter) {
-				<supporter-badge/>
-			}
-			<span class="fw-semibold">{{ planNames.displayNameOf(link.root.name) }}</span>
-			<span class="badge bg-secondary">shared by link</span>
-		</div>
-		<info-note class="mb-3">
-			This plan belongs to someone else. It is read-only and changes when they change it.
-			Add it to your plans to get a copy you can edit.
-		</info-note>
-		<button
-			class="btn btn-sm btn-primary"
-			type="button"
-			(click)="planLink.addToMyPlans()"
-		><fa-icon [icon]="faDownload"></fa-icon> Add to my plans</button>
-	</div>
+	<read-only-plan-banner
+		[name]="planNames.displayNameOf(link.root.name)"
+		badge="shared by link"
+		[supporter]="link.sharedBySupporter"
+		(add)="planLink.addToMyPlans()"
+	>
+		This plan belongs to someone else. It is read-only and changes when they change it.
+		Add it to your plans to get a copy you can edit.
+	</read-only-plan-banner>
 
 } @else if (activePlanLocal() && activePlan(); as plan) {
 
-	<div class="p-3">
-		<div class="d-flex align-items-center gap-2 mb-1">
-			<span class="fw-semibold">{{ planNames.displayName(plan) }}</span>
-			<span class="badge bg-secondary">on this device</span>
-		</div>
-		<info-note class="mb-3">
-			This plan was made while you were signed out. It is saved only on {{ platform.device }} and is read-only here.
-			Add it to your plans to move it into your account.
-		</info-note>
-		<button
-			class="btn btn-sm btn-primary"
-			type="button"
-			(click)="addLocalPlanToMyPlans(plan)"
-		><fa-icon [icon]="faDownload"></fa-icon> Add to my plans</button>
-	</div>
+	<read-only-plan-banner
+		[name]="planNames.displayName(plan)"
+		badge="on this device"
+		(add)="addLocalPlanToMyPlans(plan)"
+	>
+		This plan was made while you were signed out. It is saved only on {{ platform.device }} and is read-only here.
+		Add it to your plans to move it into your account.
+	</read-only-plan-banner>
 
 } @else if (activePlan()) {
 
@@ -80,13 +55,7 @@
 					</button>
 				</div>
 			</div>
-			<button
-				class="btn btn-sm btn-outline-secondary load-save-btn"
-				aria-label="Load from save"
-				type="button"
-				tooltip="Use only what you have unlocked in a game save" placement="bottom"
-				(click)="openLoadFromSave()"
-			><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Load from save…</span></button>
+			<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Use only what you have unlocked in a game save'}"/>
 		} @else if (fixedFolder(); as folder) {
 			<span class="text-secondary"><span tooltip="Change these in the folder" container="body" placement="bottom"><fa-icon [icon]="faLock"></fa-icon></span> All settings are fixed by folder "{{ folder.name }}".</span>
 		}
@@ -155,17 +124,7 @@
 
 			<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
 				<h6 class="dropdown-header">Calculation mode</h6>
-				@for (option of modeOptions; track option.mode) {
-					<button
-						class="dropdown-item"
-						[class.active]="mode() === option.mode"
-						type="button"
-						(click)="setMode(option.mode)"
-					>
-						{{ option.label }}
-						<span class="d-block text-wrap opacity-75">{{ option.description }}</span>
-					</button>
-				}
+				<ng-container *ngTemplateOutlet="modeItems"/>
 			</div>
 		</div>
 	</div>
@@ -230,19 +189,7 @@
 	}
 
 	<fieldset class="border-0 p-0 m-0 min-w-0" [disabled]="isLockedTab(activeTab())">
-		@switch (activeTab()) {
-			@case ('request') { <calculator-production-tab></calculator-production-tab> }
-			@case ('input') { <calculator-input-tab></calculator-input-tab> }
-			@case ('recipes') { <calculator-recipes-tab></calculator-recipes-tab> }
-			@case ('machines') { <calculator-machines-tab></calculator-machines-tab> }
-			@case ('byproducts') { <calculator-byproducts-tab></calculator-byproducts-tab> }
-			@case ('resources') { <calculator-resources-tab></calculator-resources-tab> }
-			@case ('power') { <calculator-power-tab></calculator-power-tab> }
-			@case ('sink') { <calculator-sink-tab></calculator-sink-tab> }
-			@case ('sloops') { <calculator-sloops-tab></calculator-sloops-tab> }
-			@case ('overclocking') { <calculator-overclocking-tab></calculator-overclocking-tab> }
-			@case ('optimisation') { <calculator-optimisation-tab></calculator-optimisation-tab> }
-		}
+		<ng-container *ngTemplateOutlet="tabBody"/>
 	</fieldset>
 
 } @else if (activeFolder(); as folder) {
@@ -272,13 +219,7 @@
 				</div>
 			</div>
 
-			<button
-				class="btn btn-sm btn-outline-secondary load-save-btn"
-				aria-label="Load from save"
-				type="button"
-				tooltip="Use only what you have unlocked in a game save" placement="bottom"
-				(click)="openLoadFromSave()"
-			><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Load from save…</span></button>
+			<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Use only what you have unlocked in a game save'}"/>
 
 			<div class="btn-group" dropdown container="body" placement="bottom left">
 				<button
@@ -289,17 +230,7 @@
 				>Mode: {{ modeLabel() }}</button>
 				<div *dropdownMenu class="dropdown-menu" style="min-width: 280px;">
 					<h6 class="dropdown-header">Default calculation mode</h6>
-					@for (option of modeOptions; track option.mode) {
-						<button
-							class="dropdown-item"
-							[class.active]="mode() === option.mode"
-							type="button"
-							(click)="setMode(option.mode)"
-						>
-							{{ option.label }}
-							<span class="d-block text-wrap opacity-75">{{ option.description }}</span>
-						</button>
-					}
+					<ng-container *ngTemplateOutlet="modeItems"/>
 				</div>
 			</div>
 
@@ -334,12 +265,12 @@
 		<div class="px-2 pt-2 d-flex flex-column gap-2">
 			@if (folder.fixedGroups.length > 0) {
 				<info-note>
-					Fixed for the {{ innerPlans().length }} plan{{ innerPlans().length === 1 ? '' : 's' }} inside: {{ fixedGroupsSummary() }}. Changes here apply to all of them.
+					Fixed for the {{ innerPlans().length | plural: 'plan' }} inside: {{ fixedGroupsSummary() }}. Changes here apply to all of them.
 					The other groups are starting values for new plans.@if (folder.resourcePool && folder.fixedGroups.includes('resources')) { Plans higher in the list get the shared raw resources first.}
 				</info-note>
 				@if (skippedOutdatedPlans().length > 0) {
 					<info-note kind="warning">
-						{{ skippedOutdatedPlans().length }} outdated plan{{ skippedOutdatedPlans().length === 1 ? ' is' : 's are' }} in manual mode or edited by hand. Recalculate {{ skippedOutdatedPlans().length === 1 ? 'it' : 'them' }} yourself.
+						{{ skippedOutdatedPlans().length | plural: 'outdated plan is' : 'outdated plans are' }} in manual mode or edited by hand. Recalculate {{ skippedOutdatedPlans().length | pluralWord: 'it' : 'them' }} yourself.
 					</info-note>
 				}
 			} @else {
@@ -356,13 +287,7 @@
 			@if (customSettingsBlocker(); as blocker) {
 				<span class="text-warning">{{ blocker }}</span>
 			} @else {
-				<button
-					class="btn btn-sm btn-outline-secondary load-save-btn"
-					aria-label="Load from save"
-					type="button"
-					tooltip="Give this folder its own settings from a game save" placement="bottom"
-					(click)="openLoadFromSave()"
-				><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Load from save…</span></button>
+				<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Give this folder its own settings from a game save'}"/>
 				<button
 					class="btn btn-sm btn-primary"
 					type="button"
@@ -433,17 +358,7 @@
 						}
 					</div>
 				}
-				@switch (activeTab()) {
-					@case ('recipes') { <calculator-recipes-tab></calculator-recipes-tab> }
-					@case ('machines') { <calculator-machines-tab></calculator-machines-tab> }
-					@case ('byproducts') { <calculator-byproducts-tab></calculator-byproducts-tab> }
-					@case ('resources') { <calculator-resources-tab></calculator-resources-tab> }
-					@case ('power') { <calculator-power-tab></calculator-power-tab> }
-					@case ('sink') { <calculator-sink-tab></calculator-sink-tab> }
-					@case ('sloops') { <calculator-sloops-tab></calculator-sloops-tab> }
-					@case ('overclocking') { <calculator-overclocking-tab></calculator-overclocking-tab> }
-					@case ('optimisation') { <calculator-optimisation-tab></calculator-optimisation-tab> }
-				}
+				<ng-container *ngTemplateOutlet="tabBody"/>
 			} @else {
 				<div class="p-2">
 					<info-note>
@@ -590,5 +505,45 @@
 	}
 	@if (locks && isLockedTab(tab.id)) {
 		<span class="small text-secondary"><fa-icon [icon]="faLock"></fa-icon></span>
+	}
+</ng-template>
+
+<ng-template #loadSaveButton let-tooltip>
+	<button
+		class="btn btn-sm btn-outline-secondary load-save-btn"
+		aria-label="Load from save"
+		type="button"
+		[tooltip]="tooltip" placement="bottom"
+		(click)="openLoadFromSave()"
+	><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Load from save…</span></button>
+</ng-template>
+
+<ng-template #modeItems>
+	@for (option of modeOptions; track option.mode) {
+		<button
+			class="dropdown-item"
+			[class.active]="mode() === option.mode"
+			type="button"
+			(click)="setMode(option.mode)"
+		>
+			{{ option.label }}
+			<span class="d-block text-wrap opacity-75">{{ option.description }}</span>
+		</button>
+	}
+</ng-template>
+
+<ng-template #tabBody>
+	@switch (activeTab()) {
+		@case ('request') { <calculator-production-tab></calculator-production-tab> }
+		@case ('input') { <calculator-input-tab></calculator-input-tab> }
+		@case ('recipes') { <calculator-recipes-tab></calculator-recipes-tab> }
+		@case ('machines') { <calculator-machines-tab></calculator-machines-tab> }
+		@case ('byproducts') { <calculator-byproducts-tab></calculator-byproducts-tab> }
+		@case ('resources') { <calculator-resources-tab></calculator-resources-tab> }
+		@case ('power') { <calculator-power-tab></calculator-power-tab> }
+		@case ('sink') { <calculator-sink-tab></calculator-sink-tab> }
+		@case ('sloops') { <calculator-sloops-tab></calculator-sloops-tab> }
+		@case ('overclocking') { <calculator-overclocking-tab></calculator-overclocking-tab> }
+		@case ('optimisation') { <calculator-optimisation-tab></calculator-optimisation-tab> }
 	}
 </ng-template>

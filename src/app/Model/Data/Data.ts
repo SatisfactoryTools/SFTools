@@ -138,15 +138,6 @@ export class Data
 		return this.schematicMap.get(className);
 	}
 
-	public getSchematicByClassName(className: string): Schematic
-	{
-		const schematic = this.searchSchematicByClassName(className);
-		if (!schematic) {
-			throw new Error(`Schematic ${className} not found`);
-		}
-		return schematic;
-	}
-
 	public searchRecipeByClassName(className: string): Recipe|undefined
 	{
 		return this.recipeMap.get(className);
@@ -185,15 +176,6 @@ export class Data
 	public searchMaterialByClassName(className: string): Material|undefined
 	{
 		return this.materialMap.get(className);
-	}
-
-	public getMaterialByClassName(className: string): Material
-	{
-		const material = this.searchMaterialByClassName(className);
-		if (!material) {
-			throw new Error(`Material ${className} not found`);
-		}
-		return material;
 	}
 
 	public getRecipesForMachines(): Recipe[]

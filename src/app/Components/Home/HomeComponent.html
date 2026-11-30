@@ -123,38 +123,7 @@
 		}
 		<div class="version-grid">
 			@for (version of publicVersions; track version.id) {
-				<a
-					class="version-card"
-					[class.experimental]="version.experimental"
-					[class.featured]="featuredVersion?.id === version.id"
-					[routerLink]="plannerLink(version)"
-				>
-					<div class="version-main">
-						<div class="version-name">
-							<span>{{ version.name }}</span>
-							@if (isLastVisited(version)) {
-								<span class="last-opened">Last opened</span>
-							}
-						</div>
-						@if (versionManager.gameVersionRange(version); as range) {
-							<div class="game-range">Game versions {{ range }}</div>
-						}
-						<div class="tags">
-							@for (tag of tags(version); track tag.label) {
-								<span [class]="'tag tag-' + tag.tone">{{ tag.label }}</span>
-							}
-						</div>
-					</div>
-					@if (planCountLabel(version); as plans) {
-						<span class="plan-meta">
-							<span class="count"><fa-icon [icon]="faDiagramProject"></fa-icon>{{ plans }}</span>
-							@if (lastEditedLabel(version); as edited) {
-								<span class="edited">{{ edited }}</span>
-							}
-						</span>
-					}
-					<fa-icon [icon]="faArrowRight" class="version-arrow"></fa-icon>
-				</a>
+				<version-card [version]="version" [featured]="featuredVersion?.id === version.id"/>
 			} @empty {
 				@if (!versionsFailed) {
 					<p class="text-secondary">No versions available.</p>
@@ -235,36 +204,9 @@
 		</div>
 		<div class="version-grid">
 			@for (version of customVersions; track version.id) {
-				<div class="version-card custom">
-					<a class="version-link stretched-link version-main" [routerLink]="plannerLink(version)">
-						<div class="version-name">
-							<span>{{ version.name }}</span>
-							@if (isLastVisited(version)) {
-								<span class="last-opened">Last opened</span>
-							}
-						</div>
-						<div class="tags">
-							<span class="tag tag-custom">Custom</span>
-							@for (tag of tags(version); track tag.label) {
-								<span [class]="'tag tag-' + tag.tone">{{ tag.label }}</span>
-							}
-						</div>
-					</a>
-					@if (planCountLabel(version); as plans) {
-						<span class="plan-meta">
-							<span class="count"><fa-icon [icon]="faDiagramProject"></fa-icon>{{ plans }}</span>
-							@if (lastEditedLabel(version); as edited) {
-								<span class="edited">{{ edited }}</span>
-							}
-						</span>
-					}
-					<fa-icon [icon]="faArrowRight" class="version-arrow"></fa-icon>
-					<button type="button" class="btn btn-sm btn-outline-danger border-0 py-0 px-1 remove-btn" title="Remove from my versions" (click)="removeVersion(version)">
-						<fa-icon [icon]="faXmark"></fa-icon>
-					</button>
-				</div>
+				<version-card [version]="version" [removable]="true"/>
 			}
-			<a class="version-card version-card-new" routerLink="/create-version">
+			<a class="version-card-new" routerLink="/create-version">
 				<fa-icon [icon]="faPlus"></fa-icon>
 				<span>
 					Create custom version
@@ -282,23 +224,7 @@
 		</div>
 		<div class="features">
 		@for (feature of features; track feature.title) {
-			@if (feature.link; as link) {
-				<a class="feature" [routerLink]="link">
-					<div class="feature-icon"><fa-icon [icon]="feature.icon"></fa-icon></div>
-					<div>
-						<div class="feature-title">{{ feature.title }}</div>
-						<p class="feature-text">{{ feature.text }}</p>
-					</div>
-				</a>
-			} @else {
-				<div class="feature">
-					<div class="feature-icon"><fa-icon [icon]="feature.icon"></fa-icon></div>
-					<div>
-						<div class="feature-title">{{ feature.title }}</div>
-						<p class="feature-text">{{ feature.text }}</p>
-					</div>
-				</div>
-			}
+			<feature-card [feature]="feature"/>
 		}
 		</div>
 	</section>

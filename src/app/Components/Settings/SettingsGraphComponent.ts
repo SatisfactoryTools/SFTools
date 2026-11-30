@@ -12,6 +12,8 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
+import {SettingOption} from '@src/Components/Settings/SettingOption';
+import {SettingOptions} from '@src/Components/Settings/SettingOptions';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {faDiagramProject} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
@@ -125,7 +127,7 @@ export class SettingsGraphComponent
 		{key: 'subplan', label: 'Subplan'},
 	];
 
-	public readonly machineDisplayOptions: {value: MachineDisplayMode; label: string; description: string}[] = [
+	public readonly machineDisplayOptions: SettingOption<MachineDisplayMode>[] = [
 		{
 			value: 'total-and-groups',
 			label: 'Machine total and groups',
@@ -186,11 +188,6 @@ export class SettingsGraphComponent
 		return this.settings.graph();
 	}
 
-	public setMachineDisplay(value: MachineDisplayMode): void
-	{
-		this.settings.updateGraph({machineDisplay: value});
-	}
-
 	public setNodeScale(value: string | number): void
 	{
 		this.settings.updateGraph({nodeScale: Number(value)});
@@ -199,11 +196,6 @@ export class SettingsGraphComponent
 	public setEdgeScale(value: string | number): void
 	{
 		this.settings.updateGraph({edgeScale: Number(value)});
-	}
-
-	public setEdgeColor(value: string): void
-	{
-		this.settings.updateGraph({edgeColor: value});
 	}
 
 	public get labelBoxBorder(): string
@@ -223,11 +215,6 @@ export class SettingsGraphComponent
 			return;
 		}
 		this.settings.updateGraph({edgeLabelBoxBorder: value});
-	}
-
-	public setLabelBoxFill(value: string): void
-	{
-		this.settings.updateGraph({edgeLabelBoxFill: value});
 	}
 
 	public setEdgeWidth(value: string | number): void
@@ -251,7 +238,7 @@ export class SettingsGraphComponent
 
 	public get machineDisplayDescription(): string
 	{
-		return this.machineDisplayOptions.find(option => option.value === this.graph.machineDisplay)?.description ?? '';
+		return SettingOptions.describe(this.machineDisplayOptions, this.graph.machineDisplay);
 	}
 
 	public get previewBoldLine(): string
@@ -281,9 +268,11 @@ export class SettingsGraphComponent
 		return this.graph[key] as boolean;
 	}
 
-	public setToggle(key: keyof GraphSettings, value: boolean): void
+	public set<K extends keyof GraphSettings>(key: K, value: GraphSettings[K]): void
 	{
-		this.settings.updateGraph({[key]: value});
+		const patch: Partial<GraphSettings> = {};
+		patch[key] = value;
+		this.settings.updateGraph(patch);
 	}
 
 	public readonly presets: readonly NodeColorPreset[] = NodeColorPresets.ALL;

@@ -1,13 +1,7 @@
 import {Injectable} from '@angular/core';
 import {HttpErrorResponse, HttpRequest, HttpResponse} from '@angular/common/http';
-import {env} from '@env/env';
 import {ApiCall} from '@src/Model/Errors/ApiCall';
-
-const SIZE = 15;
-
-const ERROR_BODY_LENGTH = 1000;
-
-const OUTLINE_KEYS = 8;
+import {ApiUrl} from '@src/Model/API/ApiUrl';
 
 /**
  * The last few API calls, attached to error reports: many errors are a reaction to a response that was not what the
@@ -16,6 +10,10 @@ const OUTLINE_KEYS = 8;
 @Injectable({providedIn: 'root'})
 export class ApiCallLog
 {
+
+	private static readonly SIZE = 15;
+	private static readonly ERROR_BODY_LENGTH = 1000;
+	private static readonly OUTLINE_KEYS = 8;
 
 	private readonly calls: ApiCall[] = [];
 
@@ -51,14 +49,14 @@ export class ApiCallLog
 				text = String(body);
 			}
 		}
-		return text.length > ERROR_BODY_LENGTH ? `${text.slice(0, ERROR_BODY_LENGTH)}… (${text.length} chars)` : text;
+		return text.length > ApiCallLog.ERROR_BODY_LENGTH ? `${text.slice(0, ApiCallLog.ERROR_BODY_LENGTH)}… (${text.length} chars)` : text;
 	}
 
 	private push(req: HttpRequest<unknown>, status: number, response: string): void
 	{
-		const url = req.urlWithParams.startsWith(env.apiUrl) ? req.urlWithParams.slice(env.apiUrl.length) : req.urlWithParams;
+		const url = ApiUrl.relative(req.urlWithParams);
 		this.calls.push({time: new Date(), method: req.method, url, status, response});
-		if (this.calls.length > SIZE) {
+		if (this.calls.length > ApiCallLog.SIZE) {
 			this.calls.shift();
 		}
 	}
@@ -73,8 +71,8 @@ export class ApiCallLog
 		}
 		if (typeof body === 'object') {
 			const keys = Object.keys(body);
-			const shown = keys.slice(0, OUTLINE_KEYS).join(', ');
-			return `object{${shown}${keys.length > OUTLINE_KEYS ? `, +${keys.length - OUTLINE_KEYS}` : ''}}`;
+			const shown = keys.slice(0, ApiCallLog.OUTLINE_KEYS).join(', ');
+			return `object{${shown}${keys.length > ApiCallLog.OUTLINE_KEYS ? `, +${keys.length - ApiCallLog.OUTLINE_KEYS}` : ''}}`;
 		}
 		if (typeof body === 'string') {
 			return `text(${body.length})`;

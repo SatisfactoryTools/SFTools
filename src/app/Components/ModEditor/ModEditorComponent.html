@@ -23,7 +23,7 @@
 	}
 	@if (loadWarnings.length > 0) {
 		<div class="alert alert-warning py-2">
-			The stored data does not fully fit the schema ({{ loadWarnings.length }} problem{{ loadWarnings.length === 1 ? '' : 's' }}) -
+			The stored data does not fully fit the schema ({{ loadWarningsLabel }}) -
 			it was loaded anyway; saving writes the corrected form. First problem: {{ loadWarnings[0] }}
 		</div>
 	}

@@ -59,9 +59,7 @@ export class FolderOverviewService
 
 		return {
 			plans: planRows,
-			fixedSummary: folder.fixedGroups
-				.map(group => group === 'resources' && folder.resourcePool ? 'Resources (shared pool)' : SettingsGroups.labelOf(group))
-				.join(', '),
+			fixedSummary: SettingsGroups.fixedSummaryOf(folder),
 			resourcesMode,
 			resources: this.resources(folder, plans, resourcesMode !== 'default'),
 			production: this.production(plans),

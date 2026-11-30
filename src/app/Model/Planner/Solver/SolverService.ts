@@ -6,10 +6,7 @@ import {LpNameEncoder} from '@src/Model/Planner/Solver/LpNameEncoder';
 import {SolverJob} from '@src/Model/Planner/Solver/SolverJob';
 import {SolverWorkerCommand} from '@src/Model/Planner/Solver/Worker/SolverWorkerCommand';
 import {SolverWorkerMessage} from '@src/Model/Planner/Solver/Worker/SolverWorkerMessage';
-import {SolverWorkerOptions} from '@src/Model/Planner/Solver/Worker/SolverWorkerOptions';
-
-const SOLVE_TIMEOUT_MS = 90_000;
-const START_TIMEOUT_MS = 300_000;
+import {SolveOptions} from '@src/Model/Planner/Solver/SolveOptions';
 
 /**
  * Jobs run one at a time so that the solve timeout only covers the solve itself: downloading highs.wasm on a slow
@@ -18,6 +15,9 @@ const START_TIMEOUT_MS = 300_000;
 @Injectable({providedIn: 'root'})
 export class SolverService implements OnDestroy
 {
+
+	private static readonly SOLVE_TIMEOUT_MS = 90_000;
+	private static readonly START_TIMEOUT_MS = 300_000;
 
 	private worker: Worker;
 	private readonly queue: SolverJob[] = [];
@@ -29,14 +29,14 @@ export class SolverService implements OnDestroy
 		this.worker = this.createWorker();
 	}
 
-	public solve(problem: string, options: {workerOptions?: SolverWorkerOptions; timeoutMs?: number} = {}): Observable<HighsSolution>
+	public solve(problem: string, options: SolveOptions = {}): Observable<HighsSolution>
 	{
 		const names = new LpNameEncoder();
 		const encoded = names.encode(problem);
 		return new Observable<HighsSolution>(subscriber => {
 			const job = new SolverJob(
 				{type: 'solve', id: String(this.nextId++), problem: encoded, options: options.workerOptions},
-				options.timeoutMs ?? SOLVE_TIMEOUT_MS,
+				options.timeoutMs ?? SolverService.SOLVE_TIMEOUT_MS,
 				subscriber,
 			);
 			this.queue.push(job);
@@ -63,7 +63,7 @@ export class SolverService implements OnDestroy
 		}
 		this.activeJob = job;
 		job.stage = 'sent';
-		job.startTimer(START_TIMEOUT_MS, () => this.timeOut(job));
+		job.startTimer(SolverService.START_TIMEOUT_MS, () => this.timeOut(job));
 		this.post(job.request);
 	}
 
@@ -102,9 +102,9 @@ export class SolverService implements OnDestroy
 			case 'solving':
 				return new Error(`The calculation took too long (${Math.round(job.solveTimeoutMs / 1000)} s) and was stopped. The plan may be too complex.`);
 			case 'loading':
-				return new Error(`Downloading the calculation engine took longer than ${Math.round(START_TIMEOUT_MS / 1000)} s. Check your internet connection. The download continues in the background, so try again in a moment.`);
+				return new Error(`Downloading the calculation engine took longer than ${Math.round(SolverService.START_TIMEOUT_MS / 1000)} s. Check your internet connection. The download continues in the background, so try again in a moment.`);
 			default:
-				return new Error(`The calculation engine did not start within ${Math.round(START_TIMEOUT_MS / 1000)} s. Check your internet connection and try again.`);
+				return new Error(`The calculation engine did not start within ${Math.round(SolverService.START_TIMEOUT_MS / 1000)} s. Check your internet connection and try again.`);
 		}
 	}
 

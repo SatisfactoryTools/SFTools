@@ -5,9 +5,9 @@
 	} @else {
 		@if (folderOverview(); as fo) {
 			<div class="text-secondary mb-2">
-				{{ fo.plans.length }} plan{{ fo.plans.length === 1 ? '' : 's' }} in this folder (subfolders included)@if (outdatedPlanCount() > 0) {, <span class="text-warning">{{ outdatedPlanCount() }} need{{ outdatedPlanCount() === 1 ? 's' : '' }} recalculation</span>}@if (manualPlanCount() > 0) {, {{ manualPlanCount() }} manual or edited by hand}.
-				@if (fo.fixedSummary !== '') {
-					<span class="d-block">Fixed for every plan inside: {{ fo.fixedSummary }}.</span>
+				{{ fo.plans.length | plural: 'plan' }} in this folder (subfolders included)@if (outdatedPlanCount() > 0) {, <span class="text-warning">{{ outdatedPlanCount() | plural: 'needs' : 'need' }} recalculation</span>}@if (manualPlanCount() > 0) {, {{ manualPlanCount() }} manual or edited by hand}.
+				@if (fo.fixedSummary; as summary) {
+					<span class="d-block">{{ summary }}</span>
 				}
 			</div>
 		}

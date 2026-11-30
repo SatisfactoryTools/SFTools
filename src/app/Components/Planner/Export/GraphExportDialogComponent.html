@@ -1,5 +1,5 @@
-<div class="export-backdrop" hotkeyBlock>
-	<div class="export-dialog card" (click)="$event.stopPropagation()">
+<app-modal [closeOnBackdrop]="false" (dismiss)="close()">
+	<div class="export-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<fa-icon [icon]="faImage" class="opacity-75"></fa-icon>
 			<span class="fw-semibold flex-grow-1">Export the graph as an image</span>
@@ -88,4 +88,4 @@
 			</button>
 		</div>
 	</div>
-</div>
+</app-modal>

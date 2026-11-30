@@ -242,11 +242,6 @@ export class MapLayersComponent implements OnChanges
 		return layer.groups.find(group => group.columns.length > 0) ?? null;
 	}
 
-	public hasList(layer: MapLayer): boolean
-	{
-		return layer.listed;
-	}
-
 	/** Nodes and collectibles load with the map, so their counts are in progress even while the layer is off. */
 	public isLoading(layer: MapLayer): boolean
 	{

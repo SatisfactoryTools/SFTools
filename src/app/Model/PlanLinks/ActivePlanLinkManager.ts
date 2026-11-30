@@ -1,5 +1,4 @@
 import {Injectable, Signal, computed, signal} from '@angular/core';
-import {Router} from '@angular/router';
 import {map, switchMap} from 'rxjs/operators';
 import {PlansApiService} from '@src/Model/API/PlansApiService';
 import {PlanLinkPayload} from '@src/Model/API/Schema/Plans/PlanLinkPayload';
@@ -10,6 +9,7 @@ import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ShareImportService} from '@src/Model/Shares/ShareImportService';
 import {SharePayloadHydrator} from '@src/Model/Shares/SharePayloadHydrator';
 import {ShareVersionLinker} from '@src/Model/Shares/ShareVersionLinker';
+import {PlannerLinks} from '@src/Model/Planner/PlannerLinks';
 
 @Injectable({providedIn: 'root'})
 export class ActivePlanLinkManager
@@ -36,7 +36,7 @@ export class ActivePlanLinkManager
 		private readonly shareImport: ShareImportService,
 		private readonly planManager: PlanManager,
 		private readonly notifications: NotificationService,
-		private readonly router: Router,
+		private readonly plannerLinks: PlannerLinks,
 	)
 	{
 	}
@@ -113,11 +113,11 @@ export class ActivePlanLinkManager
 		if (active !== null && active.id === payload.version.id) {
 			return;
 		}
-		const version = this.versionManager.versions().find(v => v.id === payload.version.id);
+		const version = this.versionManager.findById(payload.version.id);
 		if (!version) {
 			return;
 		}
-		void this.router.navigate(['/', this.versionManager.urlSlug(version), 'planner', payload.plan]);
+		void this.plannerLinks.open(version, payload.plan);
 	}
 
 }

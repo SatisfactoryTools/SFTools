@@ -2,8 +2,8 @@ import {Injectable} from '@angular/core';
 import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError, tap} from 'rxjs/operators';
-import {env} from '@env/env';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
+import {ApiUrl} from '@src/Model/API/ApiUrl';
 
 @Injectable()
 export class ConnectivityInterceptor implements HttpInterceptor
@@ -15,7 +15,7 @@ export class ConnectivityInterceptor implements HttpInterceptor
 
 	public intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>>
 	{
-		if (!req.url.startsWith(env.apiUrl)) {
+		if (!ApiUrl.isApi(req.url)) {
 			return next.handle(req);
 		}
 		return next.handle(req).pipe(

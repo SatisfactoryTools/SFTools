@@ -1,7 +1,7 @@
 import {Injectable, OnDestroy, Signal, WritableSignal, computed, signal} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {Observable, Subscription, forkJoin, of, switchMap} from 'rxjs';
-import {catchError, finalize, map, skip} from 'rxjs/operators';
+import {catchError, filter, finalize, map, skip} from 'rxjs/operators';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {NotificationService} from '@src/Model/NotificationService';
 import {DataBackend} from '@src/Model/Sync/DataBackend';
@@ -25,7 +25,6 @@ export abstract class SyncableService<T> implements OnDestroy
 
 	/** Blocks remote writes until a load succeeds: what is held after a failed load is the default, and saving it would replace what the server still has. */
 	private readonly loadFailedSignal: WritableSignal<boolean> = signal(false);
-	public readonly loadFailed: Signal<boolean> = this.loadFailedSignal.asReadonly();
 
 	/** The warning is shown once per failed load, not on every edit that follows it. */
 	private unsavedWarned = false;
@@ -79,6 +78,18 @@ export abstract class SyncableService<T> implements OnDestroy
 	protected reload(): void
 	{
 		this.loadFrom(this.activeBackend);
+	}
+
+	/** Back online: the reload is what sends the edits made offline. Call from a subclass constructor (needs an injection context). */
+	protected reloadWhenBackOnline(online: Signal<boolean>): void
+	{
+		this.subscription.add(
+			toObservable(online).pipe(skip(1), filter(isOnline => isOnline)).subscribe(() => {
+				if (this.authService.isAuthenticated()) {
+					this.reload();
+				}
+			}),
+		);
 	}
 
 	protected setActiveBackend(backend: DataBackend<T>): void

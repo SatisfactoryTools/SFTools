@@ -28,8 +28,28 @@ jobs:
 
             -   run: npm ci
 
+            # The production API URL lives only in the API_URL repository variable. A deploy build
+            # fails without it; other builds (forks, pull requests) keep the placeholder.
             -   name: Create env.ts from env.prod.ts
-                run: cp src/env/env.prod.ts src/env/env.ts
+                env:
+                    API_URL: ${{ vars.API_URL }}
+                    DEPLOYING: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+                run: |
+                    if [ -n "$API_URL" ]; then
+                      API_URL="${API_URL%/}" node -e '
+                        const fs = require("fs");
+                        const file = "src/env/env.prod.ts";
+                        fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("__API_URL__", process.env.API_URL));
+                      '
+                    elif [ "$DEPLOYING" = true ]; then
+                      echo "::error::Set the API_URL repository variable (Settings > Secrets and variables > Actions > Variables) to the production API URL." >&2
+                      exit 1
+                    fi
+                    if [ "$DEPLOYING" = true ] && grep -q "__API_URL__" src/env/env.prod.ts; then
+                      echo "::error::src/env/env.prod.ts still holds the API URL placeholder." >&2
+                      exit 1
+                    fi
+                    cp src/env/env.prod.ts src/env/env.ts
 
             -   name: Build
                 run: npm run build

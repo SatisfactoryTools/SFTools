@@ -1,7 +1,5 @@
 import {Injectable} from '@angular/core';
 
-const SECRET_NAMES = 'code|state|token|access_?token|refresh_?token|id_?token|poll_?token|password|secret|key|email';
-
 /**
  * Applied to everything a report carries (and the copied details): page and API URLs, error bodies, messages and stacks.
  * Plan ids are cut short because a plan's link opens it for anyone; the prefix still finds the row.
@@ -10,9 +8,11 @@ const SECRET_NAMES = 'code|state|token|access_?token|refresh_?token|id_?token|po
 export class ErrorRedactor
 {
 
+	private static readonly SECRET_NAMES = 'code|state|token|access_?token|refresh_?token|id_?token|poll_?token|password|secret|key|email';
+
 	private readonly rules: [RegExp, string][] = [
-		[new RegExp(`([?&#](?:${SECRET_NAMES})=)[^&#\\s]*`, 'gi'), '$1[redacted]'],
-		[new RegExp(`("(?:${SECRET_NAMES}|accessToken|refreshToken|pollToken|idToken)"\\s*:\\s*)"(?:[^"\\\\]|\\\\.)*"`, 'gi'), '$1"[redacted]"'],
+		[new RegExp(`([?&#](?:${ErrorRedactor.SECRET_NAMES})=)[^&#\\s]*`, 'gi'), '$1[redacted]'],
+		[new RegExp(`("(?:${ErrorRedactor.SECRET_NAMES}|accessToken|refreshToken|pollToken|idToken)"\\s*:\\s*)"(?:[^"\\\\]|\\\\.)*"`, 'gi'), '$1"[redacted]"'],
 		[/\bBearer\s+[\w.~+/=-]+/gi, 'Bearer [redacted]'],
 		[/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]'],
 		[/[\w.+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/gi, '[email]'],

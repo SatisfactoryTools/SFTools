@@ -3,45 +3,45 @@ import {ModEntryDescriptor} from '@src/Model/ModEditor/ModEntryDescriptor';
 import {ModFieldDescriptor} from '@src/Model/ModEditor/ModFieldDescriptor';
 import {ModFieldOption} from '@src/Model/ModEditor/ModFieldOption';
 
-const ITEM_FORMS: ModFieldOption[] = [
-	{value: 'solid', label: 'Solid'},
-	{value: 'liquid', label: 'Liquid'},
-	{value: 'gas', label: 'Gas'},
-];
-
-const STACK_SIZES: ModFieldOption[] = [
-	{value: 0, label: 'None (0)'},
-	{value: 1, label: 'One (1)'},
-	{value: 50, label: 'Small (50)'},
-	{value: 100, label: 'Medium (100)'},
-	{value: 200, label: 'Big (200)'},
-	{value: 500, label: 'Huge (500)'},
-	{value: 50000, label: 'Fluid (50 000)'},
-];
-
-const EQUIP_SLOTS: ModFieldOption[] = [
-	{value: '', label: 'None'},
-	{value: 'arms', label: 'Arms'},
-	{value: 'body', label: 'Body'},
-	{value: 'legs', label: 'Legs'},
-	{value: 'back', label: 'Back'},
-];
-
-const SCHEMATIC_TYPES: ModFieldOption[] = [
-	{value: 'custom', label: 'Custom'},
-	{value: 'milestone', label: 'Milestone'},
-	{value: 'MAM', label: 'MAM'},
-	{value: 'alternate', label: 'Alternate'},
-	{value: 'hardDrive', label: 'Hard drive'},
-	{value: 'tutorial', label: 'Tutorial'},
-	{value: 'resourceSink', label: 'AWESOME Sink'},
-	{value: 'customisation', label: 'Customisation'},
-];
-
-const EVENTS_HELP = 'Event tags, comma-separated; the game only knows "ficsmas".';
-
 export class ModSchemaDescriptors
 {
+
+	private static readonly ITEM_FORMS: ModFieldOption[] = [
+		{value: 'solid', label: 'Solid'},
+		{value: 'liquid', label: 'Liquid'},
+		{value: 'gas', label: 'Gas'},
+	];
+
+	private static readonly STACK_SIZES: ModFieldOption[] = [
+		{value: 0, label: 'None (0)'},
+		{value: 1, label: 'One (1)'},
+		{value: 50, label: 'Small (50)'},
+		{value: 100, label: 'Medium (100)'},
+		{value: 200, label: 'Big (200)'},
+		{value: 500, label: 'Huge (500)'},
+		{value: 50000, label: 'Fluid (50 000)'},
+	];
+
+	private static readonly EQUIP_SLOTS: ModFieldOption[] = [
+		{value: '', label: 'None'},
+		{value: 'arms', label: 'Arms'},
+		{value: 'body', label: 'Body'},
+		{value: 'legs', label: 'Legs'},
+		{value: 'back', label: 'Back'},
+	];
+
+	private static readonly SCHEMATIC_TYPES: ModFieldOption[] = [
+		{value: 'custom', label: 'Custom'},
+		{value: 'milestone', label: 'Milestone'},
+		{value: 'MAM', label: 'MAM'},
+		{value: 'alternate', label: 'Alternate'},
+		{value: 'hardDrive', label: 'Hard drive'},
+		{value: 'tutorial', label: 'Tutorial'},
+		{value: 'resourceSink', label: 'AWESOME Sink'},
+		{value: 'customisation', label: 'Customisation'},
+	];
+
+	private static readonly EVENTS_HELP = 'Event tags, comma-separated; the game only knows "ficsmas".';
 
 	public static readonly ITEMS: ModEntryDescriptor = {
 		collection: 'items',
@@ -51,8 +51,8 @@ export class ModSchemaDescriptors
 		fields: [
 			{key: 'name', label: 'Name', kind: 'text', required: true},
 			{key: 'description', label: 'Description', kind: 'multiline', required: true},
-			{key: 'form', label: 'Form', kind: 'enum', options: ITEM_FORMS, required: true},
-			{key: 'stackSize', label: 'Stack size', kind: 'enum', options: STACK_SIZES, required: true, defaultValue: 100},
+			{key: 'form', label: 'Form', kind: 'enum', options: ModSchemaDescriptors.ITEM_FORMS, required: true},
+			{key: 'stackSize', label: 'Stack size', kind: 'enum', options: ModSchemaDescriptors.STACK_SIZES, required: true, defaultValue: 100},
 			{key: 'sinkPoints', label: 'Sink points', kind: 'number', required: true},
 			{key: 'energy', label: 'Energy (MJ)', kind: 'number', required: true, help: 'Energy released when burnt as fuel; 0 for non-fuels.'},
 			{key: 'icon', label: 'Icon', kind: 'image', nullable: true, required: true},
@@ -67,7 +67,7 @@ export class ModSchemaDescriptors
 			{key: 'healthGain', label: 'Health gain', kind: 'number'},
 			{key: 'isBiomass', label: 'Is biomass', kind: 'boolean'},
 			{key: 'isAlien', label: 'Is alien', kind: 'boolean'},
-			{key: 'equipSlot', label: 'Equip slot', kind: 'enum', options: EQUIP_SLOTS},
+			{key: 'equipSlot', label: 'Equip slot', kind: 'enum', options: ModSchemaDescriptors.EQUIP_SLOTS},
 			{key: 'compatibleWeapons', label: 'Compatible weapons', kind: 'stringList'},
 			{key: 'compatibleAmmo', label: 'Compatible ammo', kind: 'stringList'},
 			{key: 'magazineSize', label: 'Magazine size', kind: 'number'},
@@ -97,7 +97,7 @@ export class ModSchemaDescriptors
 			{key: 'variablePowerDraw', label: 'Variable power draw', kind: 'boolean'},
 			{key: 'variablePowerDrawConstant', label: 'Variable power constant', kind: 'number'},
 			{key: 'variablePowerDrawFactor', label: 'Variable power factor', kind: 'number', defaultValue: 1},
-			{key: 'events', label: 'Events', kind: 'stringList', help: EVENTS_HELP},
+			{key: 'events', label: 'Events', kind: 'stringList', help: ModSchemaDescriptors.EVENTS_HELP},
 		],
 	};
 
@@ -152,7 +152,7 @@ export class ModSchemaDescriptors
 		classNamePrefix: 'Schematic_',
 		fields: [
 			{key: 'name', label: 'Name', kind: 'text', required: true},
-			{key: 'type', label: 'Type', kind: 'enum', options: SCHEMATIC_TYPES, required: true},
+			{key: 'type', label: 'Type', kind: 'enum', options: ModSchemaDescriptors.SCHEMATIC_TYPES, required: true},
 			{key: 'tier', label: 'Tier', kind: 'number', required: true},
 			{key: 'cost', label: 'Cost', kind: 'itemAmounts', required: true},
 			{key: 'time', label: 'Time (s)', kind: 'number', required: true},
@@ -169,7 +169,7 @@ export class ModSchemaDescriptors
 			},
 			{key: 'dependenciesBlockAccess', label: 'Dependencies block access', kind: 'boolean'},
 			{key: 'dependenciesHide', label: 'Dependencies hide', kind: 'boolean'},
-			{key: 'events', label: 'Events', kind: 'stringList', help: EVENTS_HELP},
+			{key: 'events', label: 'Events', kind: 'stringList', help: ModSchemaDescriptors.EVENTS_HELP},
 		],
 	};
 
@@ -180,7 +180,7 @@ export class ModSchemaDescriptors
 		classNamePrefix: 'Recipe_',
 		fields: [
 			{key: 'ingredients', label: 'Ingredients', kind: 'itemAmounts', required: true},
-			{key: 'events', label: 'Events', kind: 'stringList', help: EVENTS_HELP},
+			{key: 'events', label: 'Events', kind: 'stringList', help: ModSchemaDescriptors.EVENTS_HELP},
 		],
 	};
 

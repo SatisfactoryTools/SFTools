@@ -9,13 +9,13 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 import {DataBackend} from '@src/Model/Sync/DataBackend';
 import {LocalStorageDataBackend} from '@src/Model/Sync/LocalStorageDataBackend';
 
-/** The pre-2026-09 single store, before local plans were split by game version. */
-const LEGACY_KEY = 'sftools.plans';
-const KEY_PREFIX = 'sftools.plans.';
-
 /** Older raw JSON lacks fields added since and, unlike the API backend, nothing hydrates it, so defaults are filled in here at the source. */
 export class LocalPlanStoreBackend implements DataBackend<PlanStore>
 {
+
+	/** The pre-2026-09 single store, before local plans were split by game version. */
+	private static readonly LEGACY_KEY = 'sftools.plans';
+	private static readonly KEY_PREFIX = 'sftools.plans.';
 
 	public constructor(
 		private readonly storage: AppStorage,
@@ -27,15 +27,11 @@ export class LocalPlanStoreBackend implements DataBackend<PlanStore>
 
 	public countPlans(versionId: string): number
 	{
-		const raw = this.storage.getItem(KEY_PREFIX + versionId);
-		if (raw === null) {
+		const plans = (this.storage.getJson(LocalPlanStoreBackend.KEY_PREFIX + versionId) as Partial<PlanStore> | null)?.plans;
+		if (!Array.isArray(plans)) {
 			return 0;
 		}
-		try {
-			return ((JSON.parse(raw) as PlanStore).plans ?? []).filter(plan => (plan.parentPlanId ?? null) === null).length;
-		} catch {
-			return 0;
-		}
+		return plans.filter(plan => typeof plan === 'object' && plan !== null && (plan.parentPlanId ?? null) === null).length;
 	}
 
 	public load(): Observable<PlanStore | null>
@@ -61,12 +57,12 @@ export class LocalPlanStoreBackend implements DataBackend<PlanStore>
 	private activeStorage(): LocalStorageDataBackend<PlanStore> | null
 	{
 		const version = this.versionManager.activeVersion();
-		return version === null ? null : new LocalStorageDataBackend<PlanStore>(this.storage, KEY_PREFIX + version.id);
+		return version === null ? null : new LocalStorageDataBackend<PlanStore>(this.storage, LocalPlanStoreBackend.KEY_PREFIX + version.id);
 	}
 
 	private migrateLegacyStore(): void
 	{
-		const raw = this.storage.getItem(LEGACY_KEY);
+		const raw = this.storage.getItem(LocalPlanStoreBackend.LEGACY_KEY);
 		if (raw === null) {
 			return;
 		}
@@ -83,18 +79,18 @@ export class LocalPlanStoreBackend implements DataBackend<PlanStore>
 		try {
 			legacy = JSON.parse(raw) as PlanStore;
 		} catch {
-			this.storage.removeItem(LEGACY_KEY);
+			this.storage.removeItem(LocalPlanStoreBackend.LEGACY_KEY);
 			return;
 		}
 
-		const storage = new LocalStorageDataBackend<PlanStore>(this.storage, KEY_PREFIX + target.id);
+		const storage = new LocalStorageDataBackend<PlanStore>(this.storage, LocalPlanStoreBackend.KEY_PREFIX + target.id);
 		storage.load().subscribe(existing => {
 			const merged: PlanStore = {
 				folders: [...(existing?.folders ?? []), ...(legacy.folders ?? [])],
 				plans: [...(existing?.plans ?? []), ...(legacy.plans ?? [])],
 			};
 			storage.save(merged).subscribe();
-			this.storage.removeItem(LEGACY_KEY);
+			this.storage.removeItem(LocalPlanStoreBackend.LEGACY_KEY);
 		});
 	}
 

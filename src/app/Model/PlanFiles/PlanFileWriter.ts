@@ -5,6 +5,7 @@ import {PlanFileRoot} from '@src/Model/PlanFiles/PlanFileRoot';
 import {SftContainer} from '@src/Model/PlanFiles/SftContainer';
 import {PortableFolderNode} from '@src/Model/Shares/PortableFolderNode';
 import {PortablePlanNode} from '@src/Model/Shares/PortablePlanNode';
+import {Plural} from '@src/Model/Plural';
 
 @Injectable({providedIn: 'root'})
 export class PlanFileWriter
@@ -53,7 +54,7 @@ export class PlanFileWriter
 	private planLine(node: PortablePlanNode, depth: number, lines: string[]): void
 	{
 		const subplans = this.countSubplans(node);
-		const suffix = subplans === 0 ? '' : ` (+${subplans} ${subplans === 1 ? 'subplan' : 'subplans'})`;
+		const suffix = subplans === 0 ? '' : ` (+${Plural.count(subplans, 'subplan')})`;
 		lines.push(`${'  '.repeat(depth)}Plan: ${this.oneLine(node.name) || 'Untitled'}${suffix}`);
 	}
 

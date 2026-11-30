@@ -17,13 +17,15 @@ Built with Angular (standalone components), Bootstrap 5 + ngx-bootstrap, AntV X6
 npm install
 ```
 
-Then create your local environment file (it is gitignored; CI generates it from the production one):
+Then create your local environment file (it is gitignored):
 
 ```bash
-cp src/env/env.prod.ts src/env/env.ts
+cp src/env/env.example.ts src/env/env.ts
 ```
 
-Adjust `apiUrl` in `src/env/env.ts` if you want to point at a different backend.
+`apiUrl` points at a local backend ([tools-api](https://github.com/SatisfactoryTools/ToolsApi)) by default;
+change it if yours runs elsewhere. The hosted API at satisfactorytools.com serves only the official app,
+so forks need to run their own backend.
 
 ## Development
 
@@ -46,6 +48,8 @@ npm run build
 ```
 
 The production build is emitted to the `dist/` folder. It uses `src/env/env.prod.ts` via build-time file replacement.
+Its `apiUrl` is a placeholder that CI fills in from the `API_URL` repository variable; for a production build
+of your own, put your backend's URL there.
 
 ## Desktop app
 

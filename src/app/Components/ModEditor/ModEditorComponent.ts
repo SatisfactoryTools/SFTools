@@ -14,6 +14,10 @@ import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
+import {ClipboardService} from '@src/Model/ClipboardService';
+import {FileDownloader} from '@src/Model/Export/FileDownloader';
+import {Plural} from '@src/Model/Plural';
 
 @Component({
 	templateUrl: './ModEditorComponent.html',
@@ -58,6 +62,8 @@ export class ModEditorComponent
 		private readonly validator: ModDataValidator,
 		private readonly modsApi: ModsApiService,
 		protected readonly imageStore: ModImageStore,
+		private readonly clipboard: ClipboardService,
+		private readonly fileDownloader: FileDownloader,
 		route: ActivatedRoute,
 	)
 	{
@@ -164,9 +170,9 @@ export class ModEditorComponent
 				this.modVersion = version;
 				this.saveState = 'saved';
 			},
-			error: (err: {error?: {error?: string}}) => {
+			error: (err: unknown) => {
 				this.saveState = 'error';
-				this.saveError = err?.error?.error ?? 'Could not save the mod data.';
+				this.saveError = ApiErrorMessage.of(err, 'Could not save the mod data.');
 			},
 		});
 	}
@@ -265,6 +271,11 @@ export class ModEditorComponent
 		input.value = '';
 	}
 
+	public get loadWarningsLabel(): string
+	{
+		return Plural.count(this.loadWarnings.length, 'problem');
+	}
+
 	public get generatedJson(): string
 	{
 		return JSON.stringify({data: this.data, metadata: this.metadata}, null, '\t');
@@ -272,18 +283,12 @@ export class ModEditorComponent
 
 	public copyJson(): void
 	{
-		void navigator.clipboard.writeText(this.generatedJson);
+		void this.clipboard.copy(this.generatedJson);
 	}
 
 	public downloadJson(): void
 	{
-		const blob = new Blob([this.generatedJson], {type: 'application/json'});
-		const url = URL.createObjectURL(blob);
-		const anchor = document.createElement('a');
-		anchor.href = url;
-		anchor.download = 'mod-data.json';
-		anchor.click();
-		URL.revokeObjectURL(url);
+		void this.fileDownloader.download(new Blob([this.generatedJson], {type: 'application/json'}), 'mod-data.json');
 	}
 
 	public validatePasted(): {data: unknown; metadata: Record<string, unknown>} | null

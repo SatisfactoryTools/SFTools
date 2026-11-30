@@ -1,5 +1,5 @@
 import {Component, ChangeDetectionStrategy, effect} from '@angular/core';
-import {ActivatedRoute, RouterLink} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faBookOpen, faDesktop, faDiagramProject, faHeart, faPuzzlePiece, faSliders} from '@fortawesome/free-solid-svg-icons';
 import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
@@ -7,17 +7,17 @@ import {CommunityLinks} from '@src/Model/CommunityLinks';
 import {CreditList} from '@src/Model/About/CreditList';
 import {SupporterListService} from '@src/Model/Supporters/SupporterListService';
 import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
-import {HomeFeature} from '@src/Components/Home/HomeFeature';
+import {FeatureCardComponent} from '@src/Components/Common/FeatureCardComponent';
+import {FeatureCardItem} from '@src/Components/Common/FeatureCardItem';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 
 @Component({
 	templateUrl: './AboutComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, BackLinkComponent, RouterLink],
+	imports: [FaIconComponent, BackLinkComponent, FeatureCardComponent],
 	styles: [`
 		/* The page text is selectable; links that act as buttons stay app-like. */
 		back-link,
-		a.feature,
 		.link-row {
 			-webkit-user-select: none;
 			user-select: none;
@@ -44,46 +44,6 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 			display: grid;
 			grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 			gap: 0.75rem;
-		}
-		.feature {
-			display: flex;
-			gap: 0.9rem;
-			padding: 0.9rem 1rem;
-			background: var(--bs-dark);
-			border: 1px solid #4e5d6c;
-			color: inherit;
-			text-decoration: none;
-		}
-		a.feature {
-			transition: border-color 0.15s, background 0.15s;
-		}
-		a.feature:hover {
-			border-color: var(--bs-primary);
-			background: #243e56;
-		}
-		.feature-link {
-			display: inline-block;
-			margin-top: 0.35rem;
-			font-size: 0.875rem;
-			color: var(--bs-primary);
-		}
-		.feature-icon {
-			flex-shrink: 0;
-			width: 2.25rem;
-			height: 2.25rem;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			color: var(--bs-primary);
-		}
-		.feature-title {
-			font-weight: 600;
-			margin-bottom: 0.15rem;
-		}
-		.feature-text {
-			font-size: 0.875rem;
-			color: #9fb0c0;
-			margin: 0;
 		}
 		.credits {
 			background: var(--bs-dark);
@@ -181,7 +141,7 @@ export class AboutComponent
 	public readonly donationLinks = CommunityLinks.DONATIONS;
 	public readonly creditGroups = CreditList.GROUPS;
 
-	public readonly features: HomeFeature[];
+	public readonly features: FeatureCardItem[];
 
 	public constructor(platform: AppPlatform, protected readonly supporterList: SupporterListService, account: AccountProfileService, route: ActivatedRoute)
 	{

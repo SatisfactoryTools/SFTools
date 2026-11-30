@@ -1,5 +1,5 @@
-<div class="save-backdrop" hotkeyBlock (click)="close.emit()">
-	<div class="save-dialog card" (click)="$event.stopPropagation()">
+<app-modal (dismiss)="close.emit()">
+	<div class="save-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<span class="fw-semibold flex-grow-1 text-truncate">Load from a save file</span>
 			<button type="button" class="btn-close" aria-label="Close" (click)="close.emit()"></button>
@@ -136,4 +136,4 @@
 			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canApply()" (click)="applySettings()">Apply</button>
 		</div>
 	</div>
-</div>
+</app-modal>

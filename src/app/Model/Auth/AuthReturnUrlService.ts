@@ -1,30 +1,26 @@
 import {Injectable} from '@angular/core';
-
-const STORAGE_KEY = 'sftools.auth.returnUrl';
+import {SessionAppStorage} from '@src/Model/Storage/SessionAppStorage';
 
 @Injectable({providedIn: 'root'})
 export class AuthReturnUrlService
 {
 
-	// With site data blocked sessionStorage throws a SecurityError; sign-in then just returns home.
+	private static readonly STORAGE_KEY = 'sftools.auth.returnUrl';
+
+	public constructor(private readonly storage: SessionAppStorage)
+	{
+	}
+
 	public remember(url: string | null): void
 	{
-		try {
-			sessionStorage.setItem(STORAGE_KEY, AuthReturnUrlService.sanitize(url));
-		} catch {
-			// Nothing to remember it in.
-		}
+		this.storage.setItem(AuthReturnUrlService.STORAGE_KEY, AuthReturnUrlService.sanitize(url));
 	}
 
 	public consume(): string
 	{
-		try {
-			const url = sessionStorage.getItem(STORAGE_KEY);
-			sessionStorage.removeItem(STORAGE_KEY);
-			return AuthReturnUrlService.sanitize(url);
-		} catch {
-			return '/';
-		}
+		const url = this.storage.getItem(AuthReturnUrlService.STORAGE_KEY);
+		this.storage.removeItem(AuthReturnUrlService.STORAGE_KEY);
+		return AuthReturnUrlService.sanitize(url);
 	}
 
 	public static sanitize(url: string | null): string

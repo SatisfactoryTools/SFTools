@@ -83,12 +83,6 @@ export class SubplanIOResolver
 		return this.sameIO(a.inputs, b.inputs) && this.sameIO(a.outputs, b.outputs);
 	}
 
-	/** True when the node no longer shows what its subplan does now. */
-	public isStale(node: SubplanNode): boolean
-	{
-		return this.refresh(node) !== node;
-	}
-
 	private rebuild(node: SubplanNode, changes: {buildCount?: number; sizing?: SubplanSizing; idle?: boolean}): SubplanNode
 	{
 		const plan = this.planManager.findPlan(node.subplanId);

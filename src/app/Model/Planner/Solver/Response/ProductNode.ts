@@ -11,17 +11,9 @@ export class ProductNode extends ItemAmountNode
 		this.inputs.push(new NodeIO(this.item, this.amount));
 	}
 
-	public toJSON(): object
+	public withAmount(id: string, amount: number): ProductNode
 	{
-		return {
-			type: this.type,
-			id: this.id,
-			itemClassName: this.item.className,
-			amount: this.amount,
-			x: this.x,
-			y: this.y,
-			...this.serializeFlags(),
-		};
+		return new ProductNode(id, amount, this.item);
 	}
 
 }

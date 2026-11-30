@@ -7,13 +7,13 @@ import {SharedPlanData} from '@src/Model/Shares/SharedPlanData';
 import {ShareTreeNode} from '@src/Model/Shares/ShareTreeNode';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.shareTrees';
-/** More than the visited list can hold, so evictions only hit shares that already left it. */
-const CAP = 60;
-
 @Injectable({providedIn: 'root'})
 export class ShareTreeCache
 {
+
+	private static readonly STORAGE_KEY = 'sftools.shareTrees';
+	/** More than the visited list can hold, so evictions only hit shares that already left it. */
+	private static readonly CAP = 60;
 
 	private readonly treesSignal: WritableSignal<ReadonlyMap<string, ShareTreeNode>>;
 	public readonly trees: Signal<ReadonlyMap<string, ShareTreeNode>>;
@@ -41,7 +41,7 @@ export class ShareTreeCache
 		}
 		const next = new Map(this.treesSignal());
 		next.set(payload.share, this.buildTree(payload));
-		while (next.size > CAP) {
+		while (next.size > ShareTreeCache.CAP) {
 			next.delete(next.keys().next().value!);
 		}
 		this.treesSignal.set(next);
@@ -107,18 +107,13 @@ export class ShareTreeCache
 
 	private load(): Map<string, ShareTreeNode>
 	{
-		try {
-			const raw = this.storage.getItem(STORAGE_KEY);
-			return raw === null ? new Map() : new Map(Object.entries(JSON.parse(raw) as Record<string, ShareTreeNode>));
-		} catch {
-			return new Map();
-		}
+		return new Map(Object.entries((this.storage.getJson(ShareTreeCache.STORAGE_KEY) ?? {}) as Record<string, ShareTreeNode>));
 	}
 
 	private save(trees: ReadonlyMap<string, ShareTreeNode>): void
 	{
 		try {
-			this.storage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(trees)));
+			this.storage.setJson(ShareTreeCache.STORAGE_KEY, Object.fromEntries(trees));
 		} catch {
 			// storage full or unavailable - the snapshot lives in memory for this session only
 		}

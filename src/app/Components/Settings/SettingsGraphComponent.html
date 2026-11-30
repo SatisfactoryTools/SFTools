@@ -9,7 +9,7 @@
 							type="checkbox"
 							class="form-check-input"
 							[ngModel]="toggle(item.key)"
-							(ngModelChange)="setToggle(item.key, $event)"
+							(ngModelChange)="set(item.key, $event)"
 						/>
 						<label class="form-check-label" [for]="item.key">{{ item.label }}</label><setting-reset-button category="graph" [field]="item.key"/>
 					</div>
@@ -24,7 +24,7 @@
 				type="checkbox"
 				class="form-check-input"
 				[ngModel]="graph.showEdgeLabelBoxes"
-				(ngModelChange)="setToggle('showEdgeLabelBoxes', $event)"
+				(ngModelChange)="set('showEdgeLabelBoxes', $event)"
 			/>
 			<label class="form-check-label" for="showEdgeLabelBoxes">Box behind connection labels</label><setting-reset-button category="graph" field="showEdgeLabelBoxes"/>
 		</div>
@@ -48,7 +48,7 @@
 						type="color"
 						class="form-control form-control-color w-100"
 						[ngModel]="graph.edgeLabelBoxFill"
-						(ngModelChange)="setLabelBoxFill($event)"
+						(ngModelChange)="set('edgeLabelBoxFill', $event)"
 					/>
 					<div class="form-text">Light fills get dark text.</div>
 				</div>
@@ -69,7 +69,7 @@
 				type="checkbox"
 				class="form-check-input"
 				[ngModel]="graph.autoDoneConnections"
-				(ngModelChange)="setToggle('autoDoneConnections', $event)"
+				(ngModelChange)="set('autoDoneConnections', $event)"
 			/>
 			<label class="form-check-label" for="autoDoneConnections">Mark connections as done together with their nodes</label><setting-reset-button category="graph" field="autoDoneConnections"/>
 			<div class="form-text">When both nodes of a connection are done, the connection is done too. Turn this off to mark connections on their own.</div>
@@ -82,7 +82,7 @@
 					type="color"
 					class="form-control form-control-color w-100"
 					[ngModel]="graph.edgeColor"
-					(ngModelChange)="setEdgeColor($event)"
+					(ngModelChange)="set('edgeColor', $event)"
 				/>
 			</div>
 			<div class="col-12 col-sm-6 col-xl-3">
@@ -127,7 +127,7 @@
 				type="checkbox"
 				class="form-check-input"
 				[ngModel]="graph.sloopGlow"
-				(ngModelChange)="setToggle('sloopGlow', $event)"
+				(ngModelChange)="set('sloopGlow', $event)"
 			/>
 			<label class="form-check-label" for="sloopGlow">Glow around nodes with somersloops</label><setting-reset-button category="graph" field="sloopGlow"/>
 		</div>
@@ -137,7 +137,7 @@
 				type="checkbox"
 				class="form-check-input"
 				[ngModel]="graph.simplifyWhenZoomedOut"
-				(ngModelChange)="setToggle('simplifyWhenZoomedOut', $event)"
+				(ngModelChange)="set('simplifyWhenZoomedOut', $event)"
 			/>
 			<label class="form-check-label" for="simplifyWhenZoomedOut">Simplify the graph when zoomed out</label><setting-reset-button category="graph" field="simplifyWhenZoomedOut"/>
 			<div class="form-text">Bigger names and icons when the normal text gets too small to read.</div>
@@ -151,7 +151,7 @@
 					id="machine-display"
 					class="form-select"
 					[ngModel]="graph.machineDisplay"
-					(ngModelChange)="setMachineDisplay($event)"
+					(ngModelChange)="set('machineDisplay', $event)"
 				>
 					@for (option of machineDisplayOptions; track option.value) {
 						<option [value]="option.value">{{ option.label }}</option>

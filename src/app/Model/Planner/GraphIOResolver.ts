@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
+import {RawGraphReader} from '@src/Model/Planner/Graph/RawGraphReader';
 import {GraphIOParts} from '@src/Model/Planner/GraphIOParts';
 import {NodeIO} from '@src/Model/Planner/Solver/Response/NodeIO';
 
@@ -39,17 +40,15 @@ export class GraphIOResolver
 		const products = new Map<string, number>();
 		const byproducts = new Map<string, number>();
 
-		(graph?.nodes ?? []).forEach(node => {
-			// Raw JSON nodes carry itemClassName, hydrated ones an item entity.
-			const raw = node as unknown as {type?: string; amount?: number; itemClassName?: string; item?: {className: string}};
-			const itemClassName = raw.item?.className ?? raw.itemClassName;
-			const amount = raw.amount ?? 0;
+		RawGraphReader.nodes(graph).forEach(node => {
+			const itemClassName = RawGraphReader.itemClassName(node);
+			const amount = node.amount ?? 0;
 			if (!itemClassName || amount <= 0) {
 				return;
 			}
-			const target = raw.type === 'input' ? inputs
-				: raw.type === 'product' ? products
-				: raw.type === 'byproduct' ? byproducts
+			const target = node.type === 'input' ? inputs
+				: node.type === 'product' ? products
+				: node.type === 'byproduct' ? byproducts
 				: null;
 			target?.set(itemClassName, (target.get(itemClassName) ?? 0) + amount);
 		});

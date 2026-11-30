@@ -1,5 +1,5 @@
-<div class="icon-picker-backdrop" hotkeyBlock (click)="close.emit()">
-	<div class="icon-picker-dialog card bg-dark border-secondary" (click)="$event.stopPropagation()">
+<app-modal [zIndex]="1060" (dismiss)="close.emit()">
+	<div class="icon-picker-dialog card bg-dark border-secondary">
 		<div class="card-header d-flex align-items-center gap-2">
 			<span class="fw-semibold flex-grow-1">Pick an icon</span>
 			<button type="button" class="btn-close" aria-label="Close" (click)="close.emit()"></button>
@@ -28,4 +28,4 @@
 			}
 		</div>
 	</div>
-</div>
+</app-modal>

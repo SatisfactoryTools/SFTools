@@ -1,28 +1,28 @@
 import {Injectable} from '@angular/core';
-import {ShareCreateFolderNode} from '@src/Model/API/Schema/Shares/ShareCreateFolderNode';
-import {ShareCreatePlanNode} from '@src/Model/API/Schema/Shares/ShareCreatePlanNode';
 import {Folder} from '@src/Model/Planner/Folder';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanDataSerializer} from '@src/Model/Planner/PlanDataSerializer';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanStore} from '@src/Model/Planner/PlanStore';
+import {PortableFolderNode} from '@src/Model/Shares/PortableFolderNode';
+import {PortablePlanNode} from '@src/Model/Shares/PortablePlanNode';
 
 @Injectable({providedIn: 'root'})
 export class ShareTreeBuilder
 {
 
-	public plan(plan: Plan, store: PlanStore): ShareCreatePlanNode
+	public plan(plan: Plan, store: PlanStore): PortablePlanNode
 	{
 		return this.planNode(plan, store, new Set());
 	}
 
-	public folder(folder: Folder, store: PlanStore): ShareCreateFolderNode
+	public folder(folder: Folder, store: PlanStore): PortableFolderNode
 	{
 		return this.folderNode(folder, store, new Set());
 	}
 
 	/** `ancestors`: a corrupted cycle ends the recursion instead of hanging the browser. */
-	private planNode(plan: Plan, store: PlanStore, ancestors: ReadonlySet<string>): ShareCreatePlanNode
+	private planNode(plan: Plan, store: PlanStore, ancestors: ReadonlySet<string>): PortablePlanNode
 	{
 		const path = new Set([...ancestors, plan.id]);
 		return {
@@ -36,7 +36,7 @@ export class ShareTreeBuilder
 		};
 	}
 
-	private folderNode(folder: Folder, store: PlanStore, ancestors: ReadonlySet<string>): ShareCreateFolderNode
+	private folderNode(folder: Folder, store: PlanStore, ancestors: ReadonlySet<string>): PortableFolderNode
 	{
 		const path = new Set([...ancestors, folder.id]);
 		return {

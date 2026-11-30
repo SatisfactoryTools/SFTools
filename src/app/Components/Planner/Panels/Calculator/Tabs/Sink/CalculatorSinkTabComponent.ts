@@ -75,10 +75,7 @@ export class CalculatorSinkTabComponent
 
 	private persist(enabled: Set<string>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			sinkableItems: enabled.size > 0 ? [...enabled].sort() : undefined,
 		});
 	}

@@ -1,5 +1,6 @@
 import {faUser} from '@fortawesome/free-solid-svg-icons';
 import type * as Leaflet from 'leaflet';
+import {FaSvgMarkup} from '@src/Model/FaSvgMarkup';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkerShapes} from '@src/Model/Map/MapMarkerShapes';
 
@@ -47,14 +48,13 @@ export class MapMarkerIcons
 	/** Not cached: every player has their own name on it. */
 	private player(marker: MapMarker): Leaflet.DivIcon
 	{
-		const [width, height, , , path] = faUser.icon;
 		const label = document.createElement('span');
 		label.className = 'map-player-name';
 		label.textContent = marker.title;
 		return this.leaflet.divIcon({
 			className: 'map-player-icon',
 			html: `<span class="map-player-disc" style="--marker-color: ${marker.color}">`
-				+ `<svg viewBox="0 0 ${width} ${height}" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg></span>`
+				+ FaSvgMarkup.svg(faUser, 12) + '</span>'
 				+ label.outerHTML,
 			iconSize: [MapMarkerIcons.PLAYER_SIZE, MapMarkerIcons.PLAYER_SIZE],
 			iconAnchor: [MapMarkerIcons.PLAYER_SIZE / 2, MapMarkerIcons.PLAYER_SIZE / 2],

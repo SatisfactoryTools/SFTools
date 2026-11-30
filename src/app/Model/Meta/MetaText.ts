@@ -20,7 +20,13 @@ export class MetaText
 
 	public static description(text: string): string
 	{
-		const collapsed = MetaText.collapse(text.replace(MetaText.TAG_PATTERN, ' '));
+		// Repeated until nothing matches: removing "<b>" from "<a<b>>" leaves a new tag "<a >", and one pass would leave it for the next call.
+		let stripped = text;
+		for (let previous = ''; previous !== stripped;) {
+			previous = stripped;
+			stripped = stripped.replace(MetaText.TAG_PATTERN, ' ');
+		}
+		const collapsed = MetaText.collapse(stripped);
 		const characters = Array.from(collapsed);
 		if (characters.length <= MetaText.DESCRIPTION_MAX_LENGTH) {
 			return collapsed;

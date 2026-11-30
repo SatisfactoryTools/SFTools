@@ -14,18 +14,12 @@ export class LocalStorageDataBackend<T> implements DataBackend<T>
 
 	public load(): Observable<T | null>
 	{
-		const raw = this.storage.getItem(this.key);
-		if (raw === null) return of(null);
-		try {
-			return of(JSON.parse(raw) as T);
-		} catch {
-			return of(null);
-		}
+		return of(this.storage.getJson(this.key) as T | null);
 	}
 
 	public save(data: T): Observable<void>
 	{
-		this.storage.setItem(this.key, JSON.stringify(data));
+		this.storage.setJson(this.key, data);
 		return of(void 0);
 	}
 

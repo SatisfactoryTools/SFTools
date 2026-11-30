@@ -2,10 +2,8 @@ import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
-import {GraphDirection} from '@src/Model/Planner/GraphDirection';
-import {GraphEdgeShape} from '@src/Model/Planner/GraphEdgeShape';
 import {GraphLayoutDefaults} from '@src/Model/Planner/GraphLayoutDefaults';
-import {GroupingMode} from '@src/Model/Planner/GroupingMode';
+import {PlanDefaultsSettings} from '@src/Model/Settings/PlanDefaultsSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {faFileCirclePlus} from '@fortawesome/free-solid-svg-icons';
 
@@ -24,49 +22,16 @@ export class SettingsPlanDefaultsComponent
 	{
 	}
 
-	public get alternateRecipes(): boolean
+	public get planDefaults(): PlanDefaultsSettings
 	{
-		return this.settings.planDefaults().alternateRecipes;
+		return this.settings.planDefaults();
 	}
 
-	public setAlternateRecipes(value: boolean): void
+	public set<K extends keyof PlanDefaultsSettings>(key: K, value: PlanDefaultsSettings[K]): void
 	{
-		this.settings.updatePlanDefaults({alternateRecipes: value});
-	}
-
-	public get conversionRecipes(): boolean
-	{
-		return this.settings.planDefaults().conversionRecipes;
-	}
-
-	public setConversionRecipes(value: boolean): void
-	{
-		this.settings.updatePlanDefaults({conversionRecipes: value});
-	}
-
-	public get graphDirection(): GraphDirection
-	{
-		return this.settings.planDefaults().graphDirection;
-	}
-
-	public setGraphDirection(value: GraphDirection): void
-	{
-		this.settings.updatePlanDefaults({graphDirection: value});
-	}
-
-	public get graphEdgeShape(): GraphEdgeShape
-	{
-		return this.settings.planDefaults().graphEdgeShape;
-	}
-
-	public setGraphEdgeShape(value: GraphEdgeShape): void
-	{
-		this.settings.updatePlanDefaults({graphEdgeShape: value});
-	}
-
-	public get graphNodeSpacing(): number
-	{
-		return this.settings.planDefaults().graphNodeSpacing;
+		const patch: Partial<PlanDefaultsSettings> = {};
+		patch[key] = value;
+		this.settings.updatePlanDefaults(patch);
 	}
 
 	/** Range inputs emit strings through ngModel - coerce before storing. */
@@ -75,24 +40,9 @@ export class SettingsPlanDefaultsComponent
 		this.settings.updatePlanDefaults({graphNodeSpacing: this.toSpacing(value, GraphLayoutDefaults.SETTINGS.nodeSpacing)});
 	}
 
-	public get graphLayerSpacing(): number
-	{
-		return this.settings.planDefaults().graphLayerSpacing;
-	}
-
 	public setGraphLayerSpacing(value: number | string): void
 	{
 		this.settings.updatePlanDefaults({graphLayerSpacing: this.toSpacing(value, GraphLayoutDefaults.SETTINGS.layerSpacing)});
-	}
-
-	public get groupingMode(): GroupingMode
-	{
-		return this.settings.planDefaults().groupingMode;
-	}
-
-	public setGroupingMode(value: GroupingMode): void
-	{
-		this.settings.updatePlanDefaults({groupingMode: value});
 	}
 
 	private toSpacing(value: number | string, fallback: number): number

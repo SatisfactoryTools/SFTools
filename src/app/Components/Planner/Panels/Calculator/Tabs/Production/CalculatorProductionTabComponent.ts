@@ -188,7 +188,7 @@ export class CalculatorProductionTabComponent implements OnDestroy
 		if (row.itemClassName === this.sinkPointsTargetClass) {
 			return `${this.rateFormatter.amount(achieved)} points/min`;
 		}
-		const item = this.versionManager.activeVersionData()?.searchItemByClassName(row.itemClassName) ?? null;
+		const item = this.versionManager.activeItem(row.itemClassName);
 		return this.rateFormatter.rate(achieved, item);
 	}
 
@@ -224,7 +224,7 @@ export class CalculatorProductionTabComponent implements OnDestroy
 			return 'points/min';
 		}
 		const item = itemClassName
-			? this.versionManager.activeVersionData()?.searchItemByClassName(itemClassName) ?? null
+			? this.versionManager.activeItem(itemClassName)
 			: null;
 		return this.rateFormatter.unit(item);
 	}

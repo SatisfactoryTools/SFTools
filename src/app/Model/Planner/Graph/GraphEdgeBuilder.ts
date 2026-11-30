@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
-import {NodeIO} from '@src/Model/Planner/Solver/Response/NodeIO';
 
 @Injectable({providedIn: 'root'})
 export class GraphEdgeBuilder
@@ -15,26 +15,8 @@ export class GraphEdgeBuilder
 			node.outputs.forEach(io => io.reset());
 		});
 
-		interface IndexedIO {
-			nodeId: string;
-			io: NodeIO;
-		}
-
-		const outputsByItem = new Map<string, IndexedIO[]>();
-		const inputsByItem = new Map<string, IndexedIO[]>();
-
-		nodes.forEach(node => {
-			node.outputs.forEach(io => {
-				const key = io.item.className;
-				if (!outputsByItem.has(key)) outputsByItem.set(key, []);
-				outputsByItem.get(key)!.push({nodeId: node.id, io});
-			});
-			node.inputs.forEach(io => {
-				const key = io.item.className;
-				if (!inputsByItem.has(key)) inputsByItem.set(key, []);
-				inputsByItem.get(key)!.push({nodeId: node.id, io});
-			});
-		});
+		const outputsByItem = KeyedGroups.group(nodes.flatMap(node => node.outputs.map(io => ({nodeId: node.id, io}))), entry => entry.io.item.className);
+		const inputsByItem = KeyedGroups.group(nodes.flatMap(node => node.inputs.map(io => ({nodeId: node.id, io}))), entry => entry.io.item.className);
 
 		const edges: GraphEdge[] = [];
 

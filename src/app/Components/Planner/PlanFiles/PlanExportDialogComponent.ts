@@ -1,8 +1,8 @@
-import {Component, ChangeDetectionStrategy, HostListener, Input, OnInit, Signal, computed, signal} from '@angular/core';
+import {Component, ChangeDetectionStrategy, Input, OnInit, Signal, computed, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {FormsModule} from '@angular/forms';
 import {faFileExport, faMagnifyingGlass} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTreeIconComponent';
 import {PlanExportFolderScope} from '@src/Components/Planner/PlanFiles/PlanExportFolderScope';
@@ -22,22 +22,14 @@ import {PlanTree} from '@src/Model/Planner/PlanTree';
 import {PlanTreeFolder} from '@src/Model/Planner/PlanTreeFolder';
 import {PlanTreePlan} from '@src/Model/Planner/PlanTreePlan';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
 
 @Component({
 	selector: 'plan-export-dialog',
 	templateUrl: './PlanExportDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, HotkeyBlockDirective, InfoNoteComponent, PlanTreeIconComponent],
+	imports: [PluralPipe, FaIconComponent, FormsModule, ModalComponent, InfoNoteComponent, PlanTreeIconComponent],
 	styles: `
-		.plan-file-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.plan-file-dialog {
 			width: min(560px, calc(100vw - 2rem));
 			max-height: calc(100vh - 2rem);
@@ -338,7 +330,6 @@ export class PlanExportDialogComponent implements OnInit
 		}
 	}
 
-	@HostListener('document:keydown.escape')
 	public close(): void
 	{
 		if (!this.saving()) {

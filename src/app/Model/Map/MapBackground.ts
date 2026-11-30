@@ -47,6 +47,11 @@ export class MapBackground
 		return path === undefined ? null : `${this.baseUrl}/${path}`;
 	}
 
+	public cmPerImagePixel(): number
+	{
+		return (this.world.maxX - this.world.minX) / this.size;
+	}
+
 	public worldToImage(x: number, y: number): [number, number]
 	{
 		return [(x - this.minX) * this.scaleX, (y - this.minY) * this.scaleY];

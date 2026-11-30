@@ -83,7 +83,7 @@ export class MapTargetComponent
 
 	public name(target: MapTarget): string
 	{
-		return target.plan !== null ? this.planNames.displayName(target.plan) : target.folder!.name;
+		return target.displayName(this.planNames);
 	}
 
 	public iconHash(target: MapTarget): string | null

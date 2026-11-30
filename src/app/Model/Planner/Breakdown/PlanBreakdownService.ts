@@ -44,6 +44,7 @@ import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
 import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
 import {RateFormatter} from '@src/Model/RateFormatter';
 
 @Injectable({providedIn: 'root'})
@@ -432,15 +433,6 @@ export class PlanBreakdownService
 		return this.machineCostRows(nodes);
 	}
 
-	public subplanPower(subplanId: string): {consumption: number; production: number}
-	{
-		const nodes = this.collectProductionNodes(subplanId, new Set());
-		return {
-			consumption: this.consumptionOf(nodes.recipes).average,
-			production: this.productionOf(nodes).average,
-		};
-	}
-
 	/** One build of the subplan, its own subplans included. */
 	public subplanTotals(subplanId: string): SubplanTotals
 	{
@@ -472,9 +464,7 @@ export class PlanBreakdownService
 
 	private folderPlans(folderId: string): Plan[]
 	{
-		return this.planManager.plans()
-			.filter(plan => plan.folderId === folderId && plan.parentPlanId === null)
-			.sort((a, b) => a.name.localeCompare(b.name));
+		return this.planManager.siblingPlans(folderId, null);
 	}
 
 	/** `onCanvas` only for a plan's own nodes - nested subplan and folder nodes are not on the active canvas. */
@@ -792,14 +782,8 @@ export class PlanBreakdownService
 	/** Node ids of the plan's own canvas grouped by `keyOf`; a null key skips the node. */
 	private ownNodeIds(plan: Plan, keyOf: (node: Node) => string | null): Map<string, string[]>
 	{
-		const ids = new Map<string, string[]>();
-		this.reviveGraph(plan.graph)?.nodes.forEach(node => {
-			const key = keyOf(node);
-			if (key !== null) {
-				this.getOrCreate(ids, key, () => []).push(node.id);
-			}
-		});
-		return ids;
+		const groups = KeyedGroups.group(this.reviveGraph(plan.graph)?.nodes ?? [], keyOf);
+		return new Map([...groups].map(([key, nodes]) => [key, nodes.map(node => node.id)]));
 	}
 
 	private subplanRowName(group: {name: string; count: number}): string

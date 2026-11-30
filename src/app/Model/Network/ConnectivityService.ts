@@ -1,11 +1,6 @@
 import {Injectable, NgZone, Signal, WritableSignal, signal} from '@angular/core';
 import {env} from '@env/env';
 
-const PROBE_INTERVAL = 15_000;
-const PROBE_TIMEOUT = 8_000;
-/** Cheap, public and uncached - any answer at all means the API is reachable. */
-const PROBE_PATH = '/v1/auth/oauth/providers';
-
 /**
  * navigator.onLine only knows about the network adapter, so a failed request (status 0) also counts:
  * it triggers a probe, and only a failed probe switches to offline.
@@ -13,6 +8,12 @@ const PROBE_PATH = '/v1/auth/oauth/providers';
 @Injectable({providedIn: 'root'})
 export class ConnectivityService
 {
+
+	private static readonly PROBE_INTERVAL = 15_000;
+	private static readonly PROBE_TIMEOUT = 8_000;
+
+	/** Cheap, public and uncached - any answer at all means the API is reachable. */
+	private static readonly PROBE_PATH = '/v1/auth/oauth/providers';
 
 	private readonly onlineSignal: WritableSignal<boolean> = signal(navigator.onLine);
 	public readonly online: Signal<boolean> = this.onlineSignal.asReadonly();
@@ -65,7 +66,7 @@ export class ConnectivityService
 		}
 		this.probing = true;
 		this.clearProbe();
-		fetch(env.apiUrl + PROBE_PATH, {cache: 'no-store', signal: AbortSignal.timeout(PROBE_TIMEOUT)})
+		fetch(env.apiUrl + ConnectivityService.PROBE_PATH, {cache: 'no-store', signal: AbortSignal.timeout(ConnectivityService.PROBE_TIMEOUT)})
 			.then(() => true, () => false)
 			.then(reachable => this.zone.run(() => {
 				this.probing = false;
@@ -77,7 +78,7 @@ export class ConnectivityService
 	{
 		this.clearProbe();
 		this.zone.runOutsideAngular(() => {
-			this.probeTimer = setTimeout(() => this.probe(), PROBE_INTERVAL);
+			this.probeTimer = setTimeout(() => this.probe(), ConnectivityService.PROBE_INTERVAL);
 		});
 	}
 

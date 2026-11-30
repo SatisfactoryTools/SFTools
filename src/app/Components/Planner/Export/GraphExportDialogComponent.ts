@@ -1,7 +1,7 @@
-import {Component, ChangeDetectionStrategy, HostListener, OnInit, Signal, computed, signal} from '@angular/core';
+import {Component, ChangeDetectionStrategy, OnInit, Signal, computed, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faImage} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {GraphExportDialogService} from '@src/Components/Planner/Export/GraphExportDialogService';
 import {GraphExportScaleOption} from '@src/Components/Planner/Export/GraphExportScaleOption';
@@ -17,27 +17,14 @@ import {SvgRasterizer} from '@src/Model/Export/SvgRasterizer';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
 
-/** The website's background, for when the page colour cannot be read. */
-const FALLBACK_BACKGROUND = '#2b3e50';
-const SCALES = [0.5, 0.75, 1, 1.25, 1.5];
-
 @Component({
 	selector: 'graph-export-dialog',
 	templateUrl: './GraphExportDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HotkeyBlockDirective, InfoNoteComponent],
+	imports: [FaIconComponent, ModalComponent, InfoNoteComponent],
 	styles: `
-		.export-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.export-dialog {
-			width: min(520px, calc(100vw - 2rem));
+			width: min(560px, calc(100vw - 2rem));
 			max-height: calc(100vh - 2rem);
 			display: flex;
 			flex-direction: column;
@@ -68,6 +55,10 @@ const SCALES = [0.5, 0.75, 1, 1.25, 1.5];
 })
 export class GraphExportDialogComponent implements OnInit
 {
+
+	/** The website's background, for when the page colour cannot be read. */
+	private static readonly FALLBACK_BACKGROUND = '#2b3e50';
+	private static readonly SCALES = [0.5, 0.75, 1, 1.25, 1.5];
 
 	public readonly faImage = faImage;
 
@@ -100,7 +91,7 @@ export class GraphExportDialogComponent implements OnInit
 		if (snapshot === null) {
 			return [];
 		}
-		return SCALES.map(scale => {
+		return GraphExportDialogComponent.SCALES.map(scale => {
 			const size = this.sizeFor(snapshot.contentBox, scale);
 			return {scale, label: `${Math.round(scale * 100)} %`, size, fits: this.rasterizer.fits(size)};
 		});
@@ -208,7 +199,6 @@ export class GraphExportDialogComponent implements OnInit
 		}
 	}
 
-	@HostListener('document:keydown.escape')
 	public close(): void
 	{
 		this.dialog.close();
@@ -242,7 +232,7 @@ export class GraphExportDialogComponent implements OnInit
 	private pageBackground(): string
 	{
 		const color = getComputedStyle(document.body).backgroundColor;
-		return color === '' || color === 'transparent' || color === 'rgba(0, 0, 0, 0)' ? FALLBACK_BACKGROUND : color;
+		return color === '' || color === 'transparent' || color === 'rgba(0, 0, 0, 0)' ? GraphExportDialogComponent.FALLBACK_BACKGROUND : color;
 	}
 
 	private planName(): string

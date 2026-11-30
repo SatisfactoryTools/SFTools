@@ -2,23 +2,25 @@ import {Injectable} from '@angular/core';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {GraphEdgeBuilder} from '@src/Model/Planner/Graph/GraphEdgeBuilder';
+import {GraphEdgeKey} from '@src/Model/Planner/Graph/GraphEdgeKey';
 import {GraphMergeResult} from '@src/Model/Planner/Graph/GraphMergeResult';
 import {AugmenterNode} from '@src/Model/Planner/Solver/Response/AugmenterNode';
 import {ByproductNode} from '@src/Model/Planner/Solver/Response/ByproductNode';
 import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
 import {InputNode} from '@src/Model/Planner/Solver/Response/InputNode';
+import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
 import {MachineBuilder} from '@src/Model/Planner/MachineBuilder';
 import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
 import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
 
-/** A node's height plus a gap. */
-const ISLAND_GAP = 200;
-
 @Injectable({providedIn: 'root'})
 export class GraphComposer
 {
+
+	/** A node's height plus a gap. */
+	private static readonly ISLAND_GAP = 200;
 
 	public constructor(
 		private readonly edgeBuilder: GraphEdgeBuilder,
@@ -29,22 +31,10 @@ export class GraphComposer
 
 	public merge(existing: Graph, incoming: Node[]): GraphMergeResult
 	{
-		const replacements = new Map<string, Node>();
-		const newNodes: Node[] = [];
-
-		incoming.forEach(node => {
-			const key = this.identityKey(node);
-			const match = existing.nodes.find(candidate =>
-				!candidate.locked && !replacements.has(candidate.id) && this.identityKey(candidate) === key);
-			if (match) {
-				replacements.set(match.id, this.mergedNode(match, node));
-			} else {
-				newNodes.push(node);
-			}
-		});
+		const {matched, newNodes} = this.matchIncoming(existing, incoming, (match, node) => this.mergedNode(match, node));
 
 		const nodes = [
-			...existing.nodes.map(node => replacements.get(node.id) ?? node),
+			...existing.nodes.map(node => matched.get(node.id) ?? node),
 			...newNodes,
 		];
 
@@ -53,28 +43,36 @@ export class GraphComposer
 
 	public rebuild(existing: Graph, incoming: Node[]): GraphMergeResult
 	{
-		const adoptedByExistingId = new Map<string, Node>();
-		const newNodes: Node[] = [];
-
-		incoming.forEach(node => {
-			const key = this.identityKey(node);
-			const match = existing.nodes.find(candidate =>
-				!candidate.locked && !adoptedByExistingId.has(candidate.id) && this.identityKey(candidate) === key);
-			if (match) {
-				adoptedByExistingId.set(match.id, this.adoptedNode(match, node));
-			} else {
-				newNodes.push(node);
-			}
-		});
+		const {matched, newNodes} = this.matchIncoming(existing, incoming, (match, node) => this.adoptedNode(match, node));
 
 		const nodes = [
 			...existing.nodes
-				.map(node => node.locked ? node : adoptedByExistingId.get(node.id))
+				.map(node => node.locked ? node : matched.get(node.id))
 				.filter((node): node is Node => node !== undefined),
 			...newNodes,
 		];
 
 		return {nodes, edges: this.withPriorRouting(this.edgeBuilder.build(nodes, existing.edges), existing.edges), newNodes};
+	}
+
+	/** Each unlocked existing node takes at most one incoming node of the same identity. */
+	private matchIncoming(existing: Graph, incoming: Node[], combine: (match: Node, node: Node) => Node): {matched: Map<string, Node>; newNodes: Node[]}
+	{
+		const matched = new Map<string, Node>();
+		const newNodes: Node[] = [];
+
+		incoming.forEach(node => {
+			const key = this.identityKey(node);
+			const match = existing.nodes.find(candidate =>
+				!candidate.locked && !matched.has(candidate.id) && this.identityKey(candidate) === key);
+			if (match) {
+				matched.set(match.id, combine(match, node));
+			} else {
+				newNodes.push(node);
+			}
+		});
+
+		return {matched, newNodes};
 	}
 
 	/**
@@ -158,8 +156,7 @@ export class GraphComposer
 	private withPriorRouting(edges: GraphEdge[], priorEdges: GraphEdge[]): GraphEdge[]
 	{
 		return edges.map(edge => {
-			const prior = priorEdges.find(e =>
-				e.sourceId === edge.sourceId && e.targetId === edge.targetId && e.itemClassName === edge.itemClassName);
+			const prior = priorEdges.find(e => GraphEdgeKey.same(e, edge));
 			return prior
 				? {...edge, vertices: prior.vertices, labelDistance: prior.labelDistance}
 				: edge;
@@ -182,7 +179,7 @@ export class GraphComposer
 		}
 
 		const dx = Math.min(...anchorNodes.map(n => n.x)) - Math.min(...islandNodes.map(n => n.x));
-		const dy = Math.max(...anchorNodes.map(n => n.y)) + ISLAND_GAP - Math.min(...islandNodes.map(n => n.y));
+		const dy = Math.max(...anchorNodes.map(n => n.y)) + GraphComposer.ISLAND_GAP - Math.min(...islandNodes.map(n => n.y));
 
 		islandNodes.forEach(node => {
 			node.x += dx;
@@ -223,14 +220,8 @@ export class GraphComposer
 
 		if (existing instanceof RecipeNode && incoming instanceof RecipeNode) {
 			node = this.builder.node(existing.id, existing.target + incoming.target, this.builder.merged([existing, incoming]), existing.machine, existing.recipe);
-		} else if (existing instanceof MineNode) {
-			node = new MineNode(existing.id, amount, existing.item);
-		} else if (existing instanceof ProductNode) {
-			node = new ProductNode(existing.id, amount, existing.item);
-		} else if (existing instanceof ByproductNode) {
-			node = new ByproductNode(existing.id, amount, existing.item);
-		} else if (existing instanceof InputNode) {
-			node = new InputNode(existing.id, amount, existing.item);
+		} else if (existing instanceof ItemAmountNode) {
+			node = existing.withAmount(existing.id, amount);
 		} else if (existing instanceof AugmenterNode && incoming instanceof AugmenterNode) {
 			// Both sides restate the same plan setting, so nothing is summed - the incoming counts win.
 			node = new AugmenterNode(existing.id, incoming.amount, incoming.boosted, incoming.building, incoming.matrixItem);
@@ -253,14 +244,8 @@ export class GraphComposer
 
 		if (incoming instanceof RecipeNode) {
 			node = this.builder.node(match.id, incoming.target, incoming.build, incoming.machine, incoming.recipe);
-		} else if (incoming instanceof MineNode) {
-			node = new MineNode(match.id, incoming.amount, incoming.item);
-		} else if (incoming instanceof ProductNode) {
-			node = new ProductNode(match.id, incoming.amount, incoming.item);
-		} else if (incoming instanceof ByproductNode) {
-			node = new ByproductNode(match.id, incoming.amount, incoming.item);
-		} else if (incoming instanceof InputNode) {
-			node = new InputNode(match.id, incoming.amount, incoming.item);
+		} else if (incoming instanceof ItemAmountNode) {
+			node = incoming.withAmount(match.id, incoming.amount);
 		} else if (incoming instanceof AugmenterNode) {
 			node = new AugmenterNode(match.id, incoming.amount, incoming.boosted, incoming.building, incoming.matrixItem);
 		} else if (incoming instanceof GeneratorNode) {

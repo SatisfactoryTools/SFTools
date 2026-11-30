@@ -1,6 +1,6 @@
 @if (signInPrompt.visible()) {
-	<div class="prompt-backdrop" hotkeyBlock (click)="signInPrompt.continueWithout()">
-		<div class="prompt-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="sign-in-prompt-title" (click)="$event.stopPropagation()">
+	<app-modal [padded]="true" (dismiss)="signInPrompt.continueWithout()">
+		<div class="prompt-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="sign-in-prompt-title">
 			<button type="button" class="btn-close prompt-close" aria-label="Continue without signing in" (click)="signInPrompt.continueWithout()"></button>
 
 			<div class="prompt-hero">
@@ -40,5 +40,5 @@
 				<button type="button" class="btn btn-sm btn-outline-secondary" (click)="signInPrompt.continueWithout()">Continue without signing in</button>
 			</div>
 		</div>
-	</div>
+	</app-modal>
 }

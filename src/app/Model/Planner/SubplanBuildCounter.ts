@@ -1,5 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
+import {RawGraphReader} from '@src/Model/Planner/Graph/RawGraphReader';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 
@@ -43,22 +44,12 @@ export class SubplanBuildCounter
 
 	private countIn(graph: Graph | null, subplanId: string): number
 	{
-		return (graph?.nodes ?? []).reduce((sum, node) => {
-			// Read structurally: the graph may still be raw JSON.
-			const raw = node as unknown as {type?: string; subplanId?: string; buildCount?: number; idle?: boolean};
-			if (raw.type !== 'subplan' || raw.subplanId !== subplanId || raw.idle === true) {
-				return sum;
-			}
-			return sum + Math.max(1, Math.round(raw.buildCount ?? 1));
-		}, 0);
+		return RawGraphReader.subplanNodes(graph, subplanId).reduce((sum, node) => sum + RawGraphReader.builds(node), 0);
 	}
 
 	private placedIn(graph: Graph | null, subplanId: string): boolean
 	{
-		return (graph?.nodes ?? []).some(node => {
-			const raw = node as unknown as {type?: string; subplanId?: string};
-			return raw.type === 'subplan' && raw.subplanId === subplanId;
-		});
+		return RawGraphReader.subplanNodes(graph, subplanId).length > 0;
 	}
 
 }

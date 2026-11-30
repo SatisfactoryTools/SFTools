@@ -1,5 +1,5 @@
-<div class="plan-file-backdrop" hotkeyBlock>
-	<div class="plan-file-dialog card" (click)="$event.stopPropagation()">
+<app-modal [closeOnBackdrop]="false" (dismiss)="close()">
+	<div class="plan-file-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<fa-icon [icon]="faFileExport" class="opacity-75"></fa-icon>
 			<span class="fw-semibold flex-grow-1 text-truncate">Export plans to a file</span>
@@ -98,7 +98,7 @@
 			}
 		</div>
 		<div class="card-footer d-flex align-items-center gap-2">
-			<span class="text-secondary small flex-grow-1">{{ selectedCount() }} {{ selectedCount() === 1 ? 'plan' : 'plans' }} selected</span>
+			<span class="text-secondary small flex-grow-1">{{ selectedCount() | plural: 'plan' }} selected</span>
 			<button type="button" class="btn btn-sm btn-secondary" [disabled]="saving()" (click)="close()">Cancel</button>
 			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canSave()" (click)="save()">
 				@if (saving()) {
@@ -108,4 +108,4 @@
 			</button>
 		</div>
 	</div>
-</div>
+</app-modal>

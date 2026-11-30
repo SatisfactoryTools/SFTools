@@ -1,14 +1,15 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faArrowRight, faBookOpen, faCircleInfo, faCircleQuestion, faDesktop, faDiagramProject, faHeart, faMap, faPlay, faPlus, faPuzzlePiece, faRightFromBracket, faShareNodes, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faBookOpen, faCircleInfo, faCircleQuestion, faDesktop, faDiagramProject, faHeart, faMap, faPlay, faPlus, faPuzzlePiece, faRightFromBracket, faSliders} from '@fortawesome/free-solid-svg-icons';
 import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderButtonsComponent';
 import {SupporterTickerComponent} from '@src/Components/Supporters/SupporterTickerComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
-import {HomeFeature} from '@src/Components/Home/HomeFeature';
-import {VersionTag} from '@src/Components/Home/VersionTag';
+import {FeatureCardComponent} from '@src/Components/Common/FeatureCardComponent';
+import {FeatureCardItem} from '@src/Components/Common/FeatureCardItem';
+import {VersionCardComponent} from '@src/Components/Home/VersionCardComponent';
+import {Plural} from '@src/Model/Plural';
 import {Version} from '@src/Model/API/Schema/Version';
-import {WorldDataPayload} from '@src/Model/API/Schema/World/WorldDataPayload';
 import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {LogoutService} from '@src/Model/Auth/LogoutService';
@@ -19,39 +20,15 @@ import {MapTopic} from '@src/Model/Map/MapTopic';
 import {ModCatalogService} from '@src/Model/Mods/ModCatalogService';
 import {ModCatalogEntry} from '@src/Model/API/Schema/Mods/ModCatalogEntry';
 import {MapTopicCatalog} from '@src/Model/Map/MapTopicCatalog';
-import {LocalPlanStoreBackend} from '@src/Model/Planner/LocalPlanStoreBackend';
-import {AppStorage} from '@src/Model/Storage/AppStorage';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
-import {OfflineVersionsService} from '@src/Model/Desktop/OfflineVersionsService';
-import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {PlanCountsService} from '@src/Model/Planner/PlanCountsService';
-import {RelativeTimeFormatter} from '@src/Model/RelativeTimeFormatter';
 import {PlannerLocationService} from '@src/Model/Planner/PlannerLocationService';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
-import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
-
-const WORLD_MODE_LABELS: Record<string, string> = {
-	'none': 'default nodes',
-	'random': 'random nodes',
-	'basic-rich': 'basic rich nodes',
-	'advanced-rich': 'advanced rich nodes',
-	'fossil-fuel-rich': 'fossil fuel rich nodes',
-};
-
-const WORLD_PURITY_LABELS: Record<string, string> = {
-	'no-change': 'default purity',
-	'all-impure': 'all impure',
-	'decrease': 'decreased purity',
-	'all-normal': 'all normal',
-	'increase': 'increased purity',
-	'all-pure': 'all pure',
-	'all-random': 'random purity',
-};
 
 @Component({
 	templateUrl: './HomeComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, InfoNoteComponent, HelpButtonComponent, SupporterTickerComponent],
+	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, InfoNoteComponent, HelpButtonComponent, SupporterTickerComponent, VersionCardComponent, FeatureCardComponent],
 	styles: [`
 		:host {
 			display: block;
@@ -302,42 +279,6 @@ const WORLD_PURITY_LABELS: Record<string, string> = {
 				grid-template-columns: repeat(3, minmax(0, 1fr));
 			}
 		}
-		.feature {
-			display: flex;
-			align-items: flex-start;
-			gap: 0.75rem;
-			padding: 0.75rem 0.9rem;
-			background: rgba(var(--bs-dark-rgb), 0.7);
-			border: 1px solid rgba(78, 93, 108, 0.7);
-			color: inherit;
-			text-decoration: none;
-			transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
-		}
-		a.feature:hover {
-			border-color: var(--bs-primary);
-			transform: translateY(-2px);
-			box-shadow: 0 0.6rem 1.5rem rgba(0, 0, 0, 0.35);
-		}
-		.feature-icon {
-			width: 2rem;
-			height: 2rem;
-			flex-shrink: 0;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			color: var(--bs-primary);
-			font-size: 0.95rem;
-		}
-		.feature-title {
-			font-weight: 600;
-			margin-bottom: 0.1rem;
-		}
-		.feature-text {
-			font-size: 0.8rem;
-			color: #9fb0c0;
-			margin: 0;
-		}
-
 		.mods-strip {
 			padding: 0.9rem 1.1rem;
 			background: rgba(var(--bs-dark-rgb), 0.7);
@@ -506,59 +447,25 @@ const WORLD_PURITY_LABELS: Record<string, string> = {
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 			gap: 0.75rem;
 		}
-		.version-card {
+		.version-card-new {
 			position: relative;
 			display: flex;
 			align-items: center;
+			justify-content: center;
 			gap: 0.75rem;
 			min-height: 84px;
 			padding: 0.85rem 1rem;
-			background: var(--bs-dark);
-			border: 1px solid #4e5d6c;
-			border-left: 4px solid var(--bs-primary);
-			color: inherit;
+			background: transparent;
+			border: 1px dashed #4e5d6c;
+			border-left-color: var(--bs-primary);
+			color: #9fb0c0;
 			text-decoration: none;
 			transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 		}
-		.version-card:hover {
+		.version-card-new:hover {
 			border-color: var(--bs-primary);
 			transform: translateY(-2px);
 			box-shadow: 0 0.6rem 1.5rem rgba(0, 0, 0, 0.4);
-		}
-		.version-card.experimental { border-left-color: #f0ad4e; }
-		.version-card.custom { border-left-color: #5bc0de; }
-		.version-card.featured {
-			background: rgba(var(--bs-primary-rgb), 0.12);
-		}
-		.version-main {
-			flex-grow: 1;
-			min-width: 0;
-		}
-		.version-name {
-			display: flex;
-			align-items: center;
-			flex-wrap: wrap;
-			gap: 0.4rem;
-			font-weight: 600;
-			font-size: 1.05rem;
-			margin-bottom: 0.35rem;
-		}
-		.version-arrow {
-			color: #9fb0c0;
-			transition: transform 0.15s, color 0.15s;
-		}
-		.version-card:hover .version-arrow {
-			color: #fff;
-			transform: translateX(3px);
-		}
-		.version-card-new {
-			justify-content: center;
-			border-style: dashed;
-			border-left-width: 1px;
-			background: transparent;
-			color: #9fb0c0;
-		}
-		.version-card-new:hover {
 			color: #fff;
 			background: rgba(var(--bs-primary-rgb), 0.08);
 		}
@@ -567,78 +474,6 @@ const WORLD_PURITY_LABELS: Record<string, string> = {
 			font-size: 0.78rem;
 			color: #7f90a0;
 			font-weight: 400;
-		}
-		.version-link {
-			color: inherit;
-			text-decoration: none;
-		}
-		.remove-btn {
-			position: absolute;
-			top: 0.35rem;
-			right: 0.35rem;
-			z-index: 2;
-			opacity: 0;
-			transition: opacity 0.15s;
-		}
-		.version-card:hover .remove-btn,
-		.remove-btn:focus-visible {
-			opacity: 1;
-		}
-		@media (hover: none) {
-			.remove-btn { opacity: 1; }
-		}
-		.game-range {
-			font-size: 0.8rem;
-			color: #9fb0c0;
-			margin: -0.15rem 0 0.4rem;
-		}
-		.last-opened {
-			font-size: 0.7rem;
-			font-weight: 600;
-			text-transform: uppercase;
-			letter-spacing: 0.04em;
-			color: #f0ad4e;
-		}
-
-		.tags {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.3rem;
-		}
-		.tag {
-			font-size: 0.72rem;
-			line-height: 1.2;
-			padding: 0.2rem 0.45rem;
-			background: rgba(255, 255, 255, 0.08);
-			color: #c5d0db;
-			white-space: nowrap;
-		}
-		.tag-official { background: rgba(var(--bs-primary-rgb), 0.25); color: var(--sf-primary-light); }
-		.tag-experimental { background: rgba(240, 173, 78, 0.25); color: #f7d08a; }
-		.tag-ficsmas { background: rgba(217, 83, 79, 0.28); color: #f3a6a3; }
-		.tag-custom { background: rgba(91, 192, 222, 0.22); color: #a6e3f2; }
-		.tag-mods { background: rgba(156, 39, 176, 0.28); color: #d9a3e6; }
-		.tag-world { background: rgba(92, 184, 92, 0.22); color: #a8dea8; }
-		.tag-offline { background: rgba(32, 201, 151, 0.22); color: #8fe3c8; }
-		.tag-unavailable { background: rgba(134, 142, 150, 0.25); color: #c3c9cf; }
-		.plan-meta {
-			display: flex;
-			flex-direction: column;
-			align-items: flex-end;
-			gap: 0.1rem;
-			font-size: 0.8rem;
-			color: #9fb0c0;
-			white-space: nowrap;
-			text-align: right;
-		}
-		.plan-meta .count {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.35rem;
-			color: #c5d0db;
-		}
-		.plan-meta .edited {
-			font-size: 0.72rem;
 		}
 
 	`],
@@ -650,9 +485,7 @@ export class HomeComponent
 
 	public readonly faPlay = faPlay;
 	public readonly faPuzzlePiece = faPuzzlePiece;
-	public readonly faArrowRight = faArrowRight;
 	public readonly faPlus = faPlus;
-	public readonly faXmark = faXmark;
 	public readonly faMap = faMap;
 	public readonly faSliders = faSliders;
 	public readonly faCircleInfo = faCircleInfo;
@@ -662,15 +495,10 @@ export class HomeComponent
 	public readonly faRightFromBracket = faRightFromBracket;
 	public readonly communityLinks = CommunityLinks.COMMUNITY;
 	public readonly donationLinks = CommunityLinks.DONATIONS;
-	public readonly faDiagramProject = faDiagramProject;
-	public readonly faShareNodes = faShareNodes;
 
 	public readonly desktopAppLink: boolean;
 
-	private readonly localPlanStore: LocalPlanStoreBackend;
-
 	public constructor(
-		private readonly confirmDialog: ConfirmDialogService,
 		protected readonly versionManager: VersionManager,
 		protected readonly auth: AuthService,
 		protected readonly signInPrompt: SignInPromptService,
@@ -678,14 +506,10 @@ export class HomeComponent
 		private readonly planCounts: PlanCountsService,
 		private readonly logoutService: LogoutService,
 		private readonly plannerLocation: PlannerLocationService,
-		storage: AppStorage,
-		private readonly offlineVersions: OfflineVersionsService,
-		protected readonly connectivity: ConnectivityService,
-		protected readonly platform: AppPlatform,
+		platform: AppPlatform,
 		private readonly modCatalog: ModCatalogService,
 	)
 	{
-		this.localPlanStore = new LocalPlanStoreBackend(storage, versionManager, plannerLocation);
 		this.desktopAppLink = !platform.desktop && platform.desktopAppPublic;
 		this.planCounts.refresh();
 		this.modCatalog.load();
@@ -759,7 +583,7 @@ export class HomeComponent
 	public readonly collectibleTopics = MapTopicCatalog.collectibles();
 	public readonly resourceTopics = MapTopicCatalog.resources();
 
-	public get features(): HomeFeature[]
+	public get features(): FeatureCardItem[]
 	{
 		const featured = this.featuredVersion;
 		const slug = featured === null ? null : this.versionManager.urlSlug(featured);
@@ -812,7 +636,7 @@ export class HomeComponent
 	public get modsHeadline(): string
 	{
 		const count = this.supportedModCount;
-		return count === null ? 'Mods are supported' : `${count} mod${count === 1 ? '' : 's'} supported`;
+		return count === null ? 'Mods are supported' : `${Plural.count(count, 'mod')} supported`;
 	}
 
 	public get modPreview(): ModCatalogEntry[]
@@ -828,115 +652,13 @@ export class HomeComponent
 	private get modsFeatureText(): string
 	{
 		const count = this.supportedModCount;
-		const supported = count === null ? 'Supported mods' : `${count} supported mod${count === 1 ? '' : 's'}`;
+		const supported = count === null ? 'Supported mods' : `${count} supported ${Plural.word(count, 'mod')}`;
 		return `${supported}, ready to add to a custom version. Suggest the one you want next.`;
-	}
-
-	public planCountLabel(version: Version): string | null
-	{
-		const local = this.localPlanStore.countPlans(version.id);
-		if (!this.auth.isAuthenticated()) {
-			return local === 0 ? null : `${local} plan${local === 1 ? '' : 's'}`;
-		}
-		const account = this.planCounts.countFor(version.id)?.planCount ?? 0;
-		const parts: string[] = [];
-		if (account > 0) {
-			parts.push(`${account} plan${account === 1 ? '' : 's'}`);
-		}
-		if (local > 0) {
-			parts.push(account > 0 ? `${local} on this device` : `${local} plan${local === 1 ? '' : 's'} on this device`);
-		}
-		return parts.length === 0 ? null : parts.join(' · ');
-	}
-
-	public lastEditedLabel(version: Version): string | null
-	{
-		const count = this.planCounts.countFor(version.id);
-		if (count === null || count.planCount === 0) {
-			return null;
-		}
-		const ago = RelativeTimeFormatter.ago(count.lastPlanUpdatedAt);
-		return ago === '' ? null : `edited ${ago}`;
 	}
 
 	public logout(): void
 	{
 		this.logoutService.logout();
-	}
-
-	public isLastVisited(version: Version): boolean
-	{
-		return this.lastVisitedVersion?.id === version.id;
-	}
-
-	public tags(version: Version): VersionTag[]
-	{
-		const tags: VersionTag[] = [];
-
-		if (!version.custom) {
-			tags.push(version.official ? {label: 'Official release', tone: 'official'} : {label: 'Public version', tone: 'official'});
-		}
-		if (version.experimental) {
-			tags.push({label: 'Experimental', tone: 'experimental'});
-		}
-		if (version.ficsmas) {
-			tags.push({label: 'FICSMAS', tone: 'ficsmas'});
-		}
-
-		const base = this.versionManager.versions().find(candidate => candidate.id === version.baseVersion);
-		if (base) {
-			tags.push({label: `Based on ${base.name}`, tone: 'custom'});
-		}
-		if (version.recipeCost !== 1) {
-			tags.push({label: `recipe cost ×${version.recipeCost}`, tone: 'modifier'});
-		}
-		if (version.powerCost !== 1) {
-			tags.push({label: `power cost ×${version.powerCost}`, tone: 'modifier'});
-		}
-
-		const modCount = version.mods?.length ?? 0;
-		if (modCount > 0) {
-			tags.push({label: `${modCount} mod${modCount === 1 ? '' : 's'}`, tone: 'mods'});
-		}
-		if (version.worldData) {
-			tags.push(...this.worldTags(version.worldData, version.custom));
-		}
-		if (this.offlineVersions.available) {
-			if (this.offlineVersions.isOffline(version)) {
-				tags.push({label: 'Offline', tone: 'offline'});
-			} else if (!this.connectivity.online()) {
-				tags.push({label: 'Not downloaded', tone: 'unavailable'});
-			}
-		}
-		return tags;
-	}
-
-	// Vanilla generation settings on a custom version mean the counts were edited by hand; on a public version they are just the default world.
-	private worldTags(world: WorldDataPayload, custom: boolean): VersionTag[]
-	{
-		const vanilla = (world.mode ?? 'none') === 'none' && (world.purity ?? 'no-change') === 'no-change';
-		if (vanilla) {
-			return custom ? [{label: 'edited resources', tone: 'world'}] : [];
-		}
-		const labels: string[] = [];
-		if (world.mode !== undefined && world.mode !== 'none') {
-			labels.push(WORLD_MODE_LABELS[world.mode] ?? world.mode);
-		}
-		if (world.purity !== undefined && world.purity !== 'no-change') {
-			labels.push(WORLD_PURITY_LABELS[world.purity] ?? world.purity);
-		}
-		if (world.seed !== undefined) {
-			labels.push(`seed ${world.seed}`);
-		}
-		return labels.map(label => ({label, tone: 'world'}));
-	}
-
-	/** Only removes the user's link (or localStorage entry) - the version itself is shared and keeps existing. */
-	public async removeVersion(version: Version): Promise<void>
-	{
-		if (await this.confirmDialog.ask({message: `Remove "${version.name}" from your versions? Plans that use it keep working.`, confirmLabel: 'Remove', danger: true})) {
-			this.versionManager.removeCustomVersion(version);
-		}
 	}
 
 }

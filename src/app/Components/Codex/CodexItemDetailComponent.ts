@@ -40,7 +40,7 @@ export class CodexItemDetailComponent
 		if (className === null) {
 			return null;
 		}
-		return this.versionManager.activeVersionData()?.searchItemByClassName(className) ?? null;
+		return this.versionManager.activeItem(className);
 	});
 
 	protected readonly producedBy = computed<Recipe[]>(() =>

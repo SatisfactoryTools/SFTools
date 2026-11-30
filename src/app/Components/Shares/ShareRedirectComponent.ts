@@ -49,8 +49,8 @@ export class ShareRedirectComponent implements OnDestroy
 		activeShare.prepare(shareId).subscribe({
 			next: payload => {
 				this.payloadSignal.set(payload);
-				const version = versionManager.versions().find(v => v.id === payload.version.id);
-				if (!version) {
+				const version = versionManager.findById(payload.version.id);
+				if (version === null) {
 					this.errorSignal.set('The game version of this shared plan is no longer available.');
 					return;
 				}

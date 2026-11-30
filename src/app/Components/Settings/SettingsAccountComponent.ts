@@ -3,6 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
 import {AuthService} from '@src/Model/Auth/AuthService';
+import {AccountSettings} from '@src/Model/Settings/AccountSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
@@ -30,24 +31,16 @@ export class SettingsAccountComponent
 	{
 	}
 
-	public get signInPrompts(): boolean
+	public get accountSettings(): AccountSettings
 	{
-		return this.settings.account().signInPrompts;
+		return this.settings.account();
 	}
 
-	public setSignInPrompts(value: boolean): void
+	public set<K extends keyof AccountSettings>(key: K, value: AccountSettings[K]): void
 	{
-		this.settings.updateAccount({signInPrompts: value});
-	}
-
-	public get errorReports(): boolean
-	{
-		return this.settings.account().errorReports;
-	}
-
-	public setErrorReports(value: boolean): void
-	{
-		this.settings.updateAccount({errorReports: value});
+		const patch: Partial<AccountSettings> = {};
+		patch[key] = value;
+		this.settings.updateAccount(patch);
 	}
 
 }

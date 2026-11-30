@@ -2,6 +2,7 @@ import {Injectable, Signal, computed, signal} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {ShareDialogTarget} from '@src/Components/Planner/Share/ShareDialogTarget';
 import {ShareLinkKind} from '@src/Components/Planner/Share/ShareLinkKind';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {ClipboardService} from '@src/Model/ClipboardService';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
@@ -211,14 +212,14 @@ export class ShareDialogService
 				this.deliver(generation, copied, kind, fellBack);
 			},
 			// The API answers a rejected tree (too big, too deep) with a message meant for the user; it is shown above the two options.
-			(err: {error?: {error?: string}; message?: string}) => {
+			(err: {message?: string}) => {
 				if (generation !== this.generation) return;
 				this.request = null;
 				this.cancelRequest = null;
 				this.creatingSignal.set(false);
 				this.choiceSignal.set(null);
 				this.askedSignal.set(true);
-				this.errorSignal.set(err?.error?.error ?? err?.message ?? 'Could not create the link.');
+				this.errorSignal.set(ApiErrorMessage.of(err, err?.message ?? 'Could not create the link.'));
 			},
 		);
 	}

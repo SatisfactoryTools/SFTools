@@ -1,5 +1,5 @@
-<div class="import-backdrop" hotkeyBlock (click)="requestClose()">
-	<div class="import-dialog card" (click)="$event.stopPropagation()">
+<app-modal (dismiss)="requestClose()">
+	<div class="import-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<span class="fw-semibold flex-grow-1 text-truncate">Import from old Satisfactory Tools</span>
 			<button type="button" class="btn-close" aria-label="Close" [disabled]="importing()" (click)="requestClose()"></button>
@@ -24,15 +24,15 @@
 			@if (localCount() > 0) {
 				<div class="d-flex align-items-center gap-2">
 					<button type="button" class="btn btn-sm btn-outline-primary" [disabled]="importing()" (click)="loadLocalLines()">
-						Load {{ localCount() }} {{ localCount() === 1 ? 'line' : 'lines' }} saved by the old tools in this browser
+						Load {{ localCount() | plural: 'line' }} saved by the old tools in this browser
 					</button>
 				</div>
 			}
 
 			@if (otherFlavourSlug !== null && localOtherCount > 0) {
 				<info-note>
-					{{ localOtherCount }} {{ localOtherCount === 1 ? 'line' : 'lines' }} saved in this browser
-					{{ localOtherCount === 1 ? 'was' : 'were' }} made for the {{ otherFlavourName }} version.
+					{{ localOtherCount | plural: 'line' }} saved in this browser
+					{{ localOtherCount | pluralWord: 'was' : 'were' }} made for the {{ otherFlavourName }} version.
 					<a [routerLink]="['/', otherFlavourSlug, 'planner']" [queryParams]="{importOld: 'local'}" (click)="requestClose()">Open the {{ otherFlavourName }} version</a>
 					to import them.
 				</info-note>
@@ -63,7 +63,7 @@
 								@if (row.unknownCount > 0) {
 									<span class="text-warning small text-nowrap">
 										<fa-icon [icon]="faTriangleExclamation"></fa-icon>
-										{{ row.unknownCount }} unknown {{ row.unknownCount === 1 ? 'entry' : 'entries' }} skipped
+										{{ row.unknownCount | plural: 'unknown entry' : 'unknown entries' }} skipped
 									</span>
 								}
 							</label>
@@ -86,8 +86,8 @@
 			<div class="flex-grow-1"></div>
 			<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="importing()" (click)="requestClose()">Cancel</button>
 			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canImport()" (click)="importSelected()">
-				Import {{ selectedCount() }} {{ selectedCount() === 1 ? 'plan' : 'plans' }}
+				Import {{ selectedCount() | plural: 'plan' }}
 			</button>
 		</div>
 	</div>
-</div>
+</app-modal>

@@ -1,5 +1,4 @@
 import {Injectable, Signal, computed, signal} from '@angular/core';
-import {Router} from '@angular/router';
 import {Observable, of} from 'rxjs';
 import {filter, map, switchMap, take, tap, timeout} from 'rxjs/operators';
 import {SharesApiService} from '@src/Model/API/SharesApiService';
@@ -10,6 +9,7 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {NotificationService} from '@src/Model/NotificationService';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
+import {PlannerLinks} from '@src/Model/Planner/PlannerLinks';
 import {PlanTreeFolder} from '@src/Model/Planner/PlanTreeFolder';
 import {PlanTreePlan} from '@src/Model/Planner/PlanTreePlan';
 import {ShareHydration} from '@src/Model/Shares/ShareHydration';
@@ -61,7 +61,7 @@ export class ActiveShareManager
 		private readonly shareTrees: ShareTreeCache,
 		private readonly planManager: PlanManager,
 		private readonly notifications: NotificationService,
-		private readonly router: Router,
+		private readonly plannerLinks: PlannerLinks,
 	)
 	{
 	}
@@ -164,31 +164,14 @@ export class ActiveShareManager
 					this.addAfterVersionSwitch(payload);
 					return;
 				}
-				const open = this.shareIdSignal() === shareId ? this.hydrationSignal() : null;
-
 				// The viewed shared plan's payload id, so the copy of that exact plan can be opened.
-				const activeId = this.planManager.activePlanId();
-				let activePayloadId: string | null = null;
-				open?.idMap.forEach((ephemeralId, payloadId) => {
-					if (ephemeralId === activeId) {
-						activePayloadId = payloadId;
-					}
-				});
-
-				const importMap = this.shareImport.import(payload, folderId);
-				this.visitedShares.remove(payload.share);
-				this.notifications.showSuccess('Added to your plans.');
-
-				if (open === null) {
-					return;
+				const viewing = this.shareIdSignal() === shareId;
+				const activePayloadId = viewing ? this.activePayloadPlanId() : null;
+				const importMap = this.addCopy(payload, folderId, 'Added to your plans.');
+				const version = viewing ? this.versionManager.findById(payload.version.id) : undefined;
+				if (version) {
+					void this.plannerLinks.open(version, activePayloadId !== null ? importMap.get(activePayloadId) ?? null : null);
 				}
-				const version = this.versionManager.versions().find(v => v.id === payload.version.id);
-				if (!version) {
-					return;
-				}
-				const slug = this.versionManager.urlSlug(version);
-				const targetId = activePayloadId !== null ? importMap.get(activePayloadId) ?? null : null;
-				void this.router.navigate(targetId !== null ? ['/', slug, 'planner', targetId] : ['/', slug, 'planner']);
 			},
 			error: () => this.notifications.show('Could not load the shared plan.'),
 		});
@@ -208,27 +191,31 @@ export class ActiveShareManager
 	/** Waits for the plan store to reload for the switched version: importing before that would be overwritten by the reload. */
 	private addAfterVersionSwitch(payload: SharePayload): void
 	{
-		const version = this.versionManager.versions().find(v => v.id === payload.version.id);
+		const version = this.versionManager.findById(payload.version.id);
 		if (!version) {
 			this.notifications.show('The game version of this shared plan is no longer available.');
 			return;
 		}
-		const slug = this.versionManager.urlSlug(version);
 		this.planManager.storeLoaded.pipe(
 			filter(versionId => versionId === version.id),
 			take(1),
 			timeout(15000),
 		).subscribe({
 			next: () => {
-				const importMap = this.shareImport.import(payload, null);
-				this.visitedShares.remove(payload.share);
-				this.notifications.showSuccess(`Added to your plans in ${version.name}.`);
-				const rootId = payload.type === 'plan' ? importMap.get(payload.root.id) ?? null : null;
-				void this.router.navigate(rootId !== null ? ['/', slug, 'planner', rootId] : ['/', slug, 'planner']);
+				const importMap = this.addCopy(payload, null, `Added to your plans in ${version.name}.`);
+				void this.plannerLinks.open(version, payload.type === 'plan' ? importMap.get(payload.root.id) ?? null : null);
 			},
 			error: () => this.notifications.show(`Could not switch to ${version.name}. The shared plan was not added.`),
 		});
-		void this.router.navigate(['/', slug, 'planner']);
+		void this.plannerLinks.open(version);
+	}
+
+	private addCopy(payload: SharePayload, folderId: string | null, message: string): Map<string, string>
+	{
+		const importMap = this.shareImport.import(payload, folderId);
+		this.visitedShares.remove(payload.share);
+		this.notifications.showSuccess(message);
+		return importMap;
 	}
 
 }

@@ -1,12 +1,7 @@
 import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faLock, faLockOpen} from '@fortawesome/free-solid-svg-icons';
-import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime} from 'rxjs/operators';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
 import {Item} from '@src/Model/Data/Entities/Item';
 import {Formulas} from '@src/Model/Planner/Formulas';
@@ -15,31 +10,29 @@ import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {RateFormatter} from '@src/Model/RateFormatter';
+import {DebouncedApply} from '@src/Components/Planner/Panels/Inspector/DebouncedApply';
+import {NodeLockButtonComponent} from '@src/Components/Planner/Panels/Inspector/NodeLockButtonComponent';
 import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
-
-const APPLY_DEBOUNCE_MS = 400;
-
-const TYPE_LABELS: Record<string, string> = {
-	input: 'Input',
-	product: 'Product',
-	mine: 'Mine',
-	byproduct: 'Byproduct',
-	sink: 'Sink',
-	generator: 'Generator',
-};
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
 
 @Component({
 	selector: 'amount-node-editor',
 	templateUrl: './AmountNodeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, InspectorMenuButtonComponent, FormsModule, FaIconComponent, AppTooltipDirective, GameIconComponent, GoToNodeButtonComponent],
+	imports: [PluralPipe, ModLabelComponent, InspectorMenuButtonComponent, FormsModule, GameIconComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
 })
 export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 {
 
-	public readonly faLock = faLock;
-	public readonly faLockOpen = faLockOpen;
+	private static readonly typeLabels: Record<string, string> = {
+		input: 'Input',
+		product: 'Product',
+		mine: 'Mine',
+		byproduct: 'Byproduct',
+		sink: 'Sink',
+		generator: 'Generator',
+	};
 
 	@Input({required: true}) public node!: Node;
 
@@ -52,9 +45,7 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 	/** A pending apply must flush against the node the user edited, even after the selection moved on. */
 	private loadedNode: Node | null = null;
 
-	private readonly applySubject = new Subject<void>();
-	private readonly applySubscription: Subscription;
-	private applyPending = false;
+	private readonly apply = new DebouncedApply(() => this.applyDraft());
 
 	public constructor(
 		private readonly actions: PlannerActionsService,
@@ -62,9 +53,6 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 		public readonly rateFormatter: RateFormatter,
 	)
 	{
-		this.applySubscription = this.applySubject
-			.pipe(debounceTime(APPLY_DEBOUNCE_MS))
-			.subscribe(() => this.applyDraft());
 	}
 
 	public ngOnChanges(): void
@@ -72,13 +60,13 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 		if (this.loadedNode?.id === this.node.id) {
 			this.loadedNode = this.node;
 			// An applied update coming back: reflect what stuck (the reconciler may clamp elastic nodes) unless the user kept typing.
-			if (!this.applyPending) {
+			if (!this.apply.pending) {
 				this.amount = this.node.amount;
 				this.clockSpeed = this.draftClockBase = this.generator?.clockSpeed ?? 100;
 			}
 			return;
 		}
-		this.flushPendingApply();
+		this.apply.flush();
 		this.loadedNode = this.node;
 		this.amount = this.node.amount;
 		this.clockSpeed = this.draftClockBase = this.generator?.clockSpeed ?? 100;
@@ -86,13 +74,12 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 
 	public ngOnDestroy(): void
 	{
-		this.flushPendingApply();
-		this.applySubscription.unsubscribe();
+		this.apply.destroy();
 	}
 
 	public get typeLabel(): string
 	{
-		return TYPE_LABELS[this.node.type] ?? this.node.type;
+		return AmountNodeEditorComponent.typeLabels[this.node.type] ?? this.node.type;
 	}
 
 	public get item(): Item | null
@@ -108,13 +95,6 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 	public get iconHash(): string | null
 	{
 		return this.item?.icon ?? this.generator?.generator.icon ?? null;
-	}
-
-	public get lockTooltip(): string
-	{
-		return this.node.locked
-			? 'Locked. Click to unlock.'
-			: 'Not locked. Click to lock.';
 	}
 
 	public get amountLabel(): string
@@ -154,8 +134,7 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 			this.amount = Math.round((this.amount || 0) * this.draftClockBase / clock * 1e6) / 1e6;
 		}
 		this.draftClockBase = clock;
-		this.applyPending = true;
-		this.applySubject.next();
+		this.apply.schedule();
 	}
 
 	private get draftClock(): number
@@ -163,31 +142,13 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 		return Formulas.clampClock(this.clockSpeed || 100);
 	}
 
-	public toggleLock(): void
-	{
-		this.actions.requestNodeLock({nodeIds: [this.node.id], locked: !this.node.locked});
-	}
-
 	public onAmountChange(): void
 	{
-		this.applyPending = true;
-		this.applySubject.next();
-	}
-
-	private flushPendingApply(): void
-	{
-		if (this.applyPending) {
-			this.applyDraft();
-		}
+		this.apply.schedule();
 	}
 
 	private applyDraft(): void
 	{
-		if (!this.applyPending) {
-			return;
-		}
-		this.applyPending = false;
-
 		const node = this.loadedNode;
 		const amount = this.amount || 0;
 		if (!node || amount <= 0) {

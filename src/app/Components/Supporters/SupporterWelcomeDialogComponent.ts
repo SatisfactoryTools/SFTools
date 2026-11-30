@@ -1,9 +1,9 @@
-import {Component, ChangeDetectionStrategy, HostListener, effect, signal, untracked} from '@angular/core';
+import {Component, ChangeDetectionStrategy, effect, signal, untracked} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faHeart} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
 import {SupporterWelcomeService} from '@src/Model/Supporters/SupporterWelcomeService';
 
@@ -11,21 +11,11 @@ import {SupporterWelcomeService} from '@src/Model/Supporters/SupporterWelcomeSer
 	selector: 'supporter-welcome-dialog',
 	templateUrl: './SupporterWelcomeDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, RouterLink, HotkeyBlockDirective],
+	imports: [FaIconComponent, FormsModule, RouterLink, ModalComponent],
 	styles: [`
-		.welcome-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.6);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			padding: 1rem;
-		}
 		.welcome-dialog {
 			position: relative;
-			width: min(460px, 100%);
+			width: min(460px, calc(100vw - 2rem));
 			max-height: 92vh;
 			overflow-y: auto;
 			box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
@@ -102,14 +92,6 @@ export class SupporterWelcomeDialogComponent
 				this.errorSignal.set('Could not save. Please try again.');
 			},
 		});
-	}
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		if (this.welcome.visible()) {
-			this.welcome.dismiss();
-		}
 	}
 
 }

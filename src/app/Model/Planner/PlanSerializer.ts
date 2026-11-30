@@ -8,9 +8,6 @@ import {MachineGroupNormalizer} from '@src/Model/Planner/MachineGroupNormalizer'
 import {MachineGroup} from '@src/Model/Planner/Solver/Response/MachineGroup';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
-import {Plan} from '@src/Model/Planner/Plan';
-import {PlanInput} from '@src/Model/Planner/PlanInput';
-import {PlanMetadata} from '@src/Model/Planner/PlanMetadata';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 import {AugmenterNode} from '@src/Model/Planner/Solver/Response/AugmenterNode';
 import {ByproductNode} from '@src/Model/Planner/Solver/Response/ByproductNode';
@@ -35,31 +32,6 @@ export class PlanSerializer
 		private readonly builder: MachineBuilder,
 	)
 	{
-	}
-
-	public serialize(plan: Plan): string
-	{
-		return JSON.stringify(plan);
-	}
-
-	public deserialize(json: string): Plan
-	{
-		const data = this.versionManager.activeVersionData();
-		if (!data) {
-			throw new Error('No active version data');
-		}
-		const raw = JSON.parse(json) as Record<string, unknown>;
-		return {
-			...(raw as Omit<Plan, 'graph' | 'folderId' | 'parentPlanId' | 'revision' | 'metadata'>),
-			folderId: null,
-			parentPlanId: null,
-			revision: null,
-			metadata: {graphDirty: (raw['metadata'] as PlanMetadata | undefined)?.graphDirty ?? false},
-			// undefined ("unset") and null ("none") are distinct states.
-			iconClassName: raw['iconClassName'] as string | null | undefined,
-			inputs: (raw['inputs'] as PlanInput[] | undefined) ?? [],
-			graph: raw['graph'] ? this.deserializeGraph(raw['graph'] as Record<string, unknown>, data) : null,
-		};
 	}
 
 	public reviveGraph(graph: Graph): Graph

@@ -4,13 +4,6 @@ import {faMagnifyingGlassMinus, faMagnifyingGlassPlus} from '@fortawesome/free-s
 import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
 import {HelpImageViewerService} from '@src/Model/Help/HelpImageViewerService';
 
-const MIN_SCALE = 1;
-const MAX_SCALE = 8;
-const ZOOM_STEP = 1.4;
-const DOUBLE_TAP_SCALE = 2.5;
-const DOUBLE_TAP_MS = 350;
-const TAP_TOLERANCE = 10;
-
 @Component({
 	selector: 'help-image-viewer',
 	templateUrl: './HelpImageViewerComponent.html',
@@ -71,16 +64,23 @@ const TAP_TOLERANCE = 10;
 export class HelpImageViewerComponent
 {
 
+	private static readonly MIN_SCALE = 1;
+	private static readonly MAX_SCALE = 8;
+	private static readonly ZOOM_STEP = 1.4;
+	private static readonly DOUBLE_TAP_SCALE = 2.5;
+	private static readonly DOUBLE_TAP_MS = 350;
+	private static readonly TAP_TOLERANCE = 10;
+
 	protected readonly faZoomIn = faMagnifyingGlassPlus;
 	protected readonly faZoomOut = faMagnifyingGlassMinus;
 
-	private readonly scaleSignal = signal(MIN_SCALE);
+	private readonly scaleSignal = signal(HelpImageViewerComponent.MIN_SCALE);
 	private readonly offsetXSignal = signal(0);
 	private readonly offsetYSignal = signal(0);
 
-	protected readonly zoomed = computed(() => this.scaleSignal() > MIN_SCALE);
-	protected readonly canZoomIn = computed(() => this.scaleSignal() < MAX_SCALE);
-	protected readonly canZoomOut = computed(() => this.scaleSignal() > MIN_SCALE);
+	protected readonly zoomed = computed(() => this.scaleSignal() > HelpImageViewerComponent.MIN_SCALE);
+	protected readonly canZoomIn = computed(() => this.scaleSignal() < HelpImageViewerComponent.MAX_SCALE);
+	protected readonly canZoomOut = computed(() => this.scaleSignal() > HelpImageViewerComponent.MIN_SCALE);
 	protected readonly percentage = computed(() => Math.round(this.scaleSignal() * 100));
 	protected readonly transform = computed(
 		() => `translate(${this.offsetXSignal()}px, ${this.offsetYSignal()}px) scale(${this.scaleSignal()})`,
@@ -116,19 +116,19 @@ export class HelpImageViewerComponent
 
 	protected zoomIn(): void
 	{
-		this.zoomAtCentre(this.scaleSignal() * ZOOM_STEP);
+		this.zoomAtCentre(this.scaleSignal() * HelpImageViewerComponent.ZOOM_STEP);
 	}
 
 	protected zoomOut(): void
 	{
-		this.zoomAtCentre(this.scaleSignal() / ZOOM_STEP);
+		this.zoomAtCentre(this.scaleSignal() / HelpImageViewerComponent.ZOOM_STEP);
 	}
 
 	protected onWheel(event: WheelEvent): void
 	{
 		// The page behind must not scroll, whether the wheel zooms or not.
 		event.preventDefault();
-		this.zoomAt(event.clientX, event.clientY, this.scaleSignal() * (event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP));
+		this.zoomAt(event.clientX, event.clientY, this.scaleSignal() * (event.deltaY < 0 ? HelpImageViewerComponent.ZOOM_STEP : 1 / HelpImageViewerComponent.ZOOM_STEP));
 	}
 
 	protected onPointerDown(event: PointerEvent): void
@@ -151,7 +151,7 @@ export class HelpImageViewerComponent
 		this.pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
 
 		if (this.pressStart !== null
-			&& Math.hypot(event.clientX - this.pressStart.x, event.clientY - this.pressStart.y) > TAP_TOLERANCE) {
+			&& Math.hypot(event.clientX - this.pressStart.x, event.clientY - this.pressStart.y) > HelpImageViewerComponent.TAP_TOLERANCE) {
 			this.dragged = true;
 		}
 
@@ -186,12 +186,12 @@ export class HelpImageViewerComponent
 		}
 
 		const now = performance.now();
-		if (now - this.lastTap < DOUBLE_TAP_MS) {
+		if (now - this.lastTap < HelpImageViewerComponent.DOUBLE_TAP_MS) {
 			this.lastTap = 0;
 			if (this.zoomed()) {
 				this.reset();
 			} else {
-				this.zoomAt(event.clientX, event.clientY, DOUBLE_TAP_SCALE);
+				this.zoomAt(event.clientX, event.clientY, HelpImageViewerComponent.DOUBLE_TAP_SCALE);
 			}
 			return;
 		}
@@ -214,7 +214,7 @@ export class HelpImageViewerComponent
 
 	private reset(): void
 	{
-		this.scaleSignal.set(MIN_SCALE);
+		this.scaleSignal.set(HelpImageViewerComponent.MIN_SCALE);
 		this.offsetXSignal.set(0);
 		this.offsetYSignal.set(0);
 	}
@@ -235,7 +235,7 @@ export class HelpImageViewerComponent
 			return;
 		}
 
-		const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, wanted));
+		const scale = Math.min(HelpImageViewerComponent.MAX_SCALE, Math.max(HelpImageViewerComponent.MIN_SCALE, wanted));
 		const ratio = scale / this.scaleSignal();
 		const rect = stage.getBoundingClientRect();
 		// The picture sits in the middle of the stage before it is moved, so the point to keep still is measured from there.

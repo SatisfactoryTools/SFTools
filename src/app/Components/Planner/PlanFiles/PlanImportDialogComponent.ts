@@ -1,7 +1,8 @@
-import {Component, ChangeDetectionStrategy, HostListener, Input, Signal, computed, effect, signal, untracked} from '@angular/core';
+import {Component, ChangeDetectionStrategy, Input, Signal, computed, effect, signal, untracked} from '@angular/core';
+import {Plural} from '@src/Model/Plural';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCaretDown, faCaretRight, faCircleCheck, faCircleInfo, faFileImport, faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTreeIconComponent';
 import {PlanImportRow} from '@src/Components/Planner/PlanFiles/PlanImportRow';
@@ -18,24 +19,16 @@ import {Plan} from '@src/Model/Planner/Plan';
 import {PlanIconResolver} from '@src/Model/Planner/PlanIconResolver';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
 
 @Component({
 	selector: 'plan-import-dialog',
 	templateUrl: './PlanImportDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HotkeyBlockDirective, InfoNoteComponent, PlanTreeIconComponent],
+	imports: [PluralPipe, FaIconComponent, ModalComponent, InfoNoteComponent, PlanTreeIconComponent],
 	styles: `
-		.plan-file-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.plan-file-dialog {
-			width: min(640px, calc(100vw - 2rem));
+			width: min(680px, calc(100vw - 2rem));
 			max-height: calc(100vh - 2rem);
 			display: flex;
 			flex-direction: column;
@@ -155,11 +148,10 @@ export class PlanImportDialogComponent
 		this.importingSignal.set(true);
 		const folder = this.importer.apply(preview, ImportFolderName.forDate(new Date()));
 		const count = preview.conversion.plans.length;
-		this.notifications.showSuccess(`Imported ${count} ${count === 1 ? 'plan' : 'plans'} into "${folder.name}".`);
+		this.notifications.showSuccess(`Imported ${Plural.count(count, 'plan')} into "${folder.name}".`);
 		this.dialogs.closeImport();
 	}
 
-	@HostListener('document:keydown.escape')
 	public close(): void
 	{
 		if (!this.importing()) {

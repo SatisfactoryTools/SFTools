@@ -4,6 +4,7 @@ import {ActivatedRoute, Params, Router} from '@angular/router';
 import {Subject, Subscription} from 'rxjs';
 import {debounceTime, map} from 'rxjs/operators';
 import {MapLocationParams} from '@src/Components/Map/MapLocationParams';
+import {MapLayerId} from '@src/Model/Map/MapLayerId';
 import {MapLayerCodec} from '@src/Model/Map/MapLayerCodec';
 import {MapLayerState} from '@src/Model/Map/MapLayerState';
 import {MapView} from '@src/Model/Map/MapView';
@@ -57,6 +58,18 @@ export abstract class MapLocation implements OnDestroy
 	public setLayers(state: MapLayerState): void
 	{
 		this.write({[this.params.layers]: this.codec.encode(state, this.defaultLayers)});
+	}
+
+	/** Turns the layers on, leaving the URL alone when they already are. */
+	public showLayers(ids: ReadonlyArray<MapLayerId>): void
+	{
+		let state = this.layers();
+		for (const id of ids) {
+			state = state.withLayer(id, true);
+		}
+		if (!state.equals(this.layers())) {
+			this.setLayers(state);
+		}
 	}
 
 	public queryParams(target: MapLocationParams): Params

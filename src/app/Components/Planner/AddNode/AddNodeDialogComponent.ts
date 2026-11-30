@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, HostListener} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {
 	faBolt,
@@ -10,7 +10,7 @@ import {
 	faTrashCan,
 } from '@fortawesome/free-solid-svg-icons';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
 import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
@@ -41,10 +41,9 @@ import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 	selector: 'add-node-dialog',
 	templateUrl: './AddNodeDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, FaIconComponent, GameIconComponent, ItemPickerComponent, HotkeyBlockDirective],
+	imports: [FormsModule, FaIconComponent, GameIconComponent, ItemPickerComponent, ModalComponent],
 	styles: [`
-		.add-node-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 1060; display: flex; align-items: center; justify-content: center; }
-		.add-node-dialog { width: min(480px, 92vw); max-height: 80vh; display: flex; flex-direction: column; }
+		.add-node-dialog { width: min(560px, calc(100vw - 2rem)); max-height: 80vh; display: flex; flex-direction: column; }
 	`],
 })
 export class AddNodeDialogComponent implements OnInit
@@ -55,13 +54,6 @@ export class AddNodeDialogComponent implements OnInit
 
 	@Output() public readonly add = new EventEmitter<Node>();
 	@Output() public readonly close = new EventEmitter<void>();
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		this.close.emit();
-	}
-
 
 	private readonly allTypes: AddNodeTypeOption[] = [
 		{type: 'recipe', label: 'Recipe', icon: faIndustry},

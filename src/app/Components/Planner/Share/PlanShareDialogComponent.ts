@@ -1,7 +1,7 @@
-import {Component, ChangeDetectionStrategy, HostListener} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowLeft, faCamera, faCheck, faCopy, faLink} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {ShareDialogService} from '@src/Components/Planner/Share/ShareDialogService';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
@@ -11,17 +11,8 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 	selector: 'plan-share-dialog',
 	templateUrl: './PlanShareDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HotkeyBlockDirective, HelpButtonComponent],
+	imports: [FaIconComponent, ModalComponent, HelpButtonComponent],
 	styles: `
-		.share-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.share-dialog {
 			width: min(560px, calc(100vw - 2rem));
 		}
@@ -59,12 +50,6 @@ export class PlanShareDialogComponent
 		protected readonly platform: AppPlatform,
 	)
 	{
-	}
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		this.close();
 	}
 
 	public close(): void

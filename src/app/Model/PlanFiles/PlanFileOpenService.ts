@@ -8,6 +8,7 @@ import {PlanFileContent} from '@src/Model/PlanFiles/PlanFileContent';
 import {PlanFileDialogService} from '@src/Model/PlanFiles/PlanFileDialogService';
 import {PlanFileReader} from '@src/Model/PlanFiles/PlanFileReader';
 import {SftContainer} from '@src/Model/PlanFiles/SftContainer';
+import {PlannerLinks} from '@src/Model/Planner/PlannerLinks';
 
 /** For files opened from outside the planner: the import dialogs live there, so the app goes to the planner first. */
 @Injectable({providedIn: 'root'})
@@ -19,6 +20,7 @@ export class PlanFileOpenService
 		private readonly versionManager: VersionManager,
 		private readonly reader: PlanFileReader,
 		private readonly router: Router,
+		private readonly plannerLinks: PlannerLinks,
 		private readonly injector: Injector,
 	)
 	{
@@ -32,7 +34,7 @@ export class PlanFileOpenService
 		}
 		const version = this.versionManager.activeVersion() ?? await this.versionFor(file);
 		if (version !== null) {
-			await this.router.navigate(['/', this.versionManager.urlSlug(version), 'planner']);
+			await this.plannerLinks.open(version);
 		}
 	}
 
@@ -43,8 +45,8 @@ export class PlanFileOpenService
 		if (SftContainer.format(file.content) === SftContainer.planFormat) {
 			try {
 				const id = (await this.reader.read(file.content)).version.id;
-				const own = this.versionManager.versions().find(version => version.id === id);
-				if (own) {
+				const own = this.versionManager.findById(id);
+				if (own !== null) {
 					return own;
 				}
 			} catch {

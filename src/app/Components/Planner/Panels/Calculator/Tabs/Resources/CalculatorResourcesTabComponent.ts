@@ -154,7 +154,7 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 
 	public item(className: string): Item | null
 	{
-		return this.versionManager.activeVersionData()?.searchItemByClassName(className) ?? null;
+		return this.versionManager.activeItem(className);
 	}
 
 	public rateUnit(className: string): string
@@ -189,11 +189,10 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	/** Manual starts from the weights the previous mode produced. */
 	public setMode(mode: ResourceWeightMode): void
 	{
-		const settings = this.planManager.activeSettings();
 		const data = this.versionManager.activeVersionData();
-		if (!settings || !data || mode === this.weightMode()) return;
+		if (!this.planManager.activeSettings() || !data || mode === this.weightMode()) return;
 		const resourceWeights = mode === 'manual' ? this.rounded(this.weights()) : undefined;
-		this.planManager.updateActiveSettings({...settings, resourceWeightMode: mode, resourceWeights});
+		this.planManager.patchActiveSettings({resourceWeightMode: mode, resourceWeights});
 	}
 
 	public get mapLimits(): Record<string, number> | null
@@ -215,10 +214,7 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 
 	public removeArea(): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (settings) {
-			this.planManager.updateActiveSettings({...settings, resourceArea: undefined});
-		}
+		this.planManager.patchActiveSettings({resourceArea: undefined});
 	}
 
 	public setAllEnabled(enabled: boolean): void

@@ -1,36 +1,31 @@
 import {Injectable} from '@angular/core';
 import {OAuthPendingFlow} from '@src/Model/Auth/OAuthPendingFlow';
-
-const STORAGE_KEY = 'sftools.auth.oauthFlow';
+import {SessionAppStorage} from '@src/Model/Storage/SessionAppStorage';
 
 /**
  * Remembers the browser sign-in this tab started, so the callback page only completes that one: a callback
  * URL someone sent would otherwise sign the visitor into the sender's account (or link the visitor's provider to it).
+ * With site data blocked the flow is only kept in memory, so the callback page refuses it.
  */
 @Injectable({providedIn: 'root'})
 export class OAuthFlowStore
 {
 
-	// With site data blocked sessionStorage throws a SecurityError; the callback then refuses the flow.
+	private static readonly STORAGE_KEY = 'sftools.auth.oauthFlow';
+
+	public constructor(private readonly storage: SessionAppStorage)
+	{
+	}
+
 	public remember(flow: OAuthPendingFlow): void
 	{
-		try {
-			sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flow));
-		} catch {
-			// Nothing to remember it in.
-		}
+		this.storage.setJson(OAuthFlowStore.STORAGE_KEY, flow);
 	}
 
 	public take(state: string, provider: string): OAuthPendingFlow | null
 	{
-		let flow: OAuthPendingFlow | null = null;
-		try {
-			const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as OAuthPendingFlow | null;
-			sessionStorage.removeItem(STORAGE_KEY);
-			flow = stored;
-		} catch {
-			return null;
-		}
+		const flow = this.storage.getJson(OAuthFlowStore.STORAGE_KEY) as OAuthPendingFlow | null;
+		this.storage.removeItem(OAuthFlowStore.STORAGE_KEY);
 		return flow !== null && state !== '' && flow.state === state && flow.provider === provider ? flow : null;
 	}
 

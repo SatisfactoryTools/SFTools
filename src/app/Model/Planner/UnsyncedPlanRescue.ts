@@ -5,15 +5,15 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 import {OfflineMirror} from '@src/Model/Sync/OfflineMirror';
 import {OfflineMirrorBackend} from '@src/Model/Sync/OfflineMirrorBackend';
 
-const MIRROR_PREFIX = `${OfflineMirrorBackend.KEY_PREFIX}plans.`;
-const DEVICE_PREFIX = 'sftools.plans.';
-
 /**
  * Signing out removes the offline copies of the account's plans; edits that never
  * reached the account (session expired while offline) are first copied into the device's plans.
  */
 export class UnsyncedPlanRescue
 {
+
+	private static readonly MIRROR_PREFIX = `${OfflineMirrorBackend.KEY_PREFIX}plans.`;
+	private static readonly DEVICE_PREFIX = 'sftools.plans.';
 
 	private readonly merger = new PlanStoreOfflineMerger();
 
@@ -24,14 +24,14 @@ export class UnsyncedPlanRescue
 	public run(): number
 	{
 		let rescued = 0;
-		for (const key of this.storage.keys(MIRROR_PREFIX)) {
-			const mirror = this.read<OfflineMirror<PlanStore>>(key);
+		for (const key of this.storage.keys(UnsyncedPlanRescue.MIRROR_PREFIX)) {
+			const mirror = this.storage.getJson(key) as OfflineMirror<PlanStore> | null;
 			if (mirror?.local == null) {
 				continue;
 			}
 			const plans = this.merger.unsynced(mirror.base, mirror.local);
 			if (plans.length > 0) {
-				this.keep(key.slice(MIRROR_PREFIX.length), plans);
+				this.keep(key.slice(UnsyncedPlanRescue.MIRROR_PREFIX.length), plans);
 				rescued += plans.length;
 			}
 		}
@@ -50,18 +50,9 @@ export class UnsyncedPlanRescue
 			parentPlanId: plan.parentPlanId === null ? null : ids.get(plan.parentPlanId) ?? null,
 			revision: null,
 		}));
-		const key = DEVICE_PREFIX + versionId;
-		const store = this.read<PlanStore>(key) ?? {folders: [], plans: []};
-		this.storage.setItem(key, JSON.stringify({folders: store.folders ?? [], plans: [...(store.plans ?? []), ...copies]}));
-	}
-
-	private read<T>(key: string): T | null
-	{
-		try {
-			return JSON.parse(this.storage.getItem(key) ?? 'null') as T | null;
-		} catch {
-			return null;
-		}
+		const key = UnsyncedPlanRescue.DEVICE_PREFIX + versionId;
+		const store = (this.storage.getJson(key) as PlanStore | null) ?? {folders: [], plans: []};
+		this.storage.setJson(key, {folders: store.folders ?? [], plans: [...(store.plans ?? []), ...copies]});
 	}
 
 }

@@ -5,14 +5,15 @@ import {SearchResult} from '@src/Model/Search/SearchResult';
 import {SearchResultType} from '@src/Model/Search/SearchResultType';
 import {SearchService} from '@src/Model/Search/SearchService';
 
-const CODEX_TYPES: SearchResultType[] = ['item', 'recipe', 'building', 'schematic'];
-// A single section is the whole answer, so it may list far more than the everything search.
-const RESULTS_PER_GROUP_ALL = 8;
-const RESULTS_PER_GROUP_SECTION = 40;
-
 @Injectable()
 export class CodexSearchState
 {
+
+	private static readonly CODEX_TYPES: SearchResultType[] = ['item', 'recipe', 'building', 'schematic'];
+
+	// A single section is the whole answer, so it may list far more than the everything search.
+	private static readonly RESULTS_PER_GROUP_ALL = 8;
+	private static readonly RESULTS_PER_GROUP_SECTION = 40;
 
 	private readonly querySignal = signal('');
 	public readonly query = this.querySignal.asReadonly();
@@ -22,7 +23,7 @@ export class CodexSearchState
 
 	public readonly types = computed<SearchResultType[]>(() => {
 		const type = this.sectionType(this.navigation.path().split('/')[0]);
-		return type !== null ? [type] : CODEX_TYPES;
+		return type !== null ? [type] : CodexSearchState.CODEX_TYPES;
 	});
 
 	public readonly scopeLabel = computed<string>(() => {
@@ -32,7 +33,7 @@ export class CodexSearchState
 
 	public readonly groups = computed(() => {
 		const types = this.types();
-		const limit = types.length === 1 ? RESULTS_PER_GROUP_SECTION : RESULTS_PER_GROUP_ALL;
+		const limit = types.length === 1 ? CodexSearchState.RESULTS_PER_GROUP_SECTION : CodexSearchState.RESULTS_PER_GROUP_ALL;
 		return this.searchService.search(this.querySignal(), types, limit, this.modFilter);
 	});
 
@@ -69,12 +70,14 @@ export class CodexSearchState
 		this.activeIndexSignal.update(index => Math.min(Math.max(index + delta, 0), last));
 	}
 
-	public openActive(): void
+	public openActive(): boolean
 	{
 		const result = this.flatResults()[this.activeIndexSignal()];
-		if (result) {
-			void this.navigation.navigate(this.pathOf(result));
+		if (!result) {
+			return false;
 		}
+		void this.navigation.navigate(this.pathOf(result));
+		return true;
 	}
 
 	public pathOf(result: SearchResult): string

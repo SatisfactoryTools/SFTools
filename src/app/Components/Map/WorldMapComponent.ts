@@ -9,15 +9,19 @@ import {MapConveyorsComponent} from '@src/Components/Map/MapConveyorsComponent';
 import {MapExportComponent} from '@src/Components/Map/MapExportComponent';
 import {MapFactorySiteComponent} from '@src/Components/Map/MapFactorySiteComponent';
 import {MapFolderPlans} from '@src/Components/Map/MapFolderPlans';
+import {MapFocus} from '@src/Components/Map/MapFocus';
 import {MapFolderPlansComponent} from '@src/Components/Map/MapFolderPlansComponent';
 import {MapGameComponent} from '@src/Components/Map/MapGameComponent';
 import {MapLayersComponent} from '@src/Components/Map/MapLayersComponent';
 import {MapLocation} from '@src/Components/Map/MapLocation';
 import {MapMarkerSource} from '@src/Components/Map/MapMarkerSource';
 import {MapOverlayLayout} from '@src/Components/Map/MapOverlayLayout';
+import {MapOverlays} from '@src/Components/Map/MapOverlays';
 import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
 import {MapPlanSettingsService} from '@src/Components/Map/MapPlanSettingsService';
+import {MapPointTool} from '@src/Components/Map/MapPointTool';
 import {MapResourceAreaService} from '@src/Components/Map/MapResourceAreaService';
+import {MapSearch} from '@src/Components/Map/MapSearch';
 import {MapSearchComponent} from '@src/Components/Map/MapSearchComponent';
 import {MapSiteCardComponent} from '@src/Components/Map/MapSiteCardComponent';
 import {MapTargetSource} from '@src/Components/Map/MapTargetSource';
@@ -28,30 +32,21 @@ import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTr
 import {FileDownloader} from '@src/Model/Export/FileDownloader';
 import {GameEditor} from '@src/Model/Game/GameEditor';
 import {GameManager} from '@src/Model/Game/GameManager';
-import {HotkeyRegistration} from '@src/Model/Hotkeys/HotkeyRegistration';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {FactorySiteExplanation} from '@src/Model/Map/FactorySite/FactorySiteExplanation';
 import {FactorySiteSpot} from '@src/Model/Map/FactorySite/FactorySiteSpot';
-import {MapAreaOutline} from '@src/Model/Map/MapAreaOutline';
 import {MapBackgroundManager} from '@src/Model/Map/MapBackgroundManager';
 import {MapCoordinateFormatter} from '@src/Model/Map/MapCoordinateFormatter';
 import {MapDistanceFormatter} from '@src/Model/Map/MapDistanceFormatter';
 import {MapFolderPlan} from '@src/Model/Map/MapFolderPlan';
 import {MapImageExporter} from '@src/Model/Map/MapImageExporter';
-import {MapLayer} from '@src/Model/Map/MapLayer';
-import {MapLayerCatalog} from '@src/Model/Map/MapLayerCatalog';
 import {MapLayerState} from '@src/Model/Map/MapLayerState';
-import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkToggle} from '@src/Model/Map/MapMarkToggle';
-import {MapPin} from '@src/Model/Map/MapPin';
-import {MapSearchEntry} from '@src/Model/Map/MapSearchEntry';
+import {MapPathLength} from '@src/Model/Map/MapPathLength';
 import {MapSiteFocus} from '@src/Model/Map/MapSiteFocus';
-import {MapSiteLine} from '@src/Model/Map/MapSiteLine';
 import {MapView} from '@src/Model/Map/MapView';
 import {NotificationService} from '@src/Model/NotificationService';
 import {PlanIconResolver} from '@src/Model/Planner/PlanIconResolver';
-import {PlanManager} from '@src/Model/Planner/PlanManager';
-import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
 import {PlanSettings} from '@src/Model/Planner/PlanSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 
@@ -63,7 +58,7 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 	selector: 'world-map',
 	templateUrl: './WorldMapComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	providers: [MapMarkerSource, MapPlanSettingsService, MapResourceAreaService, FactorySiteService, MapUsedResources, MapFolderPlans],
+	providers: [MapMarkerSource, MapPlanSettingsService, MapResourceAreaService, FactorySiteService, MapUsedResources, MapFolderPlans, MapOverlays, MapSearch, MapFocus],
 	imports: [
 		FaIconComponent, AppTooltipDirective, InfoNoteComponent, MapAreaComponent, MapConveyorsComponent, MapExportComponent, MapFactorySiteComponent,
 		MapFolderPlansComponent, MapGameComponent, MapLayersComponent, MapSearchComponent, MapSiteCardComponent, MapViewComponent, LoadFromSaveDialogComponent,
@@ -198,14 +193,6 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 export class WorldMapComponent implements OnDestroy
 {
 
-	private static readonly AREA_COLOR = '#df691a';
-
-	/** Spots of plans outside the folder being shown: there, but quiet. */
-	private static readonly OTHER_SPOT_COLOR = '#9fb0c2';
-
-	/** Too many rings would hide what they point at. */
-	private static readonly MAX_HIGHLIGHTS = 40;
-
 	public readonly faImage = faImage;
 	public readonly faDrawPolygon = faDrawPolygon;
 	public readonly faFilter = faFilter;
@@ -219,20 +206,26 @@ export class WorldMapComponent implements OnDestroy
 
 	@ViewChild('gameBar') private set gameBar(ref: ElementRef<HTMLElement> | undefined)
 	{
-		this.overlays.watch('gameBar', 'top', ref?.nativeElement ?? null);
+		this.layout.watch('gameBar', 'top', ref?.nativeElement ?? null);
 	}
 
 	@ViewChild('planStrip') private set planStrip(ref: ElementRef<HTMLElement> | undefined)
 	{
-		this.overlays.watch('planStrip', 'bottom', ref?.nativeElement ?? null);
+		this.layout.watch('planStrip', 'bottom', ref?.nativeElement ?? null);
 	}
 
 	@ViewChild('drawBar') private set drawBar(ref: ElementRef<HTMLElement> | undefined)
 	{
-		this.overlays.watch('drawBar', 'bottom', ref?.nativeElement ?? null);
+		this.layout.watch('drawBar', 'bottom', ref?.nativeElement ?? null);
 	}
 
-	private readonly overlays: MapOverlayLayout;
+	private readonly layout: MapOverlayLayout;
+
+	/** Corners of the resource area being drawn. */
+	public readonly draw: MapPointTool;
+
+	/** The line being measured; it stays on the map after it is finished, until cleared. */
+	public readonly measure: MapPointTool;
 
 	private readonly saveDialogSignal = signal<{name: string | null} | null>(null);
 	public readonly saveDialog = this.saveDialogSignal.asReadonly();
@@ -243,70 +236,20 @@ export class WorldMapComponent implements OnDestroy
 	private readonly planPanelSignal = signal<'area' | 'site' | 'plans' | null>(null);
 	public readonly planPanel = this.planPanelSignal.asReadonly();
 
-	private readonly focusSignal = signal<[number, number][] | null>(null);
-	public readonly focus = this.focusSignal.asReadonly();
-
-	private readonly highlightSignal = signal<[number, number][]>([]);
-	public readonly highlight = this.highlightSignal.asReadonly();
-
-	private readonly draftSignal = signal<[number, number][] | null>(null);
-	public readonly draft = this.draftSignal.asReadonly();
-	public readonly drafting = computed(() => this.draftSignal() !== null);
-
-	private readonly measureSignal = signal<[number, number][] | null>(null);
-	public readonly measure = this.measureSignal.asReadonly();
-	private readonly measuringSignal = signal(false);
-	public readonly measuring = this.measuringSignal.asReadonly();
-
 	public readonly measureText = computed(() => {
-		const points = this.measureSignal() ?? [];
-		let total = 0;
-		for (let i = 1; i < points.length; i++) {
-			total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-		}
-		return this.distances.format(total);
+		return this.distances.format(MapPathLength.cumulative(this.measure.points() ?? []).at(-1) ?? 0);
 	});
 
 	private readonly exportingSignal = signal(false);
 	public readonly exporting = this.exportingSignal.asReadonly();
 
 	/** Drawing and measuring take the bottom of the map for their own bar. */
-	public readonly busyDrawing = computed(() => this.drafting() || this.measuringSignal());
-
-	public readonly layers = computed<MapLayer[]>(() => {
-		const layers = [...this.markers.layers()];
-		if (this.areaOutlinesAll().length > 0) {
-			layers.unshift(this.catalog.area(this.areas.summary()?.nodeCount ?? null));
-		}
-		if (this.sites.target() !== null) {
-			layers.unshift(this.catalog.sites(this.sites.computing() || this.sites.status() === 'loading'));
-		}
-		if (this.pinsAll().length > 0) {
-			layers.unshift(this.catalog.spots(this.pinsAll().length));
-		}
-		if (this.markers.takenCount() > 0) {
-			layers.push(this.catalog.taken(this.markers.takenCount()));
-		}
-		if (this.markers.collectedCount() > 0) {
-			layers.push(this.catalog.collected(this.markers.collectedCount()));
-		}
-		if (this.markers.playerMarkers().length > 0) {
-			layers.push(this.catalog.players(this.markers.playerMarkers().length));
-		}
-		return layers;
-	});
-
-	private readonly sitesShown = computed(() => this.location.layers().isLayerOn('sites'));
+	public readonly busyDrawing = computed(() => this.draw.editing() || this.measure.editing());
 
 	public readonly photo = computed(() => this.location.layers().drawn ? null : this.backgrounds.photo());
 
-	public readonly heatmap = computed(() => this.sitesShown() ? this.sites.result()?.overlay ?? null : null);
-
-	public readonly spots = computed<[number, number][]>(() =>
-		this.sitesShown() ? (this.sites.result()?.spots ?? []).map(spot => [spot.x, spot.y]) : []);
-
 	// Any click on the map would otherwise open a site card while the player is just looking around.
-	public readonly siteClicks = computed(() => this.planPanelSignal() === 'site' && this.heatmap() !== null && !this.busyDrawing());
+	public readonly siteClicks = computed(() => this.planPanelSignal() === 'site' && this.overlays.heatmap() !== null && !this.busyDrawing());
 
 	private readonly sitePointSignal = signal<[number, number] | null>(null);
 
@@ -315,7 +258,7 @@ export class WorldMapComponent implements OnDestroy
 		const spot = this.planSettings.settings()?.factorySpot;
 		// The open panel falls back to the saved spot, so clearing another pick goes back to it.
 		const point = this.sitePointSignal() ?? (this.planPanelSignal() === 'site' && spot !== undefined ? [spot.x, spot.y] : null);
-		if (point === null || this.heatmap() === null || this.busyDrawing()) {
+		if (point === null || this.overlays.heatmap() === null || this.busyDrawing()) {
 			return null;
 		}
 		this.sites.result();
@@ -336,7 +279,7 @@ export class WorldMapComponent implements OnDestroy
 	/** An open site card shows its own links; the saved spot's would only cross them. */
 	public readonly siteFocus = computed<MapSiteFocus | null>(() => {
 		const explanation = this.siteExplanation() ?? this.spotExplanation();
-		return explanation === null ? null : this.focusOf(explanation);
+		return explanation === null ? null : this.sites.focus(explanation);
 	});
 
 	private readonly spotExplanation = computed<FactorySiteExplanation | null>(() => {
@@ -349,56 +292,6 @@ export class WorldMapComponent implements OnDestroy
 		const spot = this.planSettings.settings()?.factorySpot;
 		return explanation !== null && spot !== undefined && Math.round(explanation.x) === spot.x && Math.round(explanation.y) === spot.y;
 	});
-
-	private readonly areaOutlinesAll = computed<MapAreaOutline[]>(() => {
-		const outlines: MapAreaOutline[] = [];
-		const area = this.areas.area();
-		if (area !== null) {
-			outlines.push({id: 'target', points: area.points, color: WorldMapComponent.AREA_COLOR, label: null, primary: true});
-		}
-		for (const plan of this.folderPlans.plans()) {
-			if (plan.area !== null) {
-				outlines.push({id: plan.id, points: plan.area, color: plan.color, label: plan.name, primary: false});
-			}
-		}
-		return outlines;
-	});
-
-	public readonly areaOutlines = computed(() => this.location.layers().isLayerOn('area') ? this.areaOutlinesAll() : []);
-
-	/** Every factory spot of the user's plans and folders, so a new one can be placed with the others in view; only the target's own can be removed here. */
-	private readonly pinsAll = computed<MapPin[]>(() => {
-		const pins: MapPin[] = [];
-		const target = this.planSettings.target();
-		const targetId = target?.plan?.id ?? target?.folder?.id ?? null;
-		const spot = this.planSettings.settings()?.factorySpot;
-		if (target !== null && spot !== undefined) {
-			pins.push({
-				id: 'target', x: spot.x, y: spot.y, color: WorldMapComponent.AREA_COLOR,
-				label: target.plan !== null ? this.planNames.displayName(target.plan) : target.folder!.name,
-				removable: this.planSettings.blocker() === null,
-			});
-		}
-		const folderColors = new Map(this.folderPlans.plans().map(plan => [plan.id, plan.color]));
-		for (const plan of this.planManager.plans()) {
-			const planSpot = plan.settings.factorySpot;
-			if (planSpot !== undefined && plan.id !== targetId) {
-				pins.push({
-					id: plan.id, x: planSpot.x, y: planSpot.y, color: folderColors.get(plan.id) ?? WorldMapComponent.OTHER_SPOT_COLOR,
-					label: this.planNames.displayName(plan), removable: false,
-				});
-			}
-		}
-		for (const folder of this.planManager.folders()) {
-			const folderSpot = folder.settings?.factorySpot;
-			if (folderSpot !== undefined && folder.id !== targetId) {
-				pins.push({id: folder.id, x: folderSpot.x, y: folderSpot.y, color: WorldMapComponent.OTHER_SPOT_COLOR, label: folder.name, removable: false});
-			}
-		}
-		return pins;
-	});
-
-	public readonly pins = computed(() => this.location.layers().isLayerOn('spots') ? this.pinsAll() : []);
 
 	/** With nothing to show, the button would only explain why it cannot draw. */
 	public readonly areaButtonDisabled = computed(() => this.areas.area() === null && this.areas.blocker() !== null);
@@ -421,14 +314,6 @@ export class WorldMapComponent implements OnDestroy
 		return this.usedOnly() ? 'Show every resource again' : 'Show only the resources the plan mines';
 	});
 
-	public readonly targetName = computed(() => {
-		const target = this.planSettings.target();
-		if (target === null) {
-			return null;
-		}
-		return target.plan !== null ? this.planNames.displayName(target.plan) : target.folder!.name;
-	});
-
 	public readonly targetIconHash = computed(() => {
 		const plan = this.planSettings.target()?.plan ?? null;
 		return plan === null ? null : this.planIcons.iconHash(plan);
@@ -436,43 +321,7 @@ export class WorldMapComponent implements OnDestroy
 
 	public readonly isFolder = computed(() => this.planSettings.target()?.folder != null);
 
-	public readonly searchEntries = computed<MapSearchEntry[]>(() => {
-		const entries: MapSearchEntry[] = [];
-		for (const layer of this.markers.layers()) {
-			const categories = layer.groups.flatMap(group => group.categories);
-			if (categories.length === 0 && layer.id !== 'nodes') {
-				entries.push({id: `layer:${layer.id}`, label: layer.label, detail: 'Turn on the layer', kind: 'Layer', color: null, iconUrl: null, action: {type: 'layer', layer: layer.id}});
-			}
-			for (const category of categories) {
-				entries.push({
-					id: `category:${layer.id}:${category.key}`,
-					label: category.label,
-					detail: `${category.countText} on the map`,
-					kind: layer.id === 'nodes' ? 'Resource' : 'Collectible',
-					color: category.color,
-					iconUrl: category.iconUrl,
-					action: {type: 'category', layer: layer.id, ids: category.ids, groupKey: category.key},
-				});
-			}
-		}
-		entries.push(...this.itemEntries());
-		this.markers.playerMarkers().forEach(player => entries.push({
-			id: `player:${player.id}`, label: player.title, detail: 'Where the player was in the save', kind: 'Player', color: player.color, iconUrl: null,
-			action: {type: 'points', points: [[player.x, player.y]]},
-		}));
-		for (const pin of this.pinsAll()) {
-			entries.push({id: `pin:${pin.id}`, label: pin.label, detail: 'Factory location', kind: 'Plan', color: pin.color, iconUrl: null, action: {type: 'points', points: [[pin.x, pin.y]]}});
-		}
-		for (const area of this.areaOutlinesAll()) {
-			const label = area.label ?? this.targetName() ?? 'Resource area';
-			entries.push({id: `area:${area.id}`, label, detail: 'Resource area', kind: 'Plan', color: area.color, iconUrl: null, action: {type: 'points', points: [...area.points]}});
-		}
-		return entries;
-	});
-
 	public readonly coordinates = computed(() => new MapCoordinateFormatter(this.settings.map().coordinates));
-
-	private hotkeyBlock: HotkeyRegistration | null = null;
 
 	private readonly distances = new MapDistanceFormatter();
 
@@ -481,15 +330,13 @@ export class WorldMapComponent implements OnDestroy
 		public readonly location: MapLocation,
 		public readonly markers: MapMarkerSource,
 		public readonly areas: MapResourceAreaService,
-		private readonly catalog: MapLayerCatalog,
-		private readonly hotkeys: HotkeyService,
+		public readonly overlays: MapOverlays,
+		public readonly search: MapSearch,
+		public readonly mapFocus: MapFocus,
 		public readonly sites: FactorySiteService,
 		public readonly planSettings: MapPlanSettingsService,
 		public readonly targets: MapTargetSource,
-		private readonly folderPlans: MapFolderPlans,
 		private readonly used: MapUsedResources,
-		private readonly planNames: PlanNameResolver,
-		private readonly planManager: PlanManager,
 		private readonly planIcons: PlanIconResolver,
 		private readonly notifications: NotificationService,
 		public readonly games: GameManager,
@@ -497,12 +344,15 @@ export class WorldMapComponent implements OnDestroy
 		private readonly exporter: MapImageExporter,
 		private readonly downloader: FileDownloader,
 		private readonly settings: SettingsManager,
+		hotkeys: HotkeyService,
 		host: ElementRef<HTMLElement>,
 		@Optional() requests: MapPanelRequests | null,
 	)
 	{
-		this.overlays = new MapOverlayLayout(host.nativeElement);
-		effect(() => this.sites.setActive(this.sitesShown() || this.planPanelSignal() === 'site'));
+		this.layout = new MapOverlayLayout(host.nativeElement);
+		this.draw = new MapPointTool(hotkeys, 3);
+		this.measure = new MapPointTool(hotkeys, 2);
+		effect(() => this.sites.setActive(this.overlays.sitesShown() || this.planPanelSignal() === 'site'));
 
 		if (requests !== null) {
 			effect(() => {
@@ -528,31 +378,13 @@ export class WorldMapComponent implements OnDestroy
 	@HostListener('document:keydown', ['$event'])
 	public onKeyDown(event: KeyboardEvent): void
 	{
-		if (this.drafting()) {
-			if (event.key === 'Escape') {
-				this.cancelDrawing();
-			} else if (event.key === 'Enter') {
-				this.finishDrawing();
-			} else if (event.key === 'Backspace') {
-				this.undoPoint();
-			} else {
-				return;
-			}
-		} else if (this.measuringSignal()) {
-			if (event.key === 'Escape') {
-				this.stopMeasuring();
-			} else if (event.key === 'Enter') {
-				this.finishMeasuring();
-			} else if (event.key === 'Backspace') {
-				this.undoMeasurePoint();
-			} else {
-				return;
-			}
-		} else {
-			return;
+		const handled = this.draw.editing()
+			? this.draw.handleKey(event.key, () => this.finishDrawing())
+			: this.measure.editing() && this.measure.handleKey(event.key, () => this.finishMeasuring());
+		if (handled) {
+			event.preventDefault();
+			event.stopPropagation();
 		}
-		event.preventDefault();
-		event.stopPropagation();
 	}
 
 	public onViewChange(view: MapView): void
@@ -584,8 +416,8 @@ export class WorldMapComponent implements OnDestroy
 			this.closeSite();
 		} else if (this.planPanelSignal() !== null) {
 			this.setPlanPanel(null);
-		} else if (this.measureSignal() !== null) {
-			this.stopMeasuring();
+		} else if (this.measure.points() !== null) {
+			this.measure.stop();
 		} else {
 			return;
 		}
@@ -604,8 +436,8 @@ export class WorldMapComponent implements OnDestroy
 
 	public onAreaButton(): void
 	{
-		if (this.drafting()) {
-			this.cancelDrawing();
+		if (this.draw.editing()) {
+			this.draw.stop();
 		} else if (this.areas.area() === null) {
 			this.startDrawing();
 		} else {
@@ -626,9 +458,7 @@ export class WorldMapComponent implements OnDestroy
 	/** Just the layer: a settings panel would cover most of a small map. */
 	public showSites(): void
 	{
-		if (!this.sitesShown()) {
-			this.location.setLayers(this.location.layers().withLayer('sites', true));
-		}
+		this.location.showLayers(['sites']);
 	}
 
 	public toggleSpotLinks(): void
@@ -656,7 +486,7 @@ export class WorldMapComponent implements OnDestroy
 
 	public openSaveDialog(): void
 	{
-		this.saveDialogSignal.set({name: this.targetName()});
+		this.saveDialogSignal.set({name: this.overlays.targetName()});
 	}
 
 	/** The unlocks go to the plan as it is now: loading the map's part may have just counted its area again. */
@@ -696,8 +526,8 @@ export class WorldMapComponent implements OnDestroy
 			return;
 		}
 		const spot = {x: Math.round(explanation.x), y: Math.round(explanation.y)};
-		if (this.planSettings.update(settings => ({...settings, factorySpot: spot}), false) && !this.location.layers().isLayerOn('spots')) {
-			this.location.setLayers(this.location.layers().withLayer('spots', true));
+		if (this.planSettings.update(settings => ({...settings, factorySpot: spot}), false)) {
+			this.location.showLayers(['spots']);
 		}
 	}
 
@@ -713,7 +543,7 @@ export class WorldMapComponent implements OnDestroy
 	{
 		this.sitePointSignal.set([spot.x, spot.y]);
 		const focus = this.siteFocus();
-		this.focusSignal.set([[spot.x, spot.y], ...(focus?.lines ?? []).map(line => [line.x, line.y] as [number, number])]);
+		this.mapFocus.zoomTo([[spot.x, spot.y], ...(focus?.lines ?? []).map(line => [line.x, line.y] as const)]);
 	}
 
 	public focusFolderPlan(plan: MapFolderPlan): void
@@ -722,82 +552,26 @@ export class WorldMapComponent implements OnDestroy
 		if (plan.spot !== null) {
 			points.push([plan.spot.x, plan.spot.y]);
 		}
-		this.showLayers(['area', 'spots']);
-		this.focusSignal.set(points);
-	}
-
-	public onSearch(entry: MapSearchEntry): void
-	{
-		const action = entry.action;
-		if (action.type === 'layer') {
-			this.showLayers([action.layer]);
-			this.highlightSignal.set([]);
-			return;
-		}
-		if (action.type === 'markers') {
-			this.showLayers([action.layer]);
-		}
-		if (action.type === 'points' || action.type === 'markers') {
-			this.focusSignal.set(action.points.map(([x, y]) => [x, y]));
-			this.highlightSignal.set(action.points.length <= WorldMapComponent.MAX_HIGHLIGHTS ? action.points.map(([x, y]) => [x, y]) : []);
-			return;
-		}
-		let state = this.location.layers().withLayer(action.layer, true).withShown(action.ids, true);
-		if (action.layer === 'nodes' && state.isLayerOn('usedOnly')) {
-			state = state.withLayer('usedOnly', false);
-		}
-		this.location.setLayers(state);
-		const members = [...this.markers.nodeMarkers() ?? [], ...this.markers.collectibleMarkers() ?? []]
-			.filter(marker => marker.layer === action.layer && marker.groupKey === action.groupKey);
-		const points = members.map(marker => [marker.x, marker.y] as [number, number]);
-		if (points.length > 0) {
-			this.focusSignal.set(points);
-		}
-		this.highlightSignal.set(points.length <= WorldMapComponent.MAX_HIGHLIGHTS ? points : []);
-	}
-
-	public clearHighlight(): void
-	{
-		this.highlightSignal.set([]);
+		this.location.showLayers(['area', 'spots']);
+		this.mapFocus.zoomTo(points);
 	}
 
 	public startMeasuring(): void
 	{
-		if (this.measuringSignal()) {
-			this.stopMeasuring();
+		if (this.measure.editing()) {
+			this.measure.stop();
 			return;
 		}
-		this.cancelDrawing();
-		this.measureSignal.set([]);
-		this.measuringSignal.set(true);
-		this.hotkeyBlock ??= this.hotkeys.block();
+		this.draw.stop();
+		this.measure.start();
 	}
 
-	public addMeasurePoint(point: [number, number]): void
-	{
-		this.measureSignal.update(points => points === null ? [point] : [...points, point]);
-	}
-
-	public undoMeasurePoint(): void
-	{
-		this.measureSignal.update(points => points === null ? null : points.slice(0, -1));
-	}
-
-	/** The line stays on the map until it is cleared. */
+	/** Too few points to measure anything clear the line. */
 	public finishMeasuring(): void
 	{
-		this.measuringSignal.set(false);
-		if ((this.measureSignal()?.length ?? 0) < 2) {
-			this.measureSignal.set(null);
+		if (this.measure.finish() === null) {
+			this.measure.stop();
 		}
-		this.releaseHotkeys();
-	}
-
-	public stopMeasuring(): void
-	{
-		this.measuringSignal.set(false);
-		this.measureSignal.set(null);
-		this.releaseHotkeys();
 	}
 
 	public async exportImage(options: {scope: 'view' | 'whole'; width: number}): Promise<void>
@@ -811,8 +585,10 @@ export class WorldMapComponent implements OnDestroy
 		}
 		this.exportingSignal.set(true);
 		try {
-			const blob = await this.exporter.export(background, this.photo(), {bounds, width: options.width}, this.markers.visibleMarkers(), this.areaOutlines(), this.pins(), this.heatmap());
-			const name = this.targetName() ?? (this.games.activeGame()?.sessionName || 'Map');
+			const blob = await this.exporter.export(
+				background, this.photo(), {bounds, width: options.width}, this.markers.visibleMarkers(), this.overlays.areas(), this.overlays.pins(), this.overlays.heatmap(),
+			);
+			const name = this.overlays.targetName() ?? (this.games.activeGame()?.sessionName || 'Map');
 			await this.downloader.download(blob, this.downloader.safeName(`${name} map`, 'png', 'Map'));
 		} catch (error) {
 			this.notifications.show(error instanceof Error ? error.message : 'The picture could not be made.');
@@ -831,32 +607,22 @@ export class WorldMapComponent implements OnDestroy
 		if (this.areas.blocker() !== null) {
 			return;
 		}
-		this.stopMeasuring();
+		this.measure.stop();
 		this.setPlanPanel(null);
-		this.draftSignal.set([]);
-		this.hotkeyBlock ??= this.hotkeys.block();
+		this.draw.start();
 	}
 
-	public addPoint(point: [number, number]): void
-	{
-		this.draftSignal.update(points => points === null ? null : [...points, point]);
-	}
-
-	public undoPoint(): void
-	{
-		this.draftSignal.update(points => points === null ? null : points.slice(0, -1));
-	}
-
+	/** An outline needs three corners: before that, finishing keeps drawing. */
 	public finishDrawing(): void
 	{
-		const points = this.draftSignal();
-		if (points === null || points.length < 3) {
+		const points = this.draw.finish();
+		if (points === null) {
 			return;
 		}
-		this.stopDrawing();
+		this.draw.stop();
 		if (this.areas.draw(points)) {
 			// The area is a layer: hidden, the result would be invisible.
-			this.showLayers(['area']);
+			this.location.showLayers(['area']);
 			this.setPlanPanel('area');
 		}
 	}
@@ -867,66 +633,15 @@ export class WorldMapComponent implements OnDestroy
 		if (area === null) {
 			return;
 		}
-		this.showLayers(['area']);
-		this.focusSignal.set([...area.points]);
-	}
-
-	public cancelDrawing(): void
-	{
-		this.stopDrawing();
+		this.location.showLayers(['area']);
+		this.mapFocus.zoomTo(area.points);
 	}
 
 	public ngOnDestroy(): void
 	{
-		this.overlays.destroy();
-		this.stopDrawing();
-		this.stopMeasuring();
-	}
-
-	/** Items on the ground share one category, so each item they hold gets its own entry. */
-	private itemEntries(): MapSearchEntry[]
-	{
-		const items = new Map<string, MapMarker[]>();
-		for (const marker of this.markers.collectibleMarkers() ?? []) {
-			if (marker.groupKey !== null) {
-				continue;
-			}
-			const key = `${marker.layer}:${marker.title}`;
-			const members = items.get(key);
-			if (members === undefined) {
-				items.set(key, [marker]);
-			} else {
-				members.push(marker);
-			}
-		}
-		return [...items.entries()].map(([key, members]) => {
-			const left = members.filter(marker => !marker.collected).length;
-			const count = left === members.length ? `${members.length}` : `${left} / ${members.length}`;
-			return {
-				id: `item:${key}`,
-				label: members[0].title,
-				detail: `${count} ${members.length === 1 ? 'place' : 'places'} on the ground`,
-				kind: 'Item',
-				color: members[0].color,
-				iconUrl: members[0].iconUrl,
-				action: {type: 'markers', layer: members[0].layer, points: members.map(marker => [marker.x, marker.y] as const)},
-			};
-		});
-	}
-
-	private focusOf(explanation: FactorySiteExplanation): MapSiteFocus
-	{
-		const lines: MapSiteLine[] = [];
-		for (const use of explanation.resources) {
-			const color = this.sites.color(use.className);
-			for (const index of use.nodes) {
-				const position = this.sites.nodePosition(use.className, index);
-				if (position !== null) {
-					lines.push({x: position[0], y: position[1], color});
-				}
-			}
-		}
-		return {x: explanation.x, y: explanation.y, lines};
+		this.layout.destroy();
+		this.draw.stop();
+		this.measure.stop();
 	}
 
 	private setPlanPanel(panel: 'area' | 'site' | 'plans' | null): void
@@ -936,32 +651,6 @@ export class WorldMapComponent implements OnDestroy
 			this.sitePointSignal.set(null);
 		}
 		this.planPanelSignal.set(panel);
-	}
-
-	private showLayers(ids: Parameters<MapLayerState['withLayer']>[0][]): void
-	{
-		let state = this.location.layers();
-		for (const id of ids) {
-			state = state.withLayer(id, true);
-		}
-		if (!state.equals(this.location.layers())) {
-			this.location.setLayers(state);
-		}
-	}
-
-	private stopDrawing(): void
-	{
-		this.draftSignal.set(null);
-		this.releaseHotkeys();
-	}
-
-	private releaseHotkeys(): void
-	{
-		if (this.drafting() || this.measuringSignal()) {
-			return;
-		}
-		this.hotkeyBlock?.unregister();
-		this.hotkeyBlock = null;
 	}
 
 }

@@ -2,20 +2,12 @@ import {Injectable, Optional} from '@angular/core';
 import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse} from '@angular/common/http';
 import {Observable, from, throwError} from 'rxjs';
 import {catchError, switchMap, tap} from 'rxjs/operators';
-import {env} from '@env/env';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {OfflineCacheKey} from '@src/Model/Network/OfflineCacheKey';
 import {OfflineRequestError} from '@src/Model/Network/OfflineRequestError';
-
-// Account data the offline mirrors keep instead, or things that make no sense offline.
-const NOT_CACHED = [
-	/\/v1\/(auth|plans|settings|account|help\/editor)(\/|$|\?)/,
-	/\/v1\/versions\/[^/]+\/(plans|folders)(\/|$|\?)/,
-	/\/v1\/versions\/plan-counts/,
-	/\/v1\/shares\/visited/,
-];
+import {ApiUrl} from '@src/Model/API/ApiUrl';
 
 /**
  * Must sit outermost, before RetryInterceptor: offline, non-cacheable requests fail at once instead of
@@ -24,6 +16,14 @@ const NOT_CACHED = [
 @Injectable()
 export class OfflineCacheInterceptor implements HttpInterceptor
 {
+
+	// Account data the offline mirrors keep instead, or things that make no sense offline.
+	private static readonly NOT_CACHED = [
+		/\/v1\/(auth|plans|settings|account|help\/editor)(\/|$|\?)/,
+		/\/v1\/versions\/[^/]+\/(plans|folders)(\/|$|\?)/,
+		/\/v1\/versions\/plan-counts/,
+		/\/v1\/shares\/visited/,
+	];
 
 	public constructor(
 		private readonly connectivity: ConnectivityService,
@@ -35,7 +35,7 @@ export class OfflineCacheInterceptor implements HttpInterceptor
 
 	public intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>>
 	{
-		if (this.desktop === null || !req.url.startsWith(env.apiUrl)) {
+		if (this.desktop === null || !ApiUrl.isApi(req.url)) {
 			return next.handle(req);
 		}
 		const cacheable = this.isCacheable(req);
@@ -61,7 +61,7 @@ export class OfflineCacheInterceptor implements HttpInterceptor
 	{
 		return req.method === 'GET'
 			&& (req.responseType === 'json' || req.responseType === 'text')
-			&& !NOT_CACHED.some(pattern => pattern.test(req.url));
+			&& !OfflineCacheInterceptor.NOT_CACHED.some(pattern => pattern.test(req.url));
 	}
 
 	private keyOf(req: HttpRequest<unknown>): string

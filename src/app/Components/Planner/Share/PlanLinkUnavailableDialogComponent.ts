@@ -1,7 +1,7 @@
-import {Component, ChangeDetectionStrategy, HostListener} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faLinkSlash} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {ActivePlanLinkManager} from '@src/Model/PlanLinks/ActivePlanLinkManager';
 
 /** Without this a dead plan link silently showed the viewer their own last plan, which looks like the link worked. */
@@ -9,19 +9,10 @@ import {ActivePlanLinkManager} from '@src/Model/PlanLinks/ActivePlanLinkManager'
 	selector: 'plan-link-unavailable-dialog',
 	templateUrl: './PlanLinkUnavailableDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HotkeyBlockDirective],
+	imports: [FaIconComponent, ModalComponent],
 	styles: `
-		.link-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.link-dialog {
-			width: min(520px, calc(100vw - 2rem));
+			width: min(460px, calc(100vw - 2rem));
 		}
 	`,
 })
@@ -34,7 +25,6 @@ export class PlanLinkUnavailableDialogComponent
 	{
 	}
 
-	@HostListener('document:keydown.escape')
 	public close(): void
 	{
 		this.planLink.dismissUnavailable();

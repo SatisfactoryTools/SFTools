@@ -6,8 +6,6 @@ import {ItemForm} from '@src/Model/API/Schema/Data/Parts/ItemForm';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {GameManager} from '@src/Model/Game/GameManager';
 import {WorldLimitsCalculator} from '@src/Model/Data/WorldLimitsCalculator';
-import {ConveyorTiers} from '@src/Model/Map/ConveyorTiers';
-import {MinerTiers} from '@src/Model/Map/MinerTiers';
 import {FactorySiteExplanation} from '@src/Model/Map/FactorySite/FactorySiteExplanation';
 import {FactorySiteGrid} from '@src/Model/Map/FactorySite/FactorySiteGrid';
 import {FactorySiteMaskLoader} from '@src/Model/Map/FactorySite/FactorySiteMaskLoader';
@@ -20,14 +18,16 @@ import {FactorySiteStatus} from '@src/Model/Map/FactorySite/FactorySiteStatus';
 import {FactorySiteWorkerRequest} from '@src/Model/Map/FactorySite/Worker/FactorySiteWorkerRequest';
 import {FactorySiteWorkerResponse} from '@src/Model/Map/FactorySite/Worker/FactorySiteWorkerResponse';
 import {MapAreaGeometry} from '@src/Model/Map/MapAreaGeometry';
+import {MapConveyorCaps} from '@src/Model/Map/MapConveyorCaps';
 import {MapBackgroundManager} from '@src/Model/Map/MapBackgroundManager';
 import {MapMarkerBuilder} from '@src/Model/Map/MapMarkerBuilder';
 import {MapPlanDefaults} from '@src/Model/Map/MapPlanDefaults';
 import {MapResourceColors} from '@src/Model/Map/MapResourceColors';
+import {MapSiteFocus} from '@src/Model/Map/MapSiteFocus';
+import {MapSiteLine} from '@src/Model/Map/MapSiteLine';
 import {MapTarget} from '@src/Model/Map/MapTarget';
 import {FactorySiteOptions} from '@src/Model/Planner/FactorySiteOptions';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
-import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
 
 @Injectable()
 export class FactorySiteService implements OnDestroy
@@ -44,30 +44,21 @@ export class FactorySiteService implements OnDestroy
 	}));
 
 	/** Why the options cannot be saved; the heatmap still shows with the saved ones. */
-	public readonly blocker: Signal<string | null> = computed(() => this.planSettings.blocker());
+	public readonly blocker: Signal<string | null>;
 
-	public readonly target: Signal<MapTarget | null> = computed(() => this.areas.target());
+	public readonly target: Signal<MapTarget | null>;
 
 	/** The plan's mining, for the resources it has a limit on: unlimited ones (water, usually) can be had anywhere. */
 	private readonly demand = computed<Map<string, number> | null>(() => {
 		const target = this.target();
-		if (target === null) {
+		const usage = this.planSettings.usage();
+		if (target === null || usage === null) {
 			return null;
 		}
-		const usage = target.plan !== null ? this.pool.usageOfPlan(target.plan) : this.pool.usageInFolder(target.folder!.id);
 		const limits = target.settings?.resourceLimits
 			?? (target.folder !== null ? this.planManager.effectiveFolderSettings(target.folder.id).resourceLimits : undefined)
 			?? {};
 		return new Map([...usage].filter(([className, amount]) => amount > FactorySiteService.EPSILON && className in limits));
-	});
-
-	private readonly calculated = computed(() => {
-		const target = this.target();
-		if (target === null) {
-			return false;
-		}
-		const plans = target.plan !== null ? [target.plan] : this.planManager.innerPlans(target.folder!.id);
-		return plans.some(plan => plan.graph !== null);
 	});
 
 	public readonly areaAvailable = computed(() => this.areas.area() !== null);
@@ -81,10 +72,7 @@ export class FactorySiteService implements OnDestroy
 		}
 		const options = this.options();
 		const area = options.areaOnly ? this.areas.area() : null;
-		const conveyors = this.planSettings.conveyors();
-		const beltCap = ConveyorTiers.belt(conveyors.beltMark);
-		const pipeCap = ConveyorTiers.pipe(conveyors.pipeMark);
-		const minerMultiplier = MinerTiers.multiplier(conveyors.minerMark);
+		const caps = MapConveyorCaps.of(this.planSettings.conveyors());
 		const taken = this.games.taken();
 		const nodes = new Map<string, number[]>();
 		const add = (name: string, className: string, purity: string, location: [number, number, number], satellite: boolean): void => {
@@ -97,7 +85,7 @@ export class FactorySiteService implements OnDestroy
 				list = [];
 				nodes.set(className, list);
 			}
-			list.push(location[0], location[1], this.limits.nodeRate(MapMarkerBuilder.purity(purity), solid, satellite, beltCap, pipeCap, minerMultiplier));
+			list.push(location[0], location[1], this.limits.nodeRate(MapMarkerBuilder.purity(purity), solid, satellite, caps.belt, caps.pipe, caps.minerMultiplier));
 		};
 		world.resourceNodes.forEach(node => add(node.name, node.resource, node.purity, node.location, false));
 		world.frackingCores.forEach(core => core.satellites.forEach(satellite => add(satellite.name, core.resource, satellite.purity, satellite.location, true)));
@@ -136,7 +124,7 @@ export class FactorySiteService implements OnDestroy
 		if (this.target() === null) {
 			return 'no-target';
 		}
-		if (!this.calculated()) {
+		if (!this.planSettings.calculated()) {
 			return 'not-calculated';
 		}
 		if ((this.demand()?.size ?? 0) === 0) {
@@ -185,12 +173,13 @@ export class FactorySiteService implements OnDestroy
 		private readonly backgrounds: MapBackgroundManager,
 		private readonly versionManager: VersionManager,
 		private readonly planManager: PlanManager,
-		private readonly pool: ResourcePoolService,
 		private readonly limits: WorldLimitsCalculator,
 		private readonly maskLoader: FactorySiteMaskLoader,
 		private readonly games: GameManager,
 	)
 	{
+		this.blocker = planSettings.blocker;
+		this.target = areas.target;
 		effect(() => {
 			const background = this.backgrounds.background();
 			const grid = this.grid();
@@ -242,7 +231,7 @@ export class FactorySiteService implements OnDestroy
 
 	public color(className: string): string
 	{
-		return this.colors.color(className, this.versionManager.activeVersionData()?.searchItemByClassName(className));
+		return this.colors.color(className, this.versionManager.activeItem(className));
 	}
 
 	/** Index → node position, for drawing the lines of an explanation. */
@@ -250,6 +239,22 @@ export class FactorySiteService implements OnDestroy
 	{
 		const nodes = this.resources()?.find(resource => resource.className === className)?.nodes;
 		return nodes === undefined || index * 3 + 1 >= nodes.length ? null : [nodes[index * 3], nodes[index * 3 + 1]];
+	}
+
+	/** The explained spot with a line to each node it would use, for drawing on the map. */
+	public focus(explanation: FactorySiteExplanation): MapSiteFocus
+	{
+		const lines: MapSiteLine[] = [];
+		for (const use of explanation.resources) {
+			const color = this.color(use.className);
+			for (const index of use.nodes) {
+				const position = this.nodePosition(use.className, index);
+				if (position !== null) {
+					lines.push({x: position[0], y: position[1], color});
+				}
+			}
+		}
+		return {x: explanation.x, y: explanation.y, lines};
 	}
 
 	public ngOnDestroy(): void

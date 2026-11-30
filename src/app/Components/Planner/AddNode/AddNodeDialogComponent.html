@@ -1,4 +1,4 @@
-<div class="add-node-backdrop" hotkeyBlock>
+<app-modal [zIndex]="1060" [closeOnBackdrop]="false" [isolateClicks]="false" (dismiss)="close.emit()">
 	<div class="add-node-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<span class="fw-semibold flex-grow-1 d-flex align-items-center gap-2">
@@ -79,4 +79,4 @@
 			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canAdd" (click)="submit()">Add node</button>
 		</div>
 	</div>
-</div>
+</app-modal>

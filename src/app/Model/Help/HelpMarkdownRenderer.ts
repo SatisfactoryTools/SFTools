@@ -16,25 +16,25 @@ import {HelpManager} from '@src/Model/Help/HelpManager';
 import {HotkeyAction} from '@src/Model/Hotkeys/HotkeyAction';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 
-const CALLOUT_ICONS: Record<string, IconDefinition> = {
-	note: faCircleInfo,
-	warning: faTriangleExclamation,
-	tip: faLightbulb,
-};
-
-/** Article and panel links would otherwise look identical, though one changes the article and the other moves focus in the planner. */
-const LINK_ICONS = {
-	article: faCircleQuestion,
-	panel: faTableColumns,
-	external: faArrowUpRightFromSquare,
-} satisfies Record<string, IconDefinition>;
-
-const SAFE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
-
 /** Heading ids are generated exactly like the backend MarkdownSections, so the manifest anchors match the rendered ones. */
 @Injectable({providedIn: 'root'})
 export class HelpMarkdownRenderer
 {
+
+	private static readonly CALLOUT_ICONS: Record<string, IconDefinition> = {
+		note: faCircleInfo,
+		warning: faTriangleExclamation,
+		tip: faLightbulb,
+	};
+
+	/** Article and panel links would otherwise look identical, though one changes the article and the other moves focus in the planner. */
+	private static readonly LINK_ICONS = {
+		article: faCircleQuestion,
+		panel: faTableColumns,
+		external: faArrowUpRightFromSquare,
+	} satisfies Record<string, IconDefinition>;
+
+	private static readonly SAFE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
 	public constructor(
 		private readonly api: HelpApiService,
@@ -150,7 +150,7 @@ export class HelpMarkdownRenderer
 
 	private callout(kind: string, content: string): string
 	{
-		const icon = CALLOUT_ICONS[kind] ?? faCircleInfo;
+		const icon = HelpMarkdownRenderer.CALLOUT_ICONS[kind] ?? faCircleInfo;
 		return `<div class="help-callout help-callout-${this.escape(kind)}">`
 			+ `${this.icon(icon, 'help-callout-icon')}<div class="help-callout-body">${content}</div></div>\n`;
 	}
@@ -269,7 +269,7 @@ export class HelpMarkdownRenderer
 	private isSafe(href: string): boolean
 	{
 		try {
-			return SAFE_PROTOCOLS.includes(new URL(href, document.baseURI).protocol);
+			return HelpMarkdownRenderer.SAFE_PROTOCOLS.includes(new URL(href, document.baseURI).protocol);
 		} catch {
 			return false;
 		}
@@ -284,9 +284,9 @@ export class HelpMarkdownRenderer
 			.replace(/"/g, '&quot;');
 	}
 
-	private linkIcon(kind: keyof typeof LINK_ICONS): string
+	private linkIcon(kind: keyof typeof HelpMarkdownRenderer.LINK_ICONS): string
 	{
-		return this.icon(LINK_ICONS[kind], `help-link-icon help-link-icon-${kind}`);
+		return this.icon(HelpMarkdownRenderer.LINK_ICONS[kind], `help-link-icon help-link-icon-${kind}`);
 	}
 
 	/** A Font Awesome icon as inline SVG - rendered HTML cannot host components. */

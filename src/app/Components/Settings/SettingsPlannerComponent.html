@@ -5,8 +5,8 @@
 			<select
 				id="unmakeable-items"
 				class="form-select"
-				[ngModel]="unmakeableItems"
-				(ngModelChange)="setUnmakeableItems($event)"
+				[ngModel]="planner.unmakeableItems"
+				(ngModelChange)="set('unmakeableItems', $event)"
 			>
 				@for (option of unmakeableItemsOptions; track option.value) {
 					<option [value]="option.value">{{ option.label }}</option>
@@ -23,8 +23,8 @@
 			<select
 				id="rail-size"
 				class="form-select"
-				[ngModel]="railSize"
-				(ngModelChange)="setRailSize($event)"
+				[ngModel]="planner.railSize"
+				(ngModelChange)="set('railSize', $event)"
 			>
 				@for (option of railSizeOptions; track option.value) {
 					<option [value]="option.value">{{ option.label }}</option>
@@ -41,8 +41,8 @@
 			<select
 				id="tab-labels"
 				class="form-select"
-				[ngModel]="tabLabels"
-				(ngModelChange)="setTabLabels($event)"
+				[ngModel]="planner.tabLabels"
+				(ngModelChange)="set('tabLabels', $event)"
 			>
 				@for (option of tabLabelsOptions; track option.value) {
 					<option [value]="option.value">{{ option.label }}</option>
@@ -55,8 +55,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="tab-badges"
-				[ngModel]="tabBadges"
-				(ngModelChange)="setTabBadges($event)"
+				[ngModel]="planner.tabBadges"
+				(ngModelChange)="set('tabBadges', $event)"
 			/>
 			<label class="form-check-label" for="tab-badges">Show counts on the tabs</label><setting-reset-button category="planner" field="tabBadges"/>
 		</div>
@@ -65,15 +65,15 @@
 				class="form-check-input"
 				type="checkbox"
 				id="group-tabs"
-				[ngModel]="groupTabs"
-				(ngModelChange)="setGroupTabs($event)"
+				[ngModel]="planner.groupTabs"
+				(ngModelChange)="set('groupTabs', $event)"
 			/>
 			<label class="form-check-label" for="group-tabs">Put less-used tabs under More</label><setting-reset-button category="planner" field="groupTabs"/>
 			<div class="form-text">
 				On narrow panels all tabs are in one list anyway.
 			</div>
 		</div>
-		<fieldset class="more-tabs" [disabled]="!groupTabs">
+		<fieldset class="more-tabs" [disabled]="!planner.groupTabs">
 			<div class="small mb-1">Tabs in the main row (the rest go under More):<setting-reset-button category="planner" field="moreTabs"/></div>
 			<div class="more-tabs-grid">
 				@for (tab of tabDefinitions; track tab.id) {
@@ -100,8 +100,8 @@
 			<select
 				id="share-link"
 				class="form-select"
-				[ngModel]="shareLink"
-				(ngModelChange)="setShareLink($event)"
+				[ngModel]="planner.shareLink"
+				(ngModelChange)="set('shareLink', $event)"
 			>
 				@for (option of shareLinkOptions; track option.value) {
 					<option [value]="option.value">{{ option.label }}</option>
@@ -114,8 +114,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="keep-share-window-open"
-				[ngModel]="keepShareWindowOpen"
-				(ngModelChange)="setKeepShareWindowOpen($event)"
+				[ngModel]="planner.keepShareWindowOpen"
+				(ngModelChange)="set('keepShareWindowOpen', $event)"
 			/>
 			<label class="form-check-label" for="keep-share-window-open">Keep the share window open after the link is copied</label><setting-reset-button category="planner" field="keepShareWindowOpen"/>
 			<div class="form-text">
@@ -129,8 +129,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="supporter-hearts"
-				[ngModel]="supporterHearts"
-				(ngModelChange)="setSupporterHearts($event)"
+				[ngModel]="planner.supporterHearts"
+				(ngModelChange)="set('supporterHearts', $event)"
 			/>
 			<label class="form-check-label" for="supporter-hearts">Show hearts on plans shared by supporters</label><setting-reset-button category="planner" field="supporterHearts"/>
 		</div>
@@ -141,8 +141,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="mod-labels"
-				[ngModel]="modLabels"
-				(ngModelChange)="setModLabels($event)"
+				[ngModel]="planner.modLabels"
+				(ngModelChange)="set('modLabels', $event)"
 			/>
 			<label class="form-check-label" for="mod-labels">Show which mod things come from</label><setting-reset-button category="planner" field="modLabels"/>
 			<div class="form-text">
@@ -156,8 +156,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="help-buttons"
-				[ngModel]="helpButtons"
-				(ngModelChange)="setHelpButtons($event)"
+				[ngModel]="planner.helpButtons"
+				(ngModelChange)="set('helpButtons', $event)"
 			/>
 			<label class="form-check-label" for="help-buttons">Show help buttons</label><setting-reset-button category="planner" field="helpButtons"/>
 			<div class="form-text">

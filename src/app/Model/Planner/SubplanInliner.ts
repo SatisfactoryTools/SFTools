@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
+import {GraphEdgeGroups} from '@src/Model/Planner/Graph/GraphEdgeGroups';
 import {NodeResizer} from '@src/Model/Planner/NodeResizer';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanSerializer} from '@src/Model/Planner/PlanSerializer';
@@ -10,16 +11,15 @@ import {SubplanIOResolver} from '@src/Model/Planner/SubplanIOResolver';
 import {ByproductNode} from '@src/Model/Planner/Solver/Response/ByproductNode';
 import {InputNode} from '@src/Model/Planner/Solver/Response/InputNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
-import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
-
-/** Leftovers below this are solver rounding (HiGHS keeps 6 significant digits), not a real shortfall. */
-const TOLERANCE = 1e-4;
 
 @Injectable({providedIn: 'root'})
 export class SubplanInliner
 {
+
+	/** Leftovers below this are solver rounding (HiGHS keeps 6 significant digits), not a real shortfall. */
+	private static readonly TOLERANCE = 1e-4;
 
 	public constructor(
 		private readonly planSerializer: PlanSerializer,
@@ -33,7 +33,12 @@ export class SubplanInliner
 	/** The subplan's own input/product/byproduct nodes dissolve into direct connections; whatever the parent did not cover stays as an input or byproduct. */
 	public inlined(parent: Graph, node: SubplanNode, subplan: Plan): SubplanInlineResult
 	{
-		const inner = this.scaled(this.placedCopy(subplan.graph ?? {nodes: [], edges: []}, node), node.buildCount, subplan);
+		// Built N× means N copies land in the parent; nested subplans keep their blueprint and are built N× as often instead.
+		const inner = this.nodeScaler.scaledGraph(
+			this.placedCopy(subplan.graph ?? {nodes: [], edges: []}, node),
+			node.buildCount,
+			n => this.subplanIO.withBuildCount(n, n.buildCount * node.buildCount),
+		);
 
 		const inputs = inner.nodes.filter((n): n is InputNode => n instanceof InputNode);
 		const outputs = inner.nodes.filter((n): n is ItemAmountNode => n instanceof ProductNode || n instanceof ByproductNode);
@@ -41,7 +46,7 @@ export class SubplanInliner
 		const outputIds = new Set(outputs.map(n => n.id));
 
 		let edges = inner.edges.filter(e => !inputIds.has(e.sourceId));
-		this.groupByItem(inner.edges.filter(e => inputIds.has(e.sourceId))).forEach((demands, itemClassName) => {
+		GraphEdgeGroups.byItem(inner.edges.filter(e => inputIds.has(e.sourceId))).forEach((demands, itemClassName) => {
 			const supplies = parent.edges.filter(e => e.targetId === node.id && e.itemClassName === itemClassName);
 			const matched = this.matched(supplies, demands);
 			edges.push(...matched.edges, ...matched.leftDemands);
@@ -49,7 +54,7 @@ export class SubplanInliner
 
 		const intoOutputs = edges.filter(e => outputIds.has(e.targetId));
 		edges = edges.filter(e => !outputIds.has(e.targetId));
-		this.groupByItem(intoOutputs).forEach((supplies, itemClassName) => {
+		GraphEdgeGroups.byItem(intoOutputs).forEach((supplies, itemClassName) => {
 			const demands = parent.edges.filter(e => e.sourceId === node.id && e.itemClassName === itemClassName);
 			const matched = this.matched(supplies, demands);
 			edges.push(...matched.edges, ...matched.leftSupplies);
@@ -80,7 +85,7 @@ export class SubplanInliner
 		return {
 			graph: {
 				nodes: [...parent.nodes.filter(n => n.id !== node.id), ...nodes],
-				edges: this.mergeParallelEdges([
+				edges: GraphEdgeGroups.mergeParallel([
 					...parent.edges.filter(e => e.sourceId !== node.id && e.targetId !== node.id),
 					...edges,
 				]),
@@ -109,26 +114,6 @@ export class SubplanInliner
 		return this.planSerializer.reviveGraph({nodes, edges} as unknown as Graph);
 	}
 
-	/** Built N× means N copies land in the parent; nested subplans keep their blueprint and are built N× as often instead. */
-	private scaled(graph: Graph, buildCount: number, subplan: Plan): Graph
-	{
-		if (buildCount === 1) {
-			return graph;
-		}
-		return {
-			nodes: graph.nodes.map(n => {
-				if (n instanceof SubplanNode) {
-					return this.subplanIO.withBuildCount(n, n.buildCount * buildCount);
-				}
-				if (n instanceof ItemAmountNode) {
-					return this.resizer.withAmount(n, n.amount * buildCount);
-				}
-				return this.nodeScaler.scaled(n, buildCount, subplan.settings);
-			}),
-			edges: graph.edges.map(e => ({...e, amount: e.amount * buildCount})),
-		};
-	}
-
 	/** Pairs flows in order; what one side cannot cover comes back as leftover edges on the original endpoints. */
 	private matched(supplies: GraphEdge[], demands: GraphEdge[]): {edges: GraphEdge[]; leftSupplies: GraphEdge[]; leftDemands: GraphEdge[]}
 	{
@@ -144,10 +129,10 @@ export class SubplanInliner
 			}
 			supplyLeft[s] -= amount;
 			demandLeft[d] -= amount;
-			if (supplyLeft[s] <= TOLERANCE) {
+			if (supplyLeft[s] <= SubplanInliner.TOLERANCE) {
 				s++;
 			}
-			if (demandLeft[d] <= TOLERANCE) {
+			if (demandLeft[d] <= SubplanInliner.TOLERANCE) {
 				d++;
 			}
 		}
@@ -161,7 +146,7 @@ export class SubplanInliner
 	private leftovers(edges: GraphEdge[], left: number[]): GraphEdge[]
 	{
 		return edges.flatMap((edge, i) => {
-			if (left[i] <= TOLERANCE) {
+			if (left[i] <= SubplanInliner.TOLERANCE) {
 				return [];
 			}
 			return left[i] === edge.amount ? [edge] : [{...edge, amount: left[i], vertices: undefined, labelDistance: undefined}];
@@ -175,32 +160,6 @@ export class SubplanInliner
 		byproduct.y = node.y;
 		byproduct.done = node.done;
 		return byproduct;
-	}
-
-	private groupByItem(edges: GraphEdge[]): Map<string, GraphEdge[]>
-	{
-		const groups = new Map<string, GraphEdge[]>();
-		edges.forEach(edge => {
-			const group = groups.get(edge.itemClassName) ?? [];
-			group.push(edge);
-			groups.set(edge.itemClassName, group);
-		});
-		return groups;
-	}
-
-	private mergeParallelEdges(edges: GraphEdge[]): GraphEdge[]
-	{
-		const merged = new Map<string, GraphEdge>();
-		edges.forEach(edge => {
-			const key = `${edge.sourceId}|${edge.targetId}|${edge.itemClassName}`;
-			const existing = merged.get(key);
-			if (existing) {
-				merged.set(key, {...existing, amount: existing.amount + edge.amount, done: existing.done && edge.done, vertices: undefined, labelDistance: undefined});
-			} else {
-				merged.set(key, edge);
-			}
-		});
-		return [...merged.values()];
 	}
 
 }

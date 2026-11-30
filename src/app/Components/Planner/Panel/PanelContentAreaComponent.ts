@@ -10,8 +10,6 @@ import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutServi
 import {PanelSide} from '@src/Components/Planner/Panel/PanelSide';
 import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeasurer';
 
-const OVERFLOW_BUTTON_WIDTH = 30;
-
 @Component({
 	selector: 'panel-content-area',
 	templateUrl: './PanelContentAreaComponent.html',
@@ -146,6 +144,8 @@ const OVERFLOW_BUTTON_WIDTH = 30;
 export class PanelContentAreaComponent implements AfterViewInit, AfterViewChecked, OnDestroy
 {
 
+	private static readonly OVERFLOW_BUTTON_WIDTH = 30;
+
 	@Input() public side!: PanelSide;
 
 	public readonly faAnglesRight = faAnglesRight;
@@ -218,7 +218,7 @@ export class PanelContentAreaComponent implements AfterViewInit, AfterViewChecke
 		const widths = Array.from(measure.children).map(child => child.getBoundingClientRect().width);
 		// The help button takes a fixed slice of the bar, so only the rest is for tabs.
 		const available = bar.clientWidth - (this.helpRef?.nativeElement.offsetWidth ?? 0);
-		const count = this.measurer.fit(available, widths, OVERFLOW_BUTTON_WIDTH);
+		const count = this.measurer.fit(available, widths, PanelContentAreaComponent.OVERFLOW_BUTTON_WIDTH);
 		if (count !== this.visibleTabCountSignal()) {
 			this.visibleTabCountSignal.set(count);
 		}

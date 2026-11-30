@@ -5,6 +5,7 @@ import {IconUrlService} from '@src/Model/Data/IconUrlService';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PageMeta} from '@src/Model/Meta/PageMeta';
 import {ShareTreeCache} from '@src/Model/Shares/ShareTreeCache';
+import {Plural} from '@src/Model/Plural';
 
 /** Mirrors the API MetaResolver::share(): keep them in sync. */
 @Injectable({providedIn: 'root'})
@@ -21,12 +22,12 @@ export class ShareMetaResolver
 
 	public resolve(payload: SharePayload): PageMeta
 	{
-		const version = this.versionManager.versions().find(v => v.id === payload.version.id)?.name ?? payload.version.name;
+		const version = this.versionManager.findById(payload.version.id)?.name ?? payload.version.name;
 		if (payload.type === 'folder') {
 			const count = this.countPlans(payload.root as SharedFolderNode);
 			return {
 				title: payload.root.name,
-				description: `Shared folder with ${count} ${count === 1 ? 'plan' : 'plans'} for Satisfactory (${version}).`,
+				description: `Shared folder with ${Plural.count(count, 'plan')} for Satisfactory (${version}).`,
 			};
 		}
 

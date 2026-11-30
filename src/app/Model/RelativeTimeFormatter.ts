@@ -1,3 +1,5 @@
+import {Plural} from '@src/Model/Plural';
+
 export class RelativeTimeFormatter
 {
 
@@ -38,7 +40,7 @@ export class RelativeTimeFormatter
 
 	private static plural(count: number, unit: string): string
 	{
-		return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+		return `${Plural.count(count, unit)} ago`;
 	}
 
 }

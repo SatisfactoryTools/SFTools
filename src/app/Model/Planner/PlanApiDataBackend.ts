@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {concat, Observable, of, Subject, Subscription} from 'rxjs';
+import {concat, Observable, of, Subject} from 'rxjs';
 import {catchError, concatMap, debounceTime, map, tap, toArray} from 'rxjs/operators';
 import {FoldersApiService} from '@src/Model/API/FoldersApiService';
 import {PlansApiService} from '@src/Model/API/PlansApiService';
@@ -26,7 +26,6 @@ export class PlanApiDataBackend implements DataBackend<PlanStore>, SyncReporter<
 	/** Server revision counters for plans AND folders (UUIDs never collide). */
 	private readonly serverRevisions = new Map<string, number>();
 	private readonly saveSubject = new Subject<PlanStore>();
-	private readonly subscription: Subscription;
 
 	private readonly syncedSubject = new Subject<SyncedStore<PlanStore>>();
 	public readonly synced: Observable<SyncedStore<PlanStore>> = this.syncedSubject.asObservable();
@@ -40,7 +39,7 @@ export class PlanApiDataBackend implements DataBackend<PlanStore>, SyncReporter<
 		private readonly connectionLossExpected = false,
 	)
 	{
-		this.subscription = this.saveSubject.pipe(
+		this.saveSubject.pipe(
 			debounceTime(1000),
 			concatMap(store => this.syncToApi(store).pipe(
 				catchError(err => {

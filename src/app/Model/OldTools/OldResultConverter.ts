@@ -10,12 +10,12 @@ import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
 import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 
-/** Amounts below this are the old LP's float dust, not nodes. */
-const EPSILON = 1e-6;
-
 @Injectable({providedIn: 'root'})
 export class OldResultConverter
 {
+
+	/** Amounts below this are the old LP's float dust, not nodes. */
+	private static readonly EPSILON = 1e-6;
 
 	public constructor(private readonly builder: MachineBuilder)
 	{
@@ -28,7 +28,7 @@ export class OldResultConverter
 
 		for (const [column, raw] of Object.entries(result)) {
 			const amount = Number(raw);
-			if (!Number.isFinite(amount) || Math.abs(amount) < EPSILON) {
+			if (!Number.isFinite(amount) || Math.abs(amount) < OldResultConverter.EPSILON) {
 				continue;
 			}
 			const hash = column.indexOf('#');

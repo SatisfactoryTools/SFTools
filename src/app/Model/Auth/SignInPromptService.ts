@@ -3,18 +3,18 @@ import {AuthService} from '@src/Model/Auth/AuthService';
 import {NotificationService} from '@src/Model/NotificationService';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
+import {SessionAppStorage} from '@src/Model/Storage/SessionAppStorage';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
-
-const SESSION_KEY = 'sftools.signInPrompt.shown';
-const SNOOZE_KEY = 'sftools.signInPrompt.snoozedUntil';
-const SNOOZE_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({providedIn: 'root'})
 export class SignInPromptService
 {
 
+	private static readonly SESSION_KEY = 'sftools.signInPrompt.shown';
+	private static readonly SNOOZE_KEY = 'sftools.signInPrompt.snoozedUntil';
+	private static readonly SNOOZE_MS = 24 * 60 * 60 * 1000;
+
 	private readonly visibleSignal = signal(false);
-	private shownThisLoad = false;
 	public readonly visible: Signal<boolean> = this.visibleSignal.asReadonly();
 
 	public readonly enabled: Signal<boolean> = computed(
@@ -26,6 +26,7 @@ export class SignInPromptService
 		private readonly settings: SettingsManager,
 		private readonly notifications: NotificationService,
 		private readonly storage: AppStorage,
+		private readonly session: SessionAppStorage,
 		private readonly connectivity: ConnectivityService,
 	)
 	{
@@ -41,7 +42,7 @@ export class SignInPromptService
 		if (!this.enabled() || this.shownThisSession()) {
 			return;
 		}
-		const snoozedUntil = Number(this.storage.getItem(SNOOZE_KEY) ?? 0);
+		const snoozedUntil = Number(this.storage.getItem(SignInPromptService.SNOOZE_KEY) ?? 0);
 		if (Number.isFinite(snoozedUntil) && snoozedUntil > Date.now()) {
 			return;
 		}
@@ -51,7 +52,7 @@ export class SignInPromptService
 
 	public continueWithout(): void
 	{
-		this.storage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
+		this.storage.setItem(SignInPromptService.SNOOZE_KEY, String(Date.now() + SignInPromptService.SNOOZE_MS));
 		this.visibleSignal.set(false);
 	}
 
@@ -67,24 +68,14 @@ export class SignInPromptService
 		this.notifications.showSuccess('Sign-in reminders are off. You can turn them back on in Settings → Account.');
 	}
 
-	// With site data blocked sessionStorage throws a SecurityError, so the prompt is then remembered for this page load only.
 	private shownThisSession(): boolean
 	{
-		try {
-			return this.shownThisLoad || sessionStorage.getItem(SESSION_KEY) !== null;
-		} catch {
-			return this.shownThisLoad;
-		}
+		return this.session.getItem(SignInPromptService.SESSION_KEY) !== null;
 	}
 
 	private markShown(): void
 	{
-		this.shownThisLoad = true;
-		try {
-			sessionStorage.setItem(SESSION_KEY, '1');
-		} catch {
-			// The flag above covers this page load.
-		}
+		this.session.setItem(SignInPromptService.SESSION_KEY, '1');
 	}
 
 }

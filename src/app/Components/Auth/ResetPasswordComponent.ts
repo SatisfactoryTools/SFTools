@@ -5,6 +5,7 @@ import {FormsModule} from '@angular/forms';
 import {HttpErrorResponse} from '@angular/common/http';
 import {AuthLayoutComponent} from '@src/Components/Auth/AuthLayoutComponent';
 import {AuthApiService} from '@src/Model/API/AuthApiService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	selector: 'auth-reset-password',
@@ -50,7 +51,7 @@ export class ResetPasswordComponent
 				this.loading = false;
 			},
 			error: (err: HttpErrorResponse) => {
-				this.error = (err.error as {error?: string})?.error ?? 'Password reset failed. Please try again.';
+				this.error = ApiErrorMessage.of(err, 'Password reset failed. Please try again.');
 				this.loading = false;
 			},
 		});

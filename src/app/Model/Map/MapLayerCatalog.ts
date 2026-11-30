@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
 import {CollectibleCatalog} from '@src/Model/Map/CollectibleCatalog';
 import {MapCategory} from '@src/Model/Map/MapCategory';
 import {MapCategoryGroup} from '@src/Model/Map/MapCategoryGroup';
@@ -100,7 +101,7 @@ export class MapLayerCatalog
 			return new MapLayer('nodes', MapLayerCatalog.LABELS.nodes, null, [], true, true);
 		}
 
-		const resources = [...this.groupBy(markers)].map(([key, group]) => {
+		const resources = [...KeyedGroups.group(markers, marker => marker.groupKey)].map(([key, group]) => {
 			const first = group[0];
 			const purities = MapLayerCatalog.PURITIES
 				.map(purity => new MapCategoryPurity(
@@ -135,7 +136,7 @@ export class MapLayerCatalog
 
 	private collectibleGroups(markers: MapMarker[]): MapCategoryGroup[]
 	{
-		const categories = [...this.groupBy(markers)]
+		const categories = [...KeyedGroups.group(markers, marker => marker.groupKey)]
 			.map(([key, group]) => {
 				const first = group[0];
 				const collected = group.filter(marker => marker.collected).length;
@@ -149,23 +150,6 @@ export class MapLayerCatalog
 		return CollectibleCatalog.SECTION_ORDER
 			.map(section => new MapCategoryGroup(section, categories.filter(entry => entry.section === section).map(entry => entry.category)))
 			.filter(group => group.categories.length > 0);
-	}
-
-	private groupBy(markers: MapMarker[]): Map<string, MapMarker[]>
-	{
-		const groups = new Map<string, MapMarker[]>();
-		for (const marker of markers) {
-			if (marker.groupKey === null) {
-				continue;
-			}
-			const group = groups.get(marker.groupKey);
-			if (group === undefined) {
-				groups.set(marker.groupKey, [marker]);
-			} else {
-				group.push(marker);
-			}
-		}
-		return groups;
 	}
 
 }

@@ -8,6 +8,17 @@
     </div>
 }
 
+@if (serverStatus.officialAppOnly()) {
+    <div class="position-fixed top-0 start-50 translate-middle-x" style="margin-top: calc(var(--navbar-height, 56px) + 4px); z-index: 1057; min-width: 320px; max-width: 600px;">
+        <div class="alert alert-danger mb-0 shadow-sm py-2 px-3" role="alert">
+            <strong>This copy of Satisfactory Tools can't use the official server.</strong>
+            The official server only works with the official app at
+            <a href="https://www.satisfactorytools.com" class="alert-link">satisfactorytools.com</a>.
+            Copies of the app need to run their own server.
+        </div>
+    </div>
+}
+
 @if (!connectivity.online()) {
     <div class="position-fixed bottom-0 start-0 m-3" style="z-index: 1056;">
         <button type="button" class="badge text-bg-secondary border-0 py-2 px-3 shadow-sm" title="The server cannot be reached. Click to check again." (click)="connectivity.check()">

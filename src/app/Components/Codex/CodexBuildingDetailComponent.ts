@@ -15,9 +15,6 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {Formulas} from '@src/Model/Planner/Formulas';
 import {RateFormatter} from '@src/Model/RateFormatter';
 
-// Game rule, not in the data: every overclockable machine has three shard slots (see Formulas.CLOCK_PER_SHARD).
-const SHARD_SLOTS = 3;
-
 @Component({
 	selector: 'codex-building-detail',
 	templateUrl: './CodexBuildingDetailComponent.html',
@@ -34,6 +31,9 @@ const SHARD_SLOTS = 3;
 })
 export class CodexBuildingDetailComponent
 {
+
+	// Game rule, not in the data: every overclockable machine has three shard slots (see Formulas.CLOCK_PER_SHARD).
+	private static readonly SHARD_SLOTS = 3;
 
 	public readonly faChevronRight = faChevronRight;
 
@@ -97,7 +97,7 @@ export class CodexBuildingDetailComponent
 	protected overclockRange(building: Building): string
 	{
 		const min = building.minOverclock * 100;
-		const max = building.maxOverclock * 100 + SHARD_SLOTS * Formulas.CLOCK_PER_SHARD;
+		const max = building.maxOverclock * 100 + CodexBuildingDetailComponent.SHARD_SLOTS * Formulas.CLOCK_PER_SHARD;
 		return `${this.formatter.clock(min)}% – ${this.formatter.clock(max)}%`;
 	}
 

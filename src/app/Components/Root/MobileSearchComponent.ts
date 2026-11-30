@@ -6,6 +6,7 @@ import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective'
 import {SearchResultListComponent} from '@src/Components/Common/SearchResultListComponent';
 import {SearchBoxState} from '@src/Model/Search/SearchBoxState';
 import {SearchResult} from '@src/Model/Search/SearchResult';
+import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 
 @Component({
 	selector: 'mobile-search',
@@ -47,6 +48,7 @@ export class MobileSearchComponent implements OnDestroy
 	public constructor(
 		public readonly state: SearchBoxState,
 		private readonly changeDetector: ChangeDetectorRef,
+		private readonly elementRef: ElementRef<HTMLElement>,
 	)
 	{
 	}
@@ -88,25 +90,9 @@ export class MobileSearchComponent implements OnDestroy
 
 	protected onKeydown(event: KeyboardEvent): void
 	{
-		switch (event.key) {
-			case 'ArrowDown':
-				event.preventDefault();
-				this.state.moveActive(1);
-				this.scrollActiveIntoView();
-				break;
-			case 'ArrowUp':
-				event.preventDefault();
-				this.state.moveActive(-1);
-				this.scrollActiveIntoView();
-				break;
-			case 'Enter': {
-				event.preventDefault();
-				const result = this.state.activeResult();
-				if (result !== null) {
-					this.open(result);
-				}
-				break;
-			}
+		if (SearchKeyNavigation.handle(event, this.state, this.elementRef.nativeElement)) {
+			this.visible = false;
+			this.releaseBody();
 		}
 	}
 
@@ -115,13 +101,6 @@ export class MobileSearchComponent implements OnDestroy
 		this.visible = false;
 		this.releaseBody();
 		this.state.open(result);
-	}
-
-	private scrollActiveIntoView(): void
-	{
-		setTimeout(() => document
-			.querySelectorAll('mobile-search .search-result')[this.state.activeIndex()]
-			?.scrollIntoView({block: 'nearest'}));
 	}
 
 	private releaseBody(): void

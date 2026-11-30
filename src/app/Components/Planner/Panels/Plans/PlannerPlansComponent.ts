@@ -1,5 +1,8 @@
 import {AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, Signal, ViewChild, ChangeDetectionStrategy, computed, effect, signal, untracked} from '@angular/core';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
+import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 import {toObservable} from '@angular/core/rxjs-interop';
+import {NgTemplateOutlet} from '@angular/common';
 import {Router} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
@@ -17,8 +20,7 @@ import {OldPlanImporter} from '@src/Model/OldTools/OldPlanImporter';
 import {OldToolsImportRequest} from '@src/Model/OldTools/OldToolsImportRequest';
 import {OldToolsImportRequestService} from '@src/Model/OldTools/OldToolsImportRequestService';
 import {PlannerContextMenuService} from '@src/Components/Planner/ContextMenu/PlannerContextMenuService';
-import {DropPosition} from '@src/Components/Planner/Panels/Plans/DropPosition';
-import {DropTarget} from '@src/Components/Planner/Panels/Plans/DropTarget';
+import {EditState} from '@src/Components/Planner/Panels/Plans/EditState';
 import {FolderContextMenu} from '@src/Components/Planner/Panels/Plans/FolderContextMenu';
 import {LocalItemContextMenu} from '@src/Components/Planner/Panels/Plans/LocalItemContextMenu';
 import {PlanContextMenu} from '@src/Components/Planner/Panels/Plans/PlanContextMenu';
@@ -29,14 +31,13 @@ import {HotkeyRegistration} from '@src/Model/Hotkeys/HotkeyRegistration';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {VisitedShareContextMenu} from '@src/Components/Planner/Panels/Plans/VisitedShareContextMenu';
 import {VersionManager} from '@src/Model/Data/VersionManager';
+import {ClipboardService} from '@src/Model/ClipboardService';
 import {NotificationService} from '@src/Model/NotificationService';
-import {Folder} from '@src/Model/Planner/Folder';
 import {Plan} from '@src/Model/Planner/Plan';
 import {ShareDialogService} from '@src/Components/Planner/Share/ShareDialogService';
 import {PlanIconResolver} from '@src/Model/Planner/PlanIconResolver';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
-import {PlanTree} from '@src/Model/Planner/PlanTree';
 import {PlanTreeFolder} from '@src/Model/Planner/PlanTreeFolder';
 import {PlanTreePlan} from '@src/Model/Planner/PlanTreePlan';
 import {SettingsGroups} from '@src/Model/Planner/SettingsGroups';
@@ -47,7 +48,11 @@ import {VisitedShare} from '@src/Model/Shares/VisitedShare';
 import {VisitedSharesManager} from '@src/Model/Shares/VisitedSharesManager';
 import {PublicUrlService} from '@src/Model/Desktop/PublicUrlService';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
+import {LocalItem} from '@src/Components/Planner/Panels/Plans/LocalItem';
 import {PlanCreator} from '@src/Components/Planner/Panels/Plans/PlanCreator';
+import {PlanTreeDragController} from '@src/Components/Planner/Panels/Plans/PlanTreeDragController';
+import {SharedTreeItem} from '@src/Components/Planner/Panels/Plans/SharedTreeItem';
+import {TreeItem} from '@src/Components/Planner/Panels/Plans/TreeItem';
 import {ContextMenuItem} from '@src/Components/Planner/ContextMenu/ContextMenuItem';
 import {PlanSectionContextMenu} from '@src/Components/Planner/Panels/Plans/PlanSectionContextMenu';
 import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTreeIconComponent';
@@ -55,96 +60,20 @@ import {ImportFolderName} from '@src/Model/PlanFiles/ImportFolderName';
 import {PlanFileDialogService} from '@src/Model/PlanFiles/PlanFileDialogService';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 
-interface FolderItem
-{
-	readonly type: 'folder';
-	readonly depth: number;
-	readonly id: string;
-	readonly name: string;
-	readonly isOpen: boolean;
-	readonly isEditing: boolean;
-	readonly fixedSummary: string | null;
-}
-
-interface PlanItem
-{
-	readonly type: 'plan';
-	readonly depth: number;
-	readonly plan: Plan;
-	readonly isEditing: boolean;
-	readonly hasSubplans: boolean;
-	readonly isOpen: boolean;
-	readonly isSubplan: boolean;
-}
-
-interface InputItem
-{
-	readonly type: 'input';
-	readonly depth: number;
-	readonly mode: 'folder' | 'plan';
-	readonly parentId: string | null;
-}
-
-type TreeItem = FolderItem | PlanItem | InputItem;
-
-interface LocalItem
-{
-	readonly kind: 'folder' | 'plan';
-	readonly depth: number;
-	readonly id: string;
-	readonly name: string;
-	readonly iconHash: string | null;
-	readonly isSubplan: boolean;
-	readonly hasChildren: boolean;
-	readonly isOpen: boolean;
-}
-
-interface SharedTreeItem
-{
-	readonly kind: 'folder' | 'plan';
-	readonly depth: number;
-	readonly payloadId: string;
-	/** Payload ids can repeat across shares of the same plan, so collapse state is keyed separately. */
-	readonly key: string;
-	readonly name: string;
-	readonly iconHash: string | null;
-	readonly isSubplan: boolean;
-	readonly hasChildren: boolean;
-	readonly isOpen: boolean;
-}
-
-interface DragItem
-{
-	readonly type: 'plan' | 'folder';
-	readonly id: string;
-	readonly source: 'account' | 'local' | 'shared';
-	readonly versionId?: string;
-}
-
-interface EditState
-{
-	readonly mode: 'new-folder' | 'new-plan' | 'rename-folder' | 'rename-plan';
-	readonly targetId: string | null;
-	readonly parentId: string | null;
-}
-
-const ROOT_ID = PlanCreator.ROOT_SECTION;
-const LOCAL_ID = '__local__';
-const SHARED_ID = '__shared__';
-
-const AUTO_SCROLL_EDGE = 48; // px
-const AUTO_SCROLL_STEP = 8; // px per step
-const AUTO_SCROLL_INTERVAL_MS = 16;
-
 @Component({
 	selector: 'planner-plans',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerPlansComponent.html',
 	styleUrl: './PlannerPlansComponent.scss',
-	imports: [FormsModule, FaIconComponent, AppTooltipDirective, IconPickerDialogComponent, ImportOldPlansDialogComponent, TruncateTitleDirective, InfoNoteComponent, LongPressContextMenuDirective, LongPressDragDirective, SupporterBadgeComponent, PlanTreeIconComponent],
+	providers: [PlanTreeDragController],
+	imports: [FormsModule, NgTemplateOutlet, FaIconComponent, AppTooltipDirective, IconPickerDialogComponent, ImportOldPlansDialogComponent, TruncateTitleDirective, InfoNoteComponent, LongPressContextMenuDirective, LongPressDragDirective, SupporterBadgeComponent, PlanTreeIconComponent, PluralPipe, PluralWordPipe],
 })
 export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanTreeMenuHost, HotkeyItemSource
 {
+
+	public static readonly ROOT_ID = PlanCreator.ROOT_SECTION;
+	private static readonly LOCAL_ID = '__local__';
+	private static readonly SHARED_ID = '__shared__';
 
 	public readonly faCaretDown = faCaretDown;
 	public readonly faCaretRight = faCaretRight;
@@ -166,17 +95,6 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	public editValue: string = '';
 
 	private needsFocus = false;
-	private dragItem: DragItem | null = null;
-
-	private touchPoint: {x: number; y: number} | null = null;
-	private autoScrollTimer: ReturnType<typeof setInterval> | null = null;
-	private autoScrollSpeed = 0;
-
-	private readonly dropTargetSignal = signal<DropTarget | null>(null);
-	public readonly dropTarget: Signal<DropTarget | null> = this.dropTargetSignal.asReadonly();
-
-	private readonly touchDragIdSignal = signal<string | null>(null);
-	public readonly touchDragId: Signal<string | null> = this.touchDragIdSignal.asReadonly();
 
 	@ViewChild('editInput') private editInputRef?: ElementRef<HTMLInputElement>;
 
@@ -187,7 +105,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public readonly treeItems: Signal<TreeItem[]> = computed(() => {
 		const tree = this.planManager.planTree();
-		if (!this.foldState.isOpen(ROOT_ID) || this.plansPending()) return [];
+		if (!this.foldState.isOpen(PlannerPlansComponent.ROOT_ID) || this.plansPending()) return [];
 		return this.flattenTree(tree.entries, this.editStateSignal());
 	});
 
@@ -232,12 +150,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 				name: node.folder.name,
 				isOpen,
 				isEditing: isFolderEditing(node.folder.id),
-				fixedSummary: node.folder.fixedGroups.length > 0
-					? 'Fixed for every plan inside: ' + node.folder.fixedGroups
-						.map(group => group === 'resources' && node.folder.resourcePool ? 'Resources (shared pool)' : SettingsGroups.labelOf(group))
-						.join(', ')
-						+ '.'
-					: null,
+				fixedSummary: SettingsGroups.fixedSummaryOf(node.folder),
 			});
 			if (!isOpen) return;
 
@@ -254,7 +167,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		return items;
 	}
 
-	public readonly rootOpen: Signal<boolean> = computed(() => this.foldState.isOpen(ROOT_ID));
+	public readonly rootOpen: Signal<boolean> = computed(() => this.foldState.isOpen(PlannerPlansComponent.ROOT_ID));
 
 	public readonly rootFoldableIds: Signal<string[]> = computed(() =>
 		this.foldableIdsOf(this.planManager.planTree().entries));
@@ -320,8 +233,8 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	{
 		return entries.reduce((sum, entry) => sum + ('folder' in entry ? this.countPlans(entry.entries) : 1), 0);
 	}
-	public readonly localOpen: Signal<boolean> = computed(() => this.foldState.isOpen(LOCAL_ID));
-	public readonly sharedOpen: Signal<boolean> = computed(() => this.foldState.isOpen(SHARED_ID));
+	public readonly localOpen: Signal<boolean> = computed(() => this.foldState.isOpen(PlannerPlansComponent.LOCAL_ID));
+	public readonly sharedOpen: Signal<boolean> = computed(() => this.foldState.isOpen(PlannerPlansComponent.SHARED_ID));
 
 	private readonly allShares: Signal<VisitedShare[]>;
 
@@ -505,6 +418,8 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		private readonly publicUrls: PublicUrlService,
 		private readonly planCreator: PlanCreator,
 		private readonly planFiles: PlanFileDialogService,
+		private readonly clipboard: ClipboardService,
+		public readonly drag: PlanTreeDragController,
 	)
 	{
 		this.foldState = planCreator.foldState;
@@ -531,7 +446,6 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	{
 		this.hotkeyRegistration?.unregister();
 		this.hotkeyRegistration = null;
-		this.stopAutoScroll();
 	}
 
 	public hotkeyItems(): HotkeyItem[]
@@ -601,7 +515,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	@HostListener('dragover', ['$event'])
 	public onFileDragOver(event: DragEvent): void
 	{
-		if (this.dragItem === null && event.dataTransfer?.types.includes('Files')) {
+		if (!this.drag.dragging && event.dataTransfer?.types.includes('Files')) {
 			event.preventDefault();
 			event.dataTransfer.dropEffect = 'copy';
 			this.fileDragOverSignal.set(true);
@@ -622,7 +536,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	{
 		this.fileDragOverSignal.set(false);
 		const file = event.dataTransfer?.files?.[0];
-		if (this.dragItem === null && file) {
+		if (!this.drag.dragging && file) {
 			event.preventDefault();
 			void this.planFiles.openBlob(file);
 		}
@@ -669,20 +583,11 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		this.planManager.resetPlanIcon(plan.id);
 	}
 
-	public onIconPicked(iconClassName: string): void
+	public onIconPicked(iconClassName: string | null): void
 	{
 		const planId = this.iconPickerPlanIdSignal();
 		if (planId !== null) {
 			this.planManager.setPlanIcon(planId, iconClassName);
-		}
-		this.iconPickerPlanIdSignal.set(null);
-	}
-
-	public onIconNone(): void
-	{
-		const planId = this.iconPickerPlanIdSignal();
-		if (planId !== null) {
-			this.planManager.setPlanIcon(planId, null);
 		}
 		this.iconPickerPlanIdSignal.set(null);
 	}
@@ -722,17 +627,17 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public toggleRoot(): void
 	{
-		this.toggleCollapse(ROOT_ID);
+		this.toggleCollapse(PlannerPlansComponent.ROOT_ID);
 	}
 
 	public toggleLocal(): void
 	{
-		this.toggleCollapse(LOCAL_ID);
+		this.toggleCollapse(PlannerPlansComponent.LOCAL_ID);
 	}
 
 	public toggleShared(): void
 	{
-		this.toggleCollapse(SHARED_ID);
+		this.toggleCollapse(PlannerPlansComponent.SHARED_ID);
 	}
 
 	public openVisitedShare(share: VisitedShare): void
@@ -749,7 +654,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	private navigateToShare(share: VisitedShare): void
 	{
-		const version = this.versionManager.versions().find(v => v.id === share.version.id);
+		const version = this.versionManager.findById(share.version.id);
 		if (version) {
 			void this.router.navigate(['/', this.versionManager.urlSlug(version), 'planner', 'shared', share.share]);
 		} else {
@@ -806,11 +711,6 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		}
 	}
 
-	public isShareExpanded(shareId: string): boolean
-	{
-		return this.foldState.isOpen(shareId);
-	}
-
 	public onSectionMenu(event: MouseEvent, section: 'root' | 'local' | 'shared'): void
 	{
 		event.preventDefault();
@@ -842,7 +742,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public copyShareLink(share: VisitedShare): void
 	{
-		navigator.clipboard.writeText(this.publicUrls.url(`/shared/${share.share}`))
+		this.clipboard.copy(this.publicUrls.url(`/shared/${share.share}`))
 			.then(() => this.notifications.showSuccess('Share link copied.'))
 			.catch(() => this.notifications.show('Could not copy the share link.'));
 	}
@@ -855,12 +755,6 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	public addShareToMyPlans(share: VisitedShare): void
 	{
 		this.activeShare.addToMyPlans(share.share);
-	}
-
-	public onSharedDragStart(event: DragEvent, share: VisitedShare): void
-	{
-		this.dragItem = {type: share.type, id: share.share, source: 'shared', versionId: share.version.id};
-		event.dataTransfer!.effectAllowed = 'copy';
 	}
 
 	public selectLocalItem(item: LocalItem): void
@@ -1028,427 +922,6 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 			: `Delete plan "${name}"?`;
 		if (!await this.confirmDialog.ask({message, confirmLabel: 'Delete', danger: true})) return;
 		this.planManager.deletePlan(plan.id);
-	}
-
-	public buildTree(): PlanTree
-	{
-		return this.planManager.planTree();
-	}
-
-	public onDragStart(event: DragEvent, type: 'plan' | 'folder', id: string): void
-	{
-		this.dragItem = {type, id, source: 'account'};
-		event.dataTransfer!.effectAllowed = 'move';
-	}
-
-	/** An icon inside a non-draggable subplan row can still start a native drag that bubbles here. */
-	public onLocalDragStart(event: DragEvent, item: LocalItem): void
-	{
-		if (item.isSubplan) {
-			event.preventDefault();
-			return;
-		}
-		this.dragItem = {type: item.kind, id: item.id, source: 'local'};
-		event.dataTransfer!.effectAllowed = 'move';
-	}
-
-	public onDragOver(event: DragEvent, targetId: string, kind: 'root' | 'folder' | 'plan'): void
-	{
-		if (!this.dragItem) return;
-		if (!this.dropAllowed(this.dragItem, targetId, kind)) {
-			this.onDragLeave(event, targetId);
-			return;
-		}
-		event.preventDefault();
-		event.dataTransfer!.dropEffect = this.dragItem.source === 'shared' ? 'copy' : 'move';
-		this.dropTargetSignal.set({
-			id: targetId,
-			position: this.dragItem.source === 'account'
-				? this.positionAt(event.currentTarget as HTMLElement, event.clientY, kind, this.insideAllowed(this.dragItem, kind))
-				: 'inside',
-		});
-	}
-
-	public onDragLeave(event: DragEvent, targetId: string): void
-	{
-		if (this.dropTarget()?.id === targetId) {
-			this.dropTargetSignal.set(null);
-		}
-	}
-
-	public dropPositionOf(id: string): DropPosition | null
-	{
-		const target = this.dropTarget();
-		return target?.id === id ? target.position : null;
-	}
-
-	public onDrop(event: DragEvent, target: TreeItem | null): void
-	{
-		event.preventDefault();
-		this.performDrop(target);
-	}
-
-	private performDrop(target: TreeItem | null): void
-	{
-		const drop = this.dropTarget();
-		this.dropTargetSignal.set(null);
-		const item = this.dragItem;
-		this.dragItem = null;
-		if (!item) return;
-
-		if (item.source !== 'account') {
-			const folderId = this.crossSectionFolder(target);
-			if (folderId === undefined) return;
-			if (item.source === 'local') {
-				this.addLocalToMyPlans(item.id, item.type, folderId);
-			} else {
-				this.activeShare.addToMyPlans(item.id, folderId);
-			}
-			return;
-		}
-
-		if (target === null || target.type === 'input') {
-			if (this.dropAllowed(item, ROOT_ID, 'root')) {
-				this.dropInto(item, null);
-			}
-			return;
-		}
-		if (!this.dropAllowed(item, target.type === 'plan' ? target.plan.id : target.id, target.type)) {
-			return;
-		}
-		const position = drop?.position ?? 'inside';
-		if (target.type === 'folder' && position === 'inside') {
-			if (item.id !== target.id) {
-				this.dropInto(item, target.id);
-			}
-			return;
-		}
-		if (target.type === 'plan' && position === 'inside' && item.type === 'plan') {
-			void this.confirmPlanMove(item.id, null, target.plan.id).then(confirmed => {
-				if (confirmed) {
-					this.planManager.placePlan(item.id, null, target.plan.id, null);
-				}
-			});
-			return;
-		}
-		this.dropBeside(item, target, position === 'after');
-	}
-
-	public onDragEnd(): void
-	{
-		this.dragItem = null;
-		this.dropTargetSignal.set(null);
-		this.touchDragIdSignal.set(null);
-		this.stopAutoScroll();
-	}
-
-	/** Only marks the row: the drag starts on the first move, which also dismisses the long-press context menu. */
-	public onTouchDragPick(type: 'plan' | 'folder', id: string): void
-	{
-		this.dragItem = {type, id, source: 'account'};
-		this.touchDragIdSignal.set(id);
-	}
-
-	public onLocalTouchDragPick(item: LocalItem): void
-	{
-		this.dragItem = {type: item.kind, id: item.id, source: 'local'};
-		this.touchDragIdSignal.set(item.id);
-	}
-
-	public onSharedTouchDragPick(share: VisitedShare): void
-	{
-		this.dragItem = {type: share.type, id: share.share, source: 'shared', versionId: share.version.id};
-		this.touchDragIdSignal.set(share.share);
-	}
-
-	public onTouchDragMove(touch: Touch): void
-	{
-		if (!this.dragItem) {
-			return;
-		}
-		this.contextMenu.close();
-		this.touchPoint = {x: touch.clientX, y: touch.clientY};
-		this.updateTouchDropTarget();
-		this.updateAutoScroll(touch.clientY);
-	}
-
-	public onTouchDragDrop(touch: Touch): void
-	{
-		this.stopAutoScroll();
-		const hit = this.rowUnder(touch.clientX, touch.clientY);
-		const item = this.dragItem;
-		this.touchDragIdSignal.set(null);
-		if (!item || !hit) {
-			this.onDragEnd();
-			return;
-		}
-		if (hit.kind === 'root') {
-			this.performDrop(null);
-			return;
-		}
-		const target = this.treeItems().find(row => row.type !== 'input' && (row.type === 'plan' ? row.plan.id : row.id) === hit.id);
-		if (!target) {
-			this.onDragEnd();
-			return;
-		}
-		this.performDrop(target);
-	}
-
-	public onTouchDragCancel(): void
-	{
-		this.onDragEnd();
-	}
-
-	private updateTouchDropTarget(): void
-	{
-		const item = this.dragItem;
-		const point = this.touchPoint;
-		if (!item || !point) {
-			return;
-		}
-		const hit = this.rowUnder(point.x, point.y);
-		if (!hit || !this.dropAllowed(item, hit.id, hit.kind)) {
-			this.dropTargetSignal.set(null);
-			return;
-		}
-		this.dropTargetSignal.set({
-			id: hit.id,
-			position: item.source === 'account'
-				? this.positionAt(hit.element, point.y, hit.kind, this.insideAllowed(item, hit.kind))
-				: 'inside',
-		});
-	}
-
-	private rowUnder(x: number, y: number): {id: string; kind: 'root' | 'folder' | 'plan'; element: HTMLElement} | null
-	{
-		const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-id]') ?? null;
-		const id = element?.dataset['dropId'];
-		const kind = element?.dataset['dropKind'];
-		if (!element || !id || !kind) {
-			return null;
-		}
-		return {id, kind: kind as 'root' | 'folder' | 'plan', element};
-	}
-
-	/** The list moves under a still finger, so the row under it is re-checked on every step. */
-	private updateAutoScroll(clientY: number): void
-	{
-		const container = this.scrollContainer();
-		if (!container) {
-			return;
-		}
-		const rect = container.getBoundingClientRect();
-		const speed = clientY - rect.top < AUTO_SCROLL_EDGE
-			? -AUTO_SCROLL_STEP
-			: rect.bottom - clientY < AUTO_SCROLL_EDGE ? AUTO_SCROLL_STEP : 0;
-		if (speed === 0) {
-			this.stopAutoScroll();
-			return;
-		}
-		this.autoScrollSpeed = speed;
-		if (this.autoScrollTimer === null) {
-			this.autoScrollTimer = setInterval(() => {
-				container.scrollTop += this.autoScrollSpeed;
-				this.updateTouchDropTarget();
-			}, AUTO_SCROLL_INTERVAL_MS);
-		}
-	}
-
-	private stopAutoScroll(): void
-	{
-		if (this.autoScrollTimer !== null) {
-			clearInterval(this.autoScrollTimer);
-			this.autoScrollTimer = null;
-		}
-		this.touchPoint = null;
-	}
-
-	private scrollContainer(): HTMLElement | null
-	{
-		let element: HTMLElement | null = this.elementRef.nativeElement.parentElement;
-		while (element) {
-			const overflow = getComputedStyle(element).overflowY;
-			if (overflow === 'auto' || overflow === 'scroll') {
-				return element;
-			}
-			element = element.parentElement;
-		}
-		return null;
-	}
-
-	private dropAllowed(item: DragItem, targetId: string, kind: 'root' | 'folder' | 'plan'): boolean
-	{
-		if (item.source !== 'account') {
-			if (item.source === 'shared' && !this.activeShare.isShareVersionActive(item.versionId ?? '')) {
-				return false;
-			}
-			return kind !== 'plan' || this.planManager.plans().some(p => p.id === targetId && p.parentPlanId === null);
-		}
-		if (targetId === item.id) {
-			return false;
-		}
-		if (kind !== 'plan') {
-			return true;
-		}
-		const target = this.planManager.plans().find(p => p.id === targetId);
-		if (item.type === 'folder') {
-			return target !== undefined && target.parentPlanId === null;
-		}
-		return target !== undefined && !this.isInsidePlan(target.id, item.id);
-	}
-
-	private isInsidePlan(planId: string, ancestorId: string): boolean
-	{
-		const plans = this.planManager.plans();
-		const seen = new Set<string>();
-		let current: string | null = planId;
-		while (current !== null && !seen.has(current)) {
-			if (current === ancestorId) {
-				return true;
-			}
-			seen.add(current);
-			current = plans.find(p => p.id === current)?.parentPlanId ?? null;
-		}
-		return false;
-	}
-
-	private insideAllowed(item: DragItem, kind: 'root' | 'folder' | 'plan'): boolean
-	{
-		return kind !== 'plan' || item.type === 'plan';
-	}
-
-	private positionAt(row: HTMLElement, clientY: number, kind: 'root' | 'folder' | 'plan', insideAllowed: boolean): DropPosition
-	{
-		if (kind === 'root') {
-			return 'inside';
-		}
-		const fraction = (clientY - row.getBoundingClientRect().top) / Math.max(1, row.offsetHeight);
-		if (!insideAllowed) {
-			return fraction < 0.5 ? 'before' : 'after';
-		}
-		return fraction < 0.25 ? 'before' : fraction > 0.75 ? 'after' : 'inside';
-	}
-
-	private crossSectionFolder(target: TreeItem | null): string | null | undefined
-	{
-		if (target === null || target.type === 'input') {
-			return null;
-		}
-		if (target.type === 'folder') {
-			return target.id;
-		}
-		return target.plan.parentPlanId === null ? target.plan.folderId : undefined;
-	}
-
-	private dropInto(item: {type: 'plan' | 'folder'; id: string}, folderId: string | null): void
-	{
-		if (item.type === 'plan') {
-			void this.confirmPlanMove(item.id, folderId, null).then(confirmed => {
-				if (confirmed) {
-					this.planManager.movePlan(item.id, folderId);
-				}
-			});
-		} else {
-			void this.confirmFolderMove(item.id, folderId).then(confirmed => {
-				if (confirmed) {
-					this.planManager.moveFolder(item.id, folderId);
-				}
-			});
-		}
-	}
-
-	private dropBeside(item: {type: 'plan' | 'folder'; id: string}, target: FolderItem | PlanItem, after: boolean): void
-	{
-		if (target.type === 'plan' && target.plan.parentPlanId !== null) {
-			const targetPlan = target.plan;
-			if (item.type !== 'plan') {
-				this.dropInto(item, this.planManager.folderIdOfPlan(targetPlan));
-				return;
-			}
-			const siblings = this.planManager.siblingPlans(targetPlan.folderId, targetPlan.parentPlanId).filter(p => p.id !== item.id);
-			const index = siblings.findIndex(p => p.id === targetPlan.id);
-			void this.confirmPlanMove(item.id, targetPlan.folderId, targetPlan.parentPlanId).then(confirmed => {
-				if (confirmed) {
-					this.planManager.placePlan(item.id, targetPlan.folderId, targetPlan.parentPlanId, index < 0 ? null : index + (after ? 1 : 0));
-				}
-			});
-			return;
-		}
-
-		const targetId = target.type === 'folder' ? target.id : target.plan.id;
-		const folderId = target.type === 'folder'
-			? this.planManager.folders().find(f => f.id === target.id)?.parentId ?? null
-			: target.plan.folderId;
-		const siblings = this.planManager.siblingEntries(folderId).filter(e => e.id !== item.id);
-		const index = siblings.findIndex(e => e.id === targetId);
-		const position = index < 0 ? null : index + (after ? 1 : 0);
-		if (item.type === 'folder') {
-			void this.confirmFolderMove(item.id, folderId).then(confirmed => {
-				if (confirmed) {
-					this.planManager.placeFolder(item.id, folderId, position);
-				}
-			});
-		} else {
-			void this.confirmPlanMove(item.id, folderId, null).then(confirmed => {
-				if (confirmed) {
-					this.planManager.placePlan(item.id, folderId, null, position);
-				}
-			});
-		}
-	}
-
-	private async confirmPlanMove(planId: string, folderId: string | null, parentPlanId: string | null): Promise<boolean>
-	{
-		const plans = this.planManager.plans();
-		const plan = plans.find(p => p.id === planId);
-		if (!plan) {
-			return false;
-		}
-		const parent = parentPlanId === null ? null : plans.find(p => p.id === parentPlanId) ?? null;
-		const targetFolderId = parent ? this.planManager.folderIdOfPlan(parent) : folderId;
-		const fixed = this.planManager.fixedFolderForFolder(targetFolderId);
-		if (!fixed || fixed.id === this.planManager.fixedFolderOf(plan)?.id) {
-			return true;
-		}
-		const groups = fixed.fixedGroups.map(group => SettingsGroups.labelOf(group)).join(', ');
-		return this.confirmDialog.ask({
-			message: `Move "${this.planNames.displayName(plan)}" into "${fixed.name}"? Its ${groups} settings will be replaced by the folder's settings.`,
-			confirmLabel: 'Move',
-		});
-	}
-
-	private async confirmFolderMove(folderId: string, newParentId: string | null): Promise<boolean>
-	{
-		const folders = this.planManager.folders();
-		const fixed = this.planManager.fixedFolderForFolder(newParentId);
-		if (!fixed || fixed.id === folderId) {
-			return true;
-		}
-		const moved = folders.find(f => f.id === folderId);
-		const withSettings = folders.filter(f => f.settings !== null && (f.id === folderId || this.isInside(f, folderId, folders)));
-		if (!moved || withSettings.length === 0) {
-			return true;
-		}
-		const names = withSettings.map(f => `"${f.name}"`).join(', ');
-		return this.confirmDialog.ask({
-			message: `Move "${moved.name}" into "${fixed.name}"? ${names} ${withSettings.length === 1 ? 'loses its' : 'lose their'} custom settings. `
-				+ `"${fixed.name}" fixes the settings for everything inside it.`,
-			confirmLabel: 'Move',
-		});
-	}
-
-	private isInside(folder: Folder, ancestorId: string, folders: Folder[]): boolean
-	{
-		const seen = new Set<string>();
-		let id = folder.parentId;
-		while (id !== null && !seen.has(id)) {
-			if (id === ancestorId) {
-				return true;
-			}
-			seen.add(id);
-			id = folders.find(f => f.id === id)?.parentId ?? null;
-		}
-		return false;
 	}
 
 }

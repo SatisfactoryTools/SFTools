@@ -1,7 +1,6 @@
-import {AfterViewInit, Component, computed, effect, ElementRef, HostListener, OnDestroy, signal, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewInit, Component, computed, effect, ElementRef, OnDestroy, signal, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
-import {faBolt, faBook, faChartPie, faCircleQuestion, faCoins, faCrosshairs, faCubes, faFolderTree, faGear, faListCheck, faMap} from '@fortawesome/free-solid-svg-icons';
 import {combineLatest, debounceTime, distinctUntilChanged, filter, finalize, pairwise, skip, Subscription} from 'rxjs';
 import {CodexNavigation} from '@src/Components/Codex/CodexNavigation';
 import {PanelCodexNavigation} from '@src/Components/Codex/PanelCodexNavigation';
@@ -18,7 +17,7 @@ import {NodeSplitOptions} from '@src/Components/Planner/ContextMenu/NodeSplitOpt
 import {PlannerContextMenu} from '@src/Components/Planner/ContextMenu/PlannerContextMenu';
 import {PlannerContextMenuComponent} from '@src/Components/Planner/ContextMenu/PlannerContextMenuComponent';
 import {PlannerContextMenuService} from '@src/Components/Planner/ContextMenu/PlannerContextMenuService';
-import {CalculatorTabHotkeys} from '@src/Components/Planner/Panels/Calculator/CalculatorTabHotkeys';
+import {CalculatorTabDefinitions} from '@src/Components/Planner/Panels/Calculator/CalculatorTabDefinitions';
 import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
 import {HotkeyAction} from '@src/Model/Hotkeys/HotkeyAction';
 import {HotkeyCatalog} from '@src/Model/Hotkeys/HotkeyCatalog';
@@ -29,7 +28,6 @@ import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {PlannerNodeTooltipComponent} from '@src/Components/Planner/Tooltip/PlannerNodeTooltipComponent';
 import {PlannerNodeTooltipService} from '@src/Components/Planner/Tooltip/PlannerNodeTooltipService';
 import {FolderRecalculationService} from '@src/Components/Planner/FolderRecalculationService';
-import {FuelDisableRequest} from '@src/Components/Planner/FuelDisableRequest';
 import {GraphConnectToBlankRequest} from '@src/Components/Planner/GraphConnectToBlankRequest';
 import {GraphContextMenuRequest} from '@src/Components/Planner/GraphContextMenuRequest';
 import {GraphEdgeAddRequest} from '@src/Components/Planner/GraphEdgeAddRequest';
@@ -39,25 +37,17 @@ import {PreparedEdgeAdd} from '@src/Components/Planner/PreparedEdgeAdd';
 import {NodeDoneRequest} from '@src/Components/Planner/NodeDoneRequest';
 import {EdgeDoneRequest} from '@src/Components/Planner/EdgeDoneRequest';
 import {GraphEdgeKey} from '@src/Model/Planner/Graph/GraphEdgeKey';
+import {GraphEdgeGroups} from '@src/Model/Planner/Graph/GraphEdgeGroups';
+import {RawGraphReader} from '@src/Model/Planner/Graph/RawGraphReader';
 import {NodeLockRequest} from '@src/Components/Planner/NodeLockRequest';
 import {NodeSplitRequest} from '@src/Components/Planner/NodeSplitRequest';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
 import {PlannerGraphService} from '@src/Components/Planner/PlannerGraphService';
+import {PlannerPanelCatalog} from '@src/Components/Planner/Panel/PlannerPanelCatalog';
 import {PlannerPanelContainerComponent} from '@src/Components/Planner/Panel/PlannerPanelContainerComponent';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
-import {CalculatorComponent} from '@src/Components/Planner/Panels/Calculator/CalculatorComponent';
-import {PlannerCodexComponent} from '@src/Components/Planner/Panels/Codex/PlannerCodexComponent';
-import {PlannerHelpComponent} from '@src/Components/Planner/Panels/Help/PlannerHelpComponent';
-import {PlannerMapComponent} from '@src/Components/Planner/Panels/Map/PlannerMapComponent';
 import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
 import {PanelMapLocation} from '@src/Components/Map/PanelMapLocation';
-import {PlannerBuildCostComponent} from '@src/Components/Planner/Panels/BuildCost/PlannerBuildCostComponent';
-import {PlannerInspectorComponent} from '@src/Components/Planner/Panels/Inspector/PlannerInspectorComponent';
-import {PlannerItemsComponent} from '@src/Components/Planner/Panels/Items/PlannerItemsComponent';
-import {PlannerOverviewComponent} from '@src/Components/Planner/Panels/Overview/PlannerOverviewComponent';
-import {PlannerPlansComponent} from '@src/Components/Planner/Panels/Plans/PlannerPlansComponent';
-import {PlannerPowerComponent} from '@src/Components/Planner/Panels/Power/PlannerPowerComponent';
-import {PlannerSettingsComponent} from '@src/Components/Planner/Panels/Settings/PlannerSettingsComponent';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {OldGameVersion} from '@src/Model/OldTools/OldGameVersion';
 import {OldPlanImporter} from '@src/Model/OldTools/OldPlanImporter';
@@ -65,13 +55,11 @@ import {OldToolsAutoImportService} from '@src/Model/OldTools/OldToolsAutoImportS
 import {OldToolsImportRequestService} from '@src/Model/OldTools/OldToolsImportRequestService';
 import {OldToolsShareService} from '@src/Model/OldTools/OldToolsShareService';
 import {CalculationMode} from '@src/Model/Planner/CalculationMode';
-import {EnabledRecipesResolver} from '@src/Model/Planner/EnabledRecipesResolver';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphComposer} from '@src/Model/Planner/Graph/GraphComposer';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {GraphLayoutResolver} from '@src/Model/Planner/GraphLayoutResolver';
 import {GroupingModeResolver} from '@src/Model/Planner/GroupingModeResolver';
-import {GraphMetrics} from '@src/Model/Planner/Graph/GraphMetrics';
 import {GraphPoint} from '@src/Model/Planner/Graph/GraphPoint';
 import {GraphDirection} from '@src/Model/Planner/GraphDirection';
 import {GraphSnapshot} from '@src/Model/Planner/Graph/GraphSnapshot';
@@ -124,10 +112,6 @@ import {GraphExportDialogService} from '@src/Components/Planner/Export/GraphExpo
 import {SolveSettingsError} from '@src/Model/Planner/Solver/SolveSettingsError';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 
-// Matches the reconciler's absolute warning tolerance.
-const FLOW_TOLERANCE = 0.001;
-const RATIO_TOLERANCE = 1e-4;
-
 @Component({
 	templateUrl: './PlannerComponent.html',
 	imports: [PlannerPanelContainerComponent, PlannerContextMenuComponent, PlannerNodeTooltipComponent, AddNodeDialogComponent, PlanShareDialogComponent, PlanLinkUnavailableDialogComponent, GraphExportDialogComponent, PlanExportDialogComponent, PlanImportDialogComponent],
@@ -152,6 +136,10 @@ const RATIO_TOLERANCE = 1e-4;
 })
 export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSource
 {
+
+	// Matches the reconciler's absolute warning tolerance.
+	private static readonly FLOW_TOLERANCE = 0.001;
+	private static readonly RATIO_TOLERANCE = 1e-4;
 
 	@ViewChild('graphContainer') private graphContainerRef!: ElementRef<HTMLElement>;
 
@@ -203,7 +191,6 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		private readonly hotkeys: HotkeyService,
 		private readonly calculatorTabs: CalculatorTabStateService,
 		private readonly versionManager: VersionManager,
-		private readonly enabledRecipes: EnabledRecipesResolver,
 		private readonly graphLayout: GraphLayoutResolver,
 		private readonly groupingModes: GroupingModeResolver,
 		private readonly subplanResolver: SubplanIOResolver,
@@ -239,118 +226,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			signInPrompt.maybePrompt();
 		}
 
-		panelLayout.register({
-			id: 'plans',
-			helpTopic: 'panel.plans',
-			hotkey: 'panel.plans',
-			label: 'Plans',
-			icon: faFolderTree,
-			component: PlannerPlansComponent,
-			defaultSide: 'left',
-			openByDefault: true,
-		});
-		panelLayout.register({
-			id: 'calculator',
-			helpTopic: 'panel.calculator',
-			hotkey: 'panel.calculator',
-			label: 'Production request',
-			icon: faListCheck,
-			component: CalculatorComponent,
-			defaultSide: 'top',
-			openByDefault: true,
-		});
-		panelLayout.register({
-			id: 'overview',
-			helpTopic: 'panel.overview',
-			hotkey: 'panel.overview',
-			label: 'Overview',
-			icon: faChartPie,
-			component: PlannerOverviewComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'inspector',
-			helpTopic: 'panel.inspector',
-			hotkey: 'panel.inspector',
-			label: 'Inspector',
-			icon: faCrosshairs,
-			component: PlannerInspectorComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'power',
-			helpTopic: 'panel.power',
-			hotkey: 'panel.power',
-			label: 'Power',
-			icon: faBolt,
-			component: PlannerPowerComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'items',
-			helpTopic: 'panel.items',
-			hotkey: 'panel.items',
-			label: 'Items',
-			icon: faCubes,
-			component: PlannerItemsComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'build-cost',
-			helpTopic: 'panel.build-cost',
-			hotkey: 'panel.buildCost',
-			label: 'Build cost',
-			icon: faCoins,
-			component: PlannerBuildCostComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'settings',
-			helpTopic: 'panel.settings',
-			hotkey: 'panel.plannerSettings',
-			label: 'Planner settings',
-			icon: faGear,
-			component: PlannerSettingsComponent,
-			defaultSide: 'right',
-		});
-		panelLayout.register({
-			id: 'codex',
-			helpTopic: 'panel.codex',
-			hotkey: 'panel.codex',
-			label: 'Codex',
-			icon: faBook,
-			component: PlannerCodexComponent,
-			defaultSide: 'right',
-			defaultFloating: true,
-			defaultFloatWidth: 500,
-			defaultFloatHeight: 400,
-		});
-
-		panelLayout.register({
-			id: 'help',
-			helpTopic: 'panel.help',
-			hotkey: 'panel.help',
-			label: 'Help',
-			icon: faCircleQuestion,
-			component: PlannerHelpComponent,
-			defaultSide: 'right',
-			defaultFloating: true,
-			defaultFloatWidth: 500,
-			defaultFloatHeight: 400,
-		});
-
-		panelLayout.register({
-			id: 'map',
-			helpTopic: 'panel.map',
-			hotkey: 'panel.map',
-			label: 'Map',
-			icon: faMap,
-			component: PlannerMapComponent,
-			defaultSide: 'right',
-			defaultFloating: true,
-			defaultFloatWidth: 640,
-			defaultFloatHeight: 480,
-		});
+		PlannerPanelCatalog.PANELS.forEach(panel => panelLayout.register(panel));
 
 		panelLayout.applyLayout(this.settings.panels());
 
@@ -432,38 +308,6 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		);
 
 		this.subscription.add(
-			this.actions.recipeDisableRequests.subscribe(recipeClassName => this.disableRecipe(recipeClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.machineDisableRequests.subscribe(machineClassName => this.disableMachine(machineClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.byproductDisableRequests.subscribe(itemClassName => this.disableByproduct(itemClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.fuelDisableRequests.subscribe(request => this.disableFuel(request)),
-		);
-
-		this.subscription.add(
-			this.actions.generatorDisableRequests.subscribe(generatorClassName => this.disableGenerator(generatorClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.productRemoveRequests.subscribe(itemClassName => this.removeProduct(itemClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.resourceDisableRequests.subscribe(resourceClassName => this.disableResource(resourceClassName)),
-		);
-
-		this.subscription.add(
-			this.actions.inputRemoveRequests.subscribe(itemClassName => this.removeInput(itemClassName)),
-		);
-
-		this.subscription.add(
 			toObservable(computed(() => {
 				const planGraph = this.planManager.activePlan()?.settings.graph;
 				return JSON.stringify({
@@ -480,10 +324,6 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 		this.subscription.add(
 			this.actions.subplanConvertRequests.subscribe(nodeIds => void this.convertToSubplan(nodeIds)),
-		);
-
-		this.subscription.add(
-			this.actions.subplanOpenRequests.subscribe(subplanId => this.openSubplan(subplanId)),
 		);
 
 		this.subscription.add(
@@ -792,19 +632,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		if (this.planManager.activePlanReadOnly()) {
 			return [];
 		}
-		const items: HotkeyItem[] = [...new BlankContextMenu(this.actions, this.plannerGraph.canvasCenter(), this.planManager.activePlan() !== null).getItems()];
-		const nodes = this.plannerGraph.selectedNodes();
-		const edge = this.plannerGraph.selectedEdge();
-		if (edge) {
-			items.push(...this.edgeContextMenu(edge).getItems());
-		} else if (nodes.length === 1) {
-			items.push(...new NodeContextMenu(nodes[0], this.nodeResizeOptions(nodes[0]), this.nodeSplitOptions(nodes[0]),
-				this.nodeTypeConverter.converted(nodes[0], this.versionManager.activeVersionData()),
-				this.actions, this.panelLayout, this.plannerGraph).getItems());
-		} else if (nodes.length > 1) {
-			items.push(...new MultiNodeContextMenu(nodes, this.nodeMerger.blocker(nodes), this.actions).getItems());
-		}
-		return items;
+		const selectionMenu = this.menuFor(this.plannerGraph.selectedNodes(), this.plannerGraph.selectedEdge(), false);
+		return [
+			...this.blankMenu(this.plannerGraph.canvasCenter()).getItems(),
+			...(selectionMenu?.getItems() ?? []),
+		];
 	}
 
 	private registerHotkeys(): void
@@ -821,10 +653,10 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			this.hotkeys.register('planner.export', () => this.exportDialog.open()),
 			this.hotkeys.register('planner.lockLayout', () => this.layoutLock.toggle()),
 		);
-		CalculatorTabHotkeys.ENTRIES.forEach(entry => {
-			this.hotkeyRegistrations.push(this.hotkeys.register(entry.action, () => {
+		CalculatorTabDefinitions.ALL.forEach(definition => {
+			this.hotkeyRegistrations.push(this.hotkeys.register(definition.hotkey, () => {
 				this.panelLayout.focusPanel('calculator');
-				this.calculatorTabs.setActiveTab(entry.tab);
+				this.calculatorTabs.setActiveTab(definition.id);
 			}));
 		});
 		this.panelLayout.registered().forEach(panel => {
@@ -865,30 +697,36 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		if (this.planManager.activePlanReadOnly()) {
 			return;
 		}
-		let menu: PlannerContextMenu;
-		if (request.edge) {
-			menu = this.edgeContextMenu(request.edge, request.inInspector === true);
-		} else if (request.nodes.length === 0) {
-			menu = new BlankContextMenu(this.actions, request.local, this.planManager.activePlan() !== null);
-		} else if (request.nodes.length === 1) {
-			menu = new NodeContextMenu(request.nodes[0], this.nodeResizeOptions(request.nodes[0]), this.nodeSplitOptions(request.nodes[0]),
-				this.nodeTypeConverter.converted(request.nodes[0], this.versionManager.activeVersionData()),
-				this.actions, this.panelLayout, this.plannerGraph, request.inInspector === true);
-		} else {
-			menu = new MultiNodeContextMenu(request.nodes, this.nodeMerger.blocker(request.nodes), this.actions);
-		}
+		const menu = this.menuFor(request.nodes, request.edge ?? null, request.inInspector === true) ?? this.blankMenu(request.local);
 		this.contextMenu.open(menu, request.clientX, request.clientY);
 	}
 
-	private edgeContextMenu(edge: GraphEdge, inInspector = false): EdgeContextMenu
+	private blankMenu(local: GraphPoint): BlankContextMenu
 	{
-		const amounts = this.edgeAmountActions(edge);
-		return new EdgeContextMenu(edge, this.edgeMenuTitle(edge), amounts.minimise, amounts.maximise, this.actions, this.panelLayout, this.plannerGraph, inInspector);
+		return new BlankContextMenu(this.actions, local, this.planManager.activePlan() !== null);
+	}
+
+	/** The menu for a selected connection or nodes; null when nothing is selected. */
+	private menuFor(nodes: Node[], edge: GraphEdge | null, inInspector: boolean): PlannerContextMenu | null
+	{
+		if (edge) {
+			const amounts = this.edgeAmountActions(edge);
+			return new EdgeContextMenu(edge, this.edgeMenuTitle(edge), amounts.minimise, amounts.maximise, this.actions, this.panelLayout, this.plannerGraph, inInspector);
+		}
+		if (nodes.length === 1) {
+			return new NodeContextMenu(nodes[0], this.nodeResizeOptions(nodes[0]), this.nodeSplitOptions(nodes[0]),
+				this.nodeTypeConverter.converted(nodes[0], this.versionManager.activeVersionData()),
+				this.actions, this.panelLayout, this.plannerGraph, inInspector);
+		}
+		if (nodes.length > 1) {
+			return new MultiNodeContextMenu(nodes, this.nodeMerger.blocker(nodes), this.actions);
+		}
+		return null;
 	}
 
 	private edgeMenuTitle(edge: GraphEdge): string
 	{
-		const item = this.versionManager.activeVersionData()?.searchItemByClassName(edge.itemClassName) ?? null;
+		const item = this.versionManager.activeItem(edge.itemClassName);
 		return `${item?.name ?? edge.itemClassName} - ${this.rateFormatter.rate(edge.amount, item)}`;
 	}
 
@@ -905,23 +743,67 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		}
 	}
 
+	/** A plan without a graph yet counts as an empty one only when allowEmpty is set; failure null means a revive error stays silent. */
+	private editableGraph(failure: string | null, allowEmpty = false): {plan: Plan; graph: Graph} | null
+	{
+		if (this.planManager.activePlanReadOnly()) {
+			return null;
+		}
+		const plan = this.planManager.activePlan();
+		if (!plan || plan.id !== this.renderedPlanId) {
+			return null;
+		}
+		if (!plan.graph) {
+			return allowEmpty ? {plan, graph: {nodes: [], edges: []}} : null;
+		}
+		try {
+			return {plan, graph: this.planSerializer.reviveGraph(plan.graph)};
+		} catch (err) {
+			if (failure !== null) {
+				this.notifications.show(`${failure}: ${String(err)}`);
+			}
+			return null;
+		}
+	}
+
+	/** Not dirty leaves the plan's dirty flag as it was rather than clearing it. */
+	private commitEdit(plan: Plan, graph: Graph, dirty: boolean, selectIds?: string[]): void
+	{
+		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, graph);
+		if (selectIds !== undefined) {
+			this.plannerGraph.selectNodesById(selectIds);
+		}
+		if (dirty) {
+			this.planManager.setGraph(plan.id, graph, true);
+		} else {
+			this.planManager.setGraph(plan.id, graph);
+		}
+	}
+
+	/** Read before the refresh: an edit may land after another node was selected. */
+	private keptSelectionOr(nodeId: string): string[]
+	{
+		const selectedIds = this.plannerGraph.selectedNodes().map(node => node.id);
+		return selectedIds.length > 0 ? selectedIds : [nodeId];
+	}
+
 	private edgeAmountActions(edge: GraphEdge): {minimise: EdgeAmountAction | null; maximise: EdgeAmountAction | null}
 	{
 		const graph = this.reviveActiveGraph();
 		if (!graph) {
 			return {minimise: null, maximise: null};
 		}
-		const item = this.versionManager.activeVersionData()?.searchItemByClassName(edge.itemClassName) ?? null;
+		const item = this.versionManager.activeItem(edge.itemClassName);
 		const provided = this.graphReconciler.spareOutput(graph, edge.sourceId, edge.itemClassName) + edge.amount;
 		const needed = this.graphReconciler.remainingDemand(graph, edge.targetId, edge.itemClassName) + edge.amount;
 		const lower = Math.min(provided, needed);
 		const upper = Math.max(provided, needed);
-		const equal = upper - lower <= FLOW_TOLERANCE;
+		const equal = upper - lower <= PlannerComponent.FLOW_TOLERANCE;
 		return {
-			minimise: !equal && Math.abs(edge.amount - lower) > FLOW_TOLERANCE
+			minimise: !equal && Math.abs(edge.amount - lower) > PlannerComponent.FLOW_TOLERANCE
 				? {amount: lower, label: `Minimise (${this.rateFormatter.rate(lower, item)})`}
 				: null,
-			maximise: !equal && Math.abs(edge.amount - upper) > FLOW_TOLERANCE
+			maximise: !equal && Math.abs(edge.amount - upper) > PlannerComponent.FLOW_TOLERANCE
 				? {amount: upper, label: `Maximise (${this.rateFormatter.rate(upper, item)})`}
 				: null,
 		};
@@ -944,8 +826,8 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		const minRatio = Math.min(...ratios);
 		const maxRatio = Math.max(...ratios);
 		return {
-			minimise: minRatio < 1 - RATIO_TOLERANCE ? this.nodeResizer.scaled(node, minRatio) : null,
-			maximise: maxRatio > 1 + RATIO_TOLERANCE ? this.nodeResizer.scaled(node, maxRatio) : null,
+			minimise: minRatio < 1 - PlannerComponent.RATIO_TOLERANCE ? this.nodeResizer.scaled(node, minRatio) : null,
+			maximise: maxRatio > 1 + PlannerComponent.RATIO_TOLERANCE ? this.nodeResizer.scaled(node, maxRatio) : null,
 		};
 	}
 
@@ -968,21 +850,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private applyNodeSplit(request: NodeSplitRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not split the node');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not split the node: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const node = graph.nodes.find(candidate => candidate.id === request.nodeId);
 		if (!node) {
@@ -995,7 +867,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			? {x: size.width + layout.nodeSpacing, y: 0}
 			: {x: 0, y: size.height + layout.nodeSpacing};
 
-		const updated = this.nodeSplitter.split(graph, request.nodeId, request.mode, plan.settings, offset);
+		const updated = this.nodeSplitter.split(graph, request.nodeId, request.mode, offset);
 		if (!updated) {
 			return;
 		}
@@ -1006,28 +878,16 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		const pieceIds = updated.nodes
 			.filter(candidate => candidate.id === request.nodeId || !before.has(candidate.id))
 			.map(candidate => candidate.id);
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.plannerGraph.selectNodesById(pieceIds);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true, pieceIds);
 	}
 
 	private applyNodeMerge(nodeIds: string[]): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not merge the nodes');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not merge the nodes: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const updated = this.nodeMerger.merge(graph, nodeIds);
 		if (!updated) {
@@ -1038,28 +898,16 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 		const remaining = new Set(updated.nodes.map(candidate => candidate.id));
 		const mergedId = nodeIds.find(id => remaining.has(id));
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.plannerGraph.selectNodesById(mergedId ? [mergedId] : []);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true, mergedId ? [mergedId] : []);
 	}
 
 	private applyNodeUpdate(updated: Node): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not apply node update');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let current: Graph;
-		try {
-			current = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not apply node update: ' + String(err));
-			return;
-		}
+		const {plan, graph: current} = editable;
 
 		// Inspector edits are debounced - the node may be gone by now.
 		if (!current.nodes.some(node => node.id === updated.id)) {
@@ -1076,10 +924,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		const reconciled = this.graphReconciler.reconcile(replaced, updated.id);
 
 		// A debounced inspector edit may land after another node was selected.
-		const selectedIds = this.plannerGraph.selectedNodes().map(node => node.id);
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, reconciled);
-		this.plannerGraph.selectNodesById(selectedIds.length > 0 ? selectedIds : [updated.id]);
-		this.planManager.setGraph(plan.id, reconciled, true);
+		this.commitEdit(plan, reconciled, true, this.keptSelectionOr(updated.id));
 	}
 
 	private applyEdgeAdd(request: GraphEdgeAddRequest): void
@@ -1089,7 +934,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			return;
 		}
 		const deficit = prepared.demand - prepared.spare;
-		if (deficit > FLOW_TOLERANCE && this.nodeResizer.increasedOutput(prepared.source, request.itemClassName, deficit) !== null) {
+		if (deficit > PlannerComponent.FLOW_TOLERANCE && this.nodeResizer.increasedOutput(prepared.source, request.itemClassName, deficit) !== null) {
 			this.openEdgeShortageMenu(request, prepared, deficit);
 			return;
 		}
@@ -1098,24 +943,13 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private prepareEdgeAdd(request: GraphEdgeAddRequest): PreparedEdgeAdd | null
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not connect nodes');
+		if (!editable) {
 			return null;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return null;
-		}
+		const {plan, graph} = editable;
 
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not connect nodes: ' + String(err));
-			return null;
-		}
-
-		const duplicate = graph.edges.some(edge =>
-			edge.sourceId === request.sourceId && edge.targetId === request.targetId && edge.itemClassName === request.itemClassName);
+		const duplicate = graph.edges.some(edge => GraphEdgeKey.same(edge, request));
 		const source = graph.nodes.find(node => node.id === request.sourceId);
 		if (duplicate || !source || !graph.nodes.some(node => node.id === request.targetId)) {
 			return null;
@@ -1140,13 +974,12 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			edges: [...prepared.graph.edges, {sourceId: request.sourceId, targetId: request.targetId, itemClassName: request.itemClassName, amount, done: false}],
 		};
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.planManager.setGraph(prepared.plan.id, updated, true);
+		this.commitEdit(prepared.plan, updated, true);
 	}
 
 	private openEdgeShortageMenu(request: GraphEdgeAddRequest, prepared: PreparedEdgeAdd, deficit: number): void
 	{
-		const item = this.versionManager.activeVersionData()?.searchItemByClassName(request.itemClassName) ?? null;
+		const item = this.versionManager.activeItem(request.itemClassName);
 		const menu = new EdgeShortageMenu(
 			`${item?.name ?? request.itemClassName} - needs ${this.rateFormatter.rate(prepared.demand, item)}, ${this.rateFormatter.rate(prepared.spare, item)} free`,
 			`Increase output by ${this.rateFormatter.rate(deficit, item)}`,
@@ -1169,7 +1002,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			return;
 		}
 		const deficit = prepared.demand - prepared.spare;
-		const increased = deficit > FLOW_TOLERANCE
+		const increased = deficit > PlannerComponent.FLOW_TOLERANCE
 			? this.nodeResizer.increasedOutput(prepared.source, request.itemClassName, deficit)
 			: null;
 		if (!increased) {
@@ -1185,32 +1018,18 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		};
 		const reconciled = this.graphReconciler.reconcile(replaced, increased.id);
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, reconciled);
-		this.planManager.setGraph(prepared.plan.id, reconciled, true);
+		this.commitEdit(prepared.plan, reconciled, true);
 	}
 
 	private applyEdgeAmount(request: GraphEdgeAmountRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change the connection amount');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
+		const {plan, graph} = editable;
 
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change the connection amount: ' + String(err));
-			return;
-		}
-
-		const index = graph.edges.findIndex(candidate =>
-			candidate.sourceId === request.edge.sourceId
-			&& candidate.targetId === request.edge.targetId
-			&& candidate.itemClassName === request.edge.itemClassName);
+		const index = graph.edges.findIndex(candidate => GraphEdgeKey.same(candidate, request.edge));
 		if (index < 0) {
 			return;
 		}
@@ -1223,8 +1042,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			edges,
 		};
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true);
 	}
 
 	private withElasticEndpointsResized(nodes: Node[], edges: GraphEdge[], changed: GraphEdge): Node[]
@@ -1244,24 +1062,13 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private applyEdgeDelete(edge: GraphEdge): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not delete the connection');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
+		const {plan, graph} = editable;
 
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not delete the connection: ' + String(err));
-			return;
-		}
-
-		const remaining = graph.edges.filter(candidate =>
-			candidate.sourceId !== edge.sourceId || candidate.targetId !== edge.targetId || candidate.itemClassName !== edge.itemClassName);
+		const remaining = graph.edges.filter(candidate => !GraphEdgeKey.same(candidate, edge));
 		if (remaining.length === graph.edges.length) {
 			return;
 		}
@@ -1269,28 +1076,17 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		this.history.push(this.snapshotOf(plan));
 
 		const updated: Graph = {nodes: graph.nodes, edges: remaining};
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true);
 	}
 
 	/** Undo only restores the parent graph - a deleted subplan comes back as a dangling node. */
 	private applyNodeDelete(nodeIds: string[], confirmed = false): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not delete nodes');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not delete nodes: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const ids = new Set(nodeIds);
 		const removed = graph.nodes.filter(node => ids.has(node.id));
@@ -1319,27 +1115,17 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			nodes: graph.nodes.filter(node => !ids.has(node.id)),
 			edges: graph.edges.filter(edge => !ids.has(edge.sourceId) && !ids.has(edge.targetId)),
 		};
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true);
 		subplans.forEach(node => this.planManager.deletePlan(node.subplanId));
 	}
 
 	private beginConnectToBlank(request: GraphConnectToBlankRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph(null);
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch {
-			return;
-		}
+		const {plan, graph} = editable;
 		if (!graph.nodes.some(node => node.id === request.nodeId)) {
 			return;
 		}
@@ -1419,21 +1205,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private applyLockChange(request: NodeLockRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change node lock');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change node lock: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		this.history.push(this.snapshotOf(plan));
 
@@ -1444,31 +1220,17 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			}
 		});
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, graph);
-		if (request.nodeIds.length === 1) {
-			this.plannerGraph.selectNodeById(request.nodeIds[0]);
-		}
 		// Not dirty: every solve keeps locked nodes, and dirty would pause automatic mode.
-		this.planManager.setGraph(plan.id, graph);
+		this.commitEdit(plan, graph, false, request.nodeIds.length === 1 ? request.nodeIds : undefined);
 	}
 
 	private applyDoneChange(request: NodeDoneRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change node done state');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change node done state: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		this.history.push(this.snapshotOf(plan));
 
@@ -1480,10 +1242,8 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		});
 		this.markEdgesWithNodes(graph, ids, request.done);
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, graph);
-		this.plannerGraph.selectNodesById(request.nodeIds);
 		// Not dirty: every solve carries done marks over (GraphComposer.carryDone), and dirty would pause automatic mode.
-		this.planManager.setGraph(plan.id, graph);
+		this.commitEdit(plan, graph, false, request.nodeIds);
 	}
 
 	/**
@@ -1507,21 +1267,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private applyEdgeDoneChange(request: EdgeDoneRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change the connection done state');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change the connection done state: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const keys = new Set(request.edges.map(edge => GraphEdgeKey.of(edge)));
 		const changed = graph.edges.filter(edge => keys.has(GraphEdgeKey.of(edge)) && edge.done !== request.done);
@@ -1532,119 +1282,21 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		this.history.push(this.snapshotOf(plan));
 		changed.forEach(edge => edge.done = request.done);
 
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, graph);
 		// Not dirty, like node done marks: the solver does not care what is built.
-		this.planManager.setGraph(plan.id, graph);
-	}
-
-	private disableRecipe(recipeClassName: string): void
-	{
-		const settings = this.planManager.activeSettings();
-		const data = this.versionManager.activeVersionData();
-		if (!settings || !data) {
-			return;
-		}
-		const enabled = this.enabledRecipes.resolve(settings, data);
-		enabled.delete(recipeClassName);
-		this.planManager.updateActiveSettings({...settings, enabledRecipes: [...enabled].sort()});
-	}
-
-	private disableMachine(machineClassName: string): void
-	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) {
-			return;
-		}
-		const disabled = new Set(settings.disabledMachines ?? []);
-		disabled.add(machineClassName);
-		this.planManager.updateActiveSettings({...settings, disabledMachines: [...disabled].sort()});
-	}
-
-	private disableByproduct(itemClassName: string): void
-	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) {
-			return;
-		}
-		const disabled = new Set(settings.disabledByproducts ?? []);
-		disabled.add(itemClassName);
-		this.planManager.updateActiveSettings({...settings, disabledByproducts: [...disabled].sort()});
-	}
-
-	private disableFuel(request: FuelDisableRequest): void
-	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) {
-			return;
-		}
-		const fuels = {...(settings.enabledFuels ?? {})};
-		const remaining = (fuels[request.generatorClassName] ?? []).filter(fuel => fuel !== request.fuelItemClassName);
-		if (remaining.length > 0) {
-			fuels[request.generatorClassName] = remaining;
-		} else {
-			delete fuels[request.generatorClassName];
-		}
-		this.planManager.updateActiveSettings({...settings, enabledFuels: Object.keys(fuels).length > 0 ? fuels : undefined});
-	}
-
-	private disableGenerator(generatorClassName: string): void
-	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) {
-			return;
-		}
-		const fuels = {...(settings.enabledFuels ?? {})};
-		delete fuels[generatorClassName];
-		this.planManager.updateActiveSettings({...settings, enabledFuels: Object.keys(fuels).length > 0 ? fuels : undefined});
-	}
-
-	private disableResource(resourceClassName: string): void
-	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) {
-			return;
-		}
-		const disabled = new Set(settings.disabledResources ?? []);
-		disabled.add(resourceClassName);
-		this.planManager.updateActiveSettings({...settings, disabledResources: [...disabled].sort()});
-	}
-
-	private removeProduct(itemClassName: string): void
-	{
-		const plan = this.planManager.activePlan();
-		if (!plan) {
-			return;
-		}
-		this.planManager.setRequests(plan.id, plan.requests.filter(request => request.itemClassName !== itemClassName));
-	}
-
-	private removeInput(itemClassName: string): void
-	{
-		const plan = this.planManager.activePlan();
-		if (!plan) {
-			return;
-		}
-		this.planManager.setInputs(plan.id, plan.inputs.filter(input => input.itemClassName !== itemClassName));
+		this.commitEdit(plan, graph, false);
 	}
 
 	/** Leaves the dirty flag as is, like manual node drags. */
 	private async relayoutGraph(): Promise<void>
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		if (this.actions.isCalculating()) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId || this.actions.isCalculating()) {
+		const editable = this.editableGraph('Could not rearrange the graph');
+		if (!editable) {
 			return;
 		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not rearrange the graph: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 		if (graph.nodes.length === 0) {
 			return;
 		}
@@ -1664,21 +1316,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private applySubplanScale(request: SubplanScaleRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not resize the subplan');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not resize the subplan: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const node = graph.nodes.find(candidate => candidate.id === request.nodeId);
 		if (!(node instanceof SubplanNode)) {
@@ -1708,34 +1350,16 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			.map(candidate => candidate.id);
 		const reconciled = resizedIds.reduce((current, id) => this.graphReconciler.reconcile(current, id), refreshed);
 
-		const selectedIds = this.plannerGraph.selectedNodes().map(selected => selected.id);
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, reconciled);
-		this.plannerGraph.selectNodesById(selectedIds.length > 0 ? selectedIds : [node.id]);
-		this.saveSubplanEdit(plan, reconciled);
-	}
-
-	/** A hand edit like any other: the plan is marked as edited by hand and waits for Calculate. */
-	private saveSubplanEdit(plan: Plan, graph: Graph): void
-	{
-		this.planManager.setGraph(plan.id, graph, true);
+		this.commitEdit(plan, reconciled, true, this.keptSelectionOr(node.id));
 	}
 
 	private applySubplanSizing(request: SubplanSizingRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change the subplan');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change the subplan: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 		const node = graph.nodes.find(candidate => candidate.id === request.nodeId);
 		if (!(node instanceof SubplanNode) || node.sizing === request.sizing) {
 			return;
@@ -1746,28 +1370,16 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			nodes: graph.nodes.map(candidate => candidate === node ? updated : candidate),
 			edges: graph.edges,
 		}, updated.id);
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, reconciled);
-		this.plannerGraph.selectNodesById([updated.id]);
-		this.saveSubplanEdit(plan, reconciled);
+		this.commitEdit(plan, reconciled, true, [updated.id]);
 	}
 
 	private applySubplanBuildCount(request: SubplanBuildCountRequest): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not change the subplan');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not change the subplan: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 
 		const node = graph.nodes.find(candidate => candidate.id === request.nodeId);
 		if (!(node instanceof SubplanNode)) {
@@ -1786,38 +1398,16 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		};
 		const reconciled = this.graphReconciler.reconcile(withNode, updated.id);
 
-		const selectedIds = this.plannerGraph.selectedNodes().map(selected => selected.id);
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, reconciled);
-		this.plannerGraph.selectNodesById(selectedIds.length > 0 ? selectedIds : [updated.id]);
-		this.saveSubplanEdit(plan, reconciled);
-	}
-
-	private openSubplan(subplanId: string): void
-	{
-		if (this.planManager.findPlan(subplanId) !== null) {
-			this.planManager.setActivePlan(subplanId);
-		} else {
-			this.notifications.show('This subplan no longer exists.');
-		}
+		this.commitEdit(plan, reconciled, true, this.keptSelectionOr(updated.id));
 	}
 
 	private unpackSubplan(nodeId: string): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not unpack subplan');
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not unpack subplan: ' + String(err));
-			return;
-		}
+		const {plan, graph} = editable;
 		const node = graph.nodes.find(n => n.id === nodeId);
 		if (!(node instanceof SubplanNode)) {
 			return;
@@ -1851,14 +1441,8 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private restyleGraph(): void
 	{
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch {
+		const graph = this.reviveActiveGraph();
+		if (!graph) {
 			return;
 		}
 		this.plannerGraph.restore(this.graphContainerRef.nativeElement, graph, false);
@@ -1876,26 +1460,15 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			return;
 		}
 
-		const plan = this.planManager.activePlan();
-		if (!plan) {
+		if (!this.planManager.activePlan()) {
 			this.startPlanWithNode(node, position);
 			return;
 		}
-		if (plan.id !== this.renderedPlanId) {
+		const editable = this.editableGraph('Could not add node', true);
+		if (!editable) {
 			return;
 		}
-
-		let graph: Graph;
-		if (plan.graph) {
-			try {
-				graph = this.planSerializer.reviveGraph(plan.graph);
-			} catch (err) {
-				this.notifications.show('Could not add node: ' + String(err));
-				return;
-			}
-		} else {
-			graph = {nodes: [], edges: []};
-		}
+		const {plan, graph} = editable;
 
 		this.history.push(this.snapshotOf(plan));
 
@@ -1907,9 +1480,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		if (edge) {
 			updated.edges.push(edge);
 		}
-		this.plannerGraph.refresh(this.graphContainerRef.nativeElement, updated);
-		this.plannerGraph.selectNodeById(node.id);
-		this.planManager.setGraph(plan.id, updated, true);
+		this.commitEdit(plan, updated, true, [node.id]);
 	}
 
 	/** Adding a node with no plan open starts one, so building by hand does not need New plan first. */
@@ -1967,25 +1538,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private createSubplanNode(position: GraphPoint): void
 	{
-		if (this.planManager.activePlanReadOnly()) {
+		const editable = this.editableGraph('Could not create subplan', true);
+		if (!editable) {
 			return;
 		}
-		const plan = this.planManager.activePlan();
-		if (!plan || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		if (plan.graph) {
-			try {
-				graph = this.planSerializer.reviveGraph(plan.graph);
-			} catch (err) {
-				this.notifications.show('Could not create subplan: ' + String(err));
-				return;
-			}
-		} else {
-			graph = {nodes: [], edges: []};
-		}
+		const {plan, graph} = editable;
 
 		this.history.push(this.snapshotOf(plan));
 
@@ -2003,25 +1560,15 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 	private async convertToSubplan(nodeIds: string[]): Promise<void>
 	{
-		if (this.planManager.activePlanReadOnly()) {
-			return;
-		}
-		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
 		const data = this.versionManager.activeVersionData();
 		if (!data) {
 			return;
 		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch (err) {
-			this.notifications.show('Could not create subplan: ' + String(err));
+		const editable = this.editableGraph('Could not create subplan');
+		if (!editable) {
 			return;
 		}
+		const {plan, graph} = editable;
 
 		const selectedIds = new Set(nodeIds);
 		const selected = graph.nodes.filter(node => selectedIds.has(node.id));
@@ -2049,7 +1596,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		// The edges become the subplan's inputs and requests, so recalculating it rebuilds the same boundary.
 		const inputs: PlanInput[] = [];
 		const requests: ProductionRequest[] = [];
-		this.groupByItem(inbound).forEach((edges, itemClassName) => {
+		GraphEdgeGroups.byItem(inbound).forEach((edges, itemClassName) => {
 			const amount = edges.reduce((sum, e) => sum + e.amount, 0);
 			const node = new InputNode(crypto.randomUUID(), amount, data.getItemByClassName(itemClassName));
 			// Weightless: the parent supplies these, so the subplan's calculation should not try to avoid them.
@@ -2058,7 +1605,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 			edges.forEach(e => boundaryEdges.push({sourceId: node.id, targetId: e.targetId, itemClassName, amount: e.amount, done: e.done}));
 		});
 
-		this.groupByItem(outbound).forEach((edges, itemClassName) => {
+		GraphEdgeGroups.byItem(outbound).forEach((edges, itemClassName) => {
 			const amount = edges.reduce((sum, e) => sum + e.amount, 0);
 			const node = new ProductNode(crypto.randomUUID(), amount, data.getItemByClassName(itemClassName));
 			requests.push({itemClassName, ratePerMinute: amount, mode: 'rate'});
@@ -2068,7 +1615,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 
 		const subGraph: Graph = {
 			nodes: [...subNodes, ...boundaryNodes],
-			edges: [...internal.map(e => ({...e, vertices: undefined, labelDistance: undefined})), ...this.mergeParallelEdges(boundaryEdges)],
+			edges: [...internal.map(e => ({...e, vertices: undefined, labelDistance: undefined})), ...GraphEdgeGroups.mergeParallel(boundaryEdges)],
 		};
 		try {
 			await this.plannerGraph.layout(subGraph.nodes, subGraph.edges, plan.settings.graph);
@@ -2087,7 +1634,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		subplanNode.x = selected.reduce((sum, n) => sum + n.x, 0) / selected.length;
 		subplanNode.y = selected.reduce((sum, n) => sum + n.y, 0) / selected.length;
 
-		const retargeted = this.mergeParallelEdges([
+		const retargeted = GraphEdgeGroups.mergeParallel([
 			...inbound.map(e => ({...e, targetId: subplanNode.id})),
 			...outbound.map(e => ({...e, sourceId: subplanNode.id})),
 		]);
@@ -2101,35 +1648,6 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		this.plannerGraph.restore(this.graphContainerRef.nativeElement, parentGraph, false);
 		this.plannerGraph.selectNodeById(subplanNode.id);
 		this.planManager.setGraph(plan.id, parentGraph, true);
-	}
-
-	private groupByItem(edges: GraphEdge[]): Map<string, GraphEdge[]>
-	{
-		const groups = new Map<string, GraphEdge[]>();
-		edges.forEach(edge => {
-			const group = groups.get(edge.itemClassName) ?? [];
-			group.push(edge);
-			groups.set(edge.itemClassName, group);
-		});
-		return groups;
-	}
-
-	private mergeParallelEdges(edges: GraphEdge[]): GraphEdge[]
-	{
-		const merged = new Map<string, GraphEdge>();
-		edges.forEach(edge => {
-			const key = `${edge.sourceId}|${edge.targetId}|${edge.itemClassName}`;
-			const existing = merged.get(key);
-			if (existing) {
-				existing.amount += edge.amount;
-				existing.done = existing.done && edge.done;
-				delete existing.vertices;
-				delete existing.labelDistance;
-			} else {
-				merged.set(key, edge);
-			}
-		});
-		return [...merged.values()];
 	}
 
 	private defaultSubplanName(parentPlanId: string): string
@@ -2160,13 +1678,8 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 	private refreshScrubbedGraph(planIds: string[]): void
 	{
 		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId || !planIds.includes(plan.id)) {
-			return;
-		}
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch {
+		let graph = plan !== null && planIds.includes(plan.id) ? this.reviveActiveGraph() : null;
+		if (plan === null || graph === null) {
 			return;
 		}
 		if (!this.planManager.isReadOnlyPlan(plan.id)) {
@@ -2182,14 +1695,9 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 	private refreshRenderedSubplanNodes(): void
 	{
 		const plan = this.planManager.activePlan();
-		if (!plan?.graph || plan.id !== this.renderedPlanId) {
-			return;
-		}
-
-		let graph: Graph;
-		try {
-			graph = this.planSerializer.reviveGraph(plan.graph);
-		} catch {
+		// Renames reach every plan; only a canvas showing subplan nodes has names to update.
+		const graph = plan !== null && RawGraphReader.subplanNodes(plan.graph).length > 0 ? this.reviveActiveGraph() : null;
+		if (plan === null || graph === null) {
 			return;
 		}
 

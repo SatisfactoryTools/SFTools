@@ -2,13 +2,12 @@ import {Injectable, Signal, WritableSignal, signal} from '@angular/core';
 import {DesktopPreferences} from '@src/Model/Desktop/DesktopPreferences';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.desktop.preferences';
-
-const DEFAULTS: DesktopPreferences = {openLinks: true, checkForUpdates: true};
-
 @Injectable({providedIn: 'root'})
 export class DesktopPreferencesService
 {
+
+	private static readonly STORAGE_KEY = 'sftools.desktop.preferences';
+	private static readonly DEFAULTS: DesktopPreferences = {openLinks: true, checkForUpdates: true};
 
 	private readonly preferencesSignal: WritableSignal<DesktopPreferences>;
 	public readonly preferences: Signal<DesktopPreferences>;
@@ -23,16 +22,12 @@ export class DesktopPreferencesService
 	{
 		const preferences = {...this.preferencesSignal(), ...patch};
 		this.preferencesSignal.set(preferences);
-		this.storage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+		this.storage.setJson(DesktopPreferencesService.STORAGE_KEY, preferences);
 	}
 
 	private load(): DesktopPreferences
 	{
-		try {
-			return {...DEFAULTS, ...JSON.parse(this.storage.getItem(STORAGE_KEY) ?? '{}') as Partial<DesktopPreferences>};
-		} catch {
-			return DEFAULTS;
-		}
+		return {...DesktopPreferencesService.DEFAULTS, ...(this.storage.getJson(DesktopPreferencesService.STORAGE_KEY) ?? {}) as Partial<DesktopPreferences>};
 	}
 
 }

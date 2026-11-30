@@ -1,5 +1,5 @@
-<div class="plan-file-backdrop" hotkeyBlock>
-	<div class="plan-file-dialog card" (click)="$event.stopPropagation()">
+<app-modal [closeOnBackdrop]="false" (dismiss)="close()">
+	<div class="plan-file-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<fa-icon [icon]="faFileImport" class="opacity-75"></fa-icon>
 			<span class="fw-semibold flex-grow-1 text-truncate">Import plans from a file</span>
@@ -45,13 +45,13 @@
 							@if (row.warningCount > 0) {
 								<span class="text-warning small text-nowrap">
 									<fa-icon [icon]="faTriangleExclamation"></fa-icon>
-									{{ row.warningCount }} {{ row.warningCount === 1 ? 'change' : 'changes' }}
+									{{ row.warningCount | plural: 'change' }}
 								</span>
 							}
 							@if (row.infoCount > 0) {
 								<span class="text-info small text-nowrap">
 									<fa-icon [icon]="faCircleInfo"></fa-icon>
-									{{ row.infoCount }} {{ row.infoCount === 1 ? 'note' : 'notes' }}
+									{{ row.infoCount | plural: 'note' }}
 								</span>
 							}
 							@if (row.issues.length === 0 && row.kind === 'plan') {
@@ -72,7 +72,7 @@
 
 				@if (plansWithWarnings() > 0) {
 					<info-note kind="warning">
-						{{ plansWithWarnings() }} {{ plansWithWarnings() === 1 ? 'plan changes' : 'plans change' }} on import.
+						{{ plansWithWarnings() | plural: 'plan changes' : 'plans change' }} on import.
 						Their graphs keep the machines you built, but the numbers may no longer add up. Calculate them again
 						after the import.
 					</info-note>
@@ -94,14 +94,14 @@
 			@if (error() === null) {
 				@if (plansWithWarnings() > 0) {
 					<button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" [disabled]="!canImport()" (click)="import()">
-						Import anyway ({{ plansWithWarnings() }} {{ plansWithWarnings() === 1 ? 'plan' : 'plans' }} with changes)
+						Import anyway ({{ plansWithWarnings() | plural: 'plan' }} with changes)
 					</button>
 				} @else {
 					<button type="button" class="btn btn-sm btn-primary" [disabled]="!canImport()" (click)="import()">
-						Import {{ planCount() }} {{ planCount() === 1 ? 'plan' : 'plans' }}
+						Import {{ planCount() | plural: 'plan' }}
 					</button>
 				}
 			}
 		</div>
 	</div>
-</div>
+</app-modal>

@@ -1,17 +1,16 @@
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const SHARED_FILE = 'state.json';
-
-const OWN_FILES: {prefix: string; folder: string | null}[] = [
-	{prefix: 'sftools.plans.', folder: 'plans'},
-	{prefix: 'sftools.offline.', folder: 'offline'},
-];
-
-const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
-
 export class FileAppStorage extends AppStorage
 {
+
+	private static readonly SHARED_FILE = 'state.json';
+	private static readonly OWN_FILES: {prefix: string; folder: string | null}[] = [
+		{prefix: 'sftools.plans.', folder: 'plans'},
+		{prefix: 'sftools.offline.', folder: 'offline'},
+	];
+
+	private static readonly SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 	private readonly values = new Map<string, string>();
 	private readonly writing = new Set<string>();
@@ -54,7 +53,7 @@ export class FileAppStorage extends AppStorage
 
 	private readFile(file: string, contents: string): void
 	{
-		if (file === SHARED_FILE) {
+		if (file === FileAppStorage.SHARED_FILE) {
 			try {
 				for (const [key, value] of Object.entries(JSON.parse(contents) as Record<string, string>)) {
 					this.values.set(key, value);
@@ -68,7 +67,7 @@ export class FileAppStorage extends AppStorage
 			this.values.set('sftools.settings', contents);
 			return;
 		}
-		for (const {prefix, folder} of OWN_FILES) {
+		for (const {prefix, folder} of FileAppStorage.OWN_FILES) {
 			if (folder !== null && file.startsWith(`${folder}/`)) {
 				this.values.set(prefix + file.slice(folder.length + 1, -'.json'.length), contents);
 				return;
@@ -81,24 +80,24 @@ export class FileAppStorage extends AppStorage
 		if (key === 'sftools.settings') {
 			return 'settings.json';
 		}
-		for (const {prefix, folder} of OWN_FILES) {
+		for (const {prefix, folder} of FileAppStorage.OWN_FILES) {
 			const name = key.slice(prefix.length);
-			if (key.startsWith(prefix) && SAFE_NAME.test(name)) {
+			if (key.startsWith(prefix) && FileAppStorage.SAFE_NAME.test(name)) {
 				return `${folder}/${name}.json`;
 			}
 		}
-		return SHARED_FILE;
+		return FileAppStorage.SHARED_FILE;
 	}
 
 	private contentsOf(file: string): string | null
 	{
-		if (file !== SHARED_FILE) {
+		if (file !== FileAppStorage.SHARED_FILE) {
 			const key = [...this.values.keys()].find(candidate => this.fileOf(candidate) === file);
 			return key === undefined ? null : this.values.get(key)!;
 		}
 		const shared: Record<string, string> = {};
 		for (const [key, value] of this.values) {
-			if (this.fileOf(key) === SHARED_FILE) {
+			if (this.fileOf(key) === FileAppStorage.SHARED_FILE) {
 				shared[key] = value;
 			}
 		}

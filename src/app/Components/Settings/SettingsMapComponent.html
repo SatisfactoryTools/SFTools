@@ -3,11 +3,11 @@
 		<div class="subsection-title">Coordinates</div>
 		<div class="mb-3">
 			<div class="form-check">
-				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-game" value="game" [ngModel]="coordinates" (ngModelChange)="setCoordinates($event)"/>
+				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-game" value="game" [ngModel]="map.coordinates" (ngModelChange)="set('coordinates', $event)"/>
 				<label class="form-check-label" for="map-coordinates-game">As in the game</label><setting-reset-button category="map" field="coordinates"/>
 			</div>
 			<div class="form-check">
-				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-engine" value="engine" [ngModel]="coordinates" (ngModelChange)="setCoordinates($event)"/>
+				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-engine" value="engine" [ngModel]="map.coordinates" (ngModelChange)="set('coordinates', $event)"/>
 				<label class="form-check-label" for="map-coordinates-engine">Engine units</label>
 			</div>
 			<div class="form-text">
@@ -22,8 +22,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="arachnophobia"
-				[ngModel]="arachnophobia"
-				(ngModelChange)="setArachnophobia($event)"
+				[ngModel]="map.arachnophobia"
+				(ngModelChange)="set('arachnophobia', $event)"
 			/>
 			<label class="form-check-label" for="arachnophobia">Arachnophobia mode</label><setting-reset-button category="map" field="arachnophobia"/>
 			<div class="form-text">

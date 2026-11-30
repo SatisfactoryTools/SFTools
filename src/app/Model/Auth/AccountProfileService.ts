@@ -8,11 +8,11 @@ import {SupporterProfileUpdate} from '@src/Model/API/Schema/Account/SupporterPro
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const ACCENT_KEY = 'sftools.supporter.accent';
-
 @Injectable({providedIn: 'root'})
 export class AccountProfileService
 {
+
+	private static readonly ACCENT_KEY = 'sftools.supporter.accent';
 
 	private readonly profileSignal = signal<AccountProfile | null>(null);
 	public readonly profile: Signal<AccountProfile | null> = this.profileSignal.asReadonly();
@@ -43,14 +43,14 @@ export class AccountProfileService
 		private readonly storage: AppStorage,
 	)
 	{
-		this.cachedAccent = storage.getItem(ACCENT_KEY) === '1';
+		this.cachedAccent = storage.getItem(AccountProfileService.ACCENT_KEY) === '1';
 
 		effect(() => {
 			if (this.auth.isAuthenticated()) {
 				untracked(() => this.load());
 			} else {
 				this.profileSignal.set(null);
-				untracked(() => this.storage.removeItem(ACCENT_KEY));
+				untracked(() => this.storage.removeItem(AccountProfileService.ACCENT_KEY));
 			}
 		});
 	}
@@ -78,9 +78,9 @@ export class AccountProfileService
 	{
 		this.profileSignal.set(profile);
 		if (profile.supporter?.accent === true) {
-			this.storage.setItem(ACCENT_KEY, '1');
+			this.storage.setItem(AccountProfileService.ACCENT_KEY, '1');
 		} else {
-			this.storage.removeItem(ACCENT_KEY);
+			this.storage.removeItem(AccountProfileService.ACCENT_KEY);
 		}
 	}
 

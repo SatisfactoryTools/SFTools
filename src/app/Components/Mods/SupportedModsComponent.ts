@@ -11,6 +11,8 @@ import {ModSuggestionResult} from '@src/Model/API/Schema/Mods/ModSuggestionResul
 import {CommunityLinks} from '@src/Model/CommunityLinks';
 import {FicsitModLink} from '@src/Model/Mods/FicsitModLink';
 import {ModCatalogService} from '@src/Model/Mods/ModCatalogService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
+import {Plural} from '@src/Model/Plural';
 
 @Component({
 	templateUrl: './SupportedModsComponent.html',
@@ -121,10 +123,10 @@ export class SupportedModsComponent
 	public counts(entry: ModCatalogEntry): string
 	{
 		return [
-			this.countLabel(entry.counts.items, 'item', 'items'),
-			this.countLabel(entry.counts.recipes, 'recipe', 'recipes'),
-			this.countLabel(entry.counts.buildings, 'building', 'buildings'),
-			this.countLabel(entry.counts.schematics, 'schematic', 'schematics'),
+			this.countLabel(entry.counts.items, 'item'),
+			this.countLabel(entry.counts.recipes, 'recipe'),
+			this.countLabel(entry.counts.buildings, 'building'),
+			this.countLabel(entry.counts.schematics, 'schematic'),
 		].filter(label => label !== '').join(' · ');
 	}
 
@@ -148,16 +150,16 @@ export class SupportedModsComponent
 					this.link = '';
 				}
 			},
-			error: (err: {error?: {error?: string}}) => {
+			error: (err: unknown) => {
 				this.sending = false;
-				this.error = err?.error?.error ?? 'Could not send your suggestion. Please try again later.';
+				this.error = ApiErrorMessage.of(err, 'Could not send your suggestion. Please try again later.');
 			},
 		});
 	}
 
-	private countLabel(count: number, singular: string, plural: string): string
+	private countLabel(count: number, singular: string): string
 	{
-		return count > 0 ? `${count} ${count === 1 ? singular : plural}` : '';
+		return count > 0 ? Plural.count(count, singular) : '';
 	}
 
 	public resultName(result: ModSuggestionResult): string

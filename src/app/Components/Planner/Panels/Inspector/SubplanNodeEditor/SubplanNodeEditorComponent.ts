@@ -2,11 +2,10 @@ import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowUpRightFromSquare, faBoxOpen, faDiagramProject} from '@fortawesome/free-solid-svg-icons';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime} from 'rxjs/operators';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
+import {DebouncedApply} from '@src/Components/Planner/Panels/Inspector/DebouncedApply';
 import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
 import {SubplanIORateDraft} from '@src/Components/Planner/Panels/Inspector/SubplanNodeEditor/SubplanIORateDraft';
 import {SubplanIOSection} from '@src/Components/Planner/Panels/Inspector/SubplanNodeEditor/SubplanIOSection';
@@ -23,8 +22,6 @@ import {SubplanIOResolver} from '@src/Model/Planner/SubplanIOResolver';
 import {SubplanSizing} from '@src/Model/Planner/SubplanSizing';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
 import {RateFormatter} from '@src/Model/RateFormatter';
-
-const APPLY_DEBOUNCE_MS = 400;
 
 @Component({
 	selector: 'subplan-node-editor',
@@ -130,8 +127,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 
 	private pendingBuildCount: number | null = null;
 
-	private readonly applySubject = new Subject<void>();
-	private readonly applySubscription: Subscription;
+	private readonly apply = new DebouncedApply(() => this.applyDraft());
 
 	public constructor(
 		private readonly actions: PlannerActionsService,
@@ -143,9 +139,6 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 		public readonly rateFormatter: RateFormatter,
 	)
 	{
-		this.applySubscription = this.applySubject
-			.pipe(debounceTime(APPLY_DEBOUNCE_MS))
-			.subscribe(() => this.applyDraft());
 	}
 
 	public ngOnChanges(): void
@@ -162,7 +155,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 			}
 			return;
 		}
-		this.flushPendingApply();
+		this.apply.flush();
 		this.loadedNode = this.node;
 		this.buildCount = this.node.buildCount;
 		this.sizing = this.node.sizing;
@@ -171,8 +164,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 
 	public ngOnDestroy(): void
 	{
-		this.flushPendingApply();
-		this.applySubscription.unsubscribe();
+		this.apply.destroy();
 	}
 
 	/** The subplan may have been renamed since the node was saved. */
@@ -253,7 +245,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 
 	public onSizingChange(): void
 	{
-		this.flushPendingApply();
+		this.apply.flush();
 		this.actions.requestSubplanSizing({nodeId: this.node.id, sizing: this.sizing});
 	}
 
@@ -264,7 +256,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 			return;
 		}
 		this.pendingBuildCount = this.subplanResolver.normalizeBuildCount(this.buildCount);
-		this.applySubject.next();
+		this.apply.schedule();
 	}
 
 	public onRateChange(section: SubplanIOSection, index: number): void
@@ -277,7 +269,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 		}
 		this.pendingFactor = draft.rate / current;
 		this.refreshRates(draft);
-		this.applySubject.next();
+		this.apply.schedule();
 	}
 
 	private get subplan(): Plan | null
@@ -306,13 +298,6 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 			{key: 'byproducts', label: 'Also makes', rows: rows('byproducts')},
 			{key: 'inputs', label: 'Needs', rows: rows('inputs')},
 		];
-	}
-
-	private flushPendingApply(): void
-	{
-		if (this.pendingFactor !== null || this.pendingBuildCount !== null) {
-			this.applyDraft();
-		}
 	}
 
 	private applyDraft(): void

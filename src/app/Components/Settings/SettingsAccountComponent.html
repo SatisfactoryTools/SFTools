@@ -24,8 +24,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="sign-in-prompts"
-				[ngModel]="signInPrompts"
-				(ngModelChange)="setSignInPrompts($event)"
+				[ngModel]="accountSettings.signInPrompts"
+				(ngModelChange)="set('signInPrompts', $event)"
 			/>
 			<label class="form-check-label" for="sign-in-prompts">Remind me to sign in</label><setting-reset-button category="account" field="signInPrompts"/>
 			<div class="form-text">
@@ -40,8 +40,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="error-reports"
-				[ngModel]="errorReports"
-				(ngModelChange)="setErrorReports($event)"
+				[ngModel]="accountSettings.errorReports"
+				(ngModelChange)="set('errorReports', $event)"
 			/>
 			<label class="form-check-label" for="error-reports">Send error reports</label><setting-reset-button category="account" field="errorReports"/>
 			<div class="form-text">

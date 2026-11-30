@@ -11,4 +11,9 @@ export class NameLimit
 		return characters.length <= NameLimit.MAX_LENGTH ? trimmed : characters.slice(0, NameLimit.MAX_LENGTH).join('').trim();
 	}
 
+	public static clampFields<T extends {name?: string}>(fields: T): T
+	{
+		return fields.name === undefined ? fields : {...fields, name: NameLimit.clamp(fields.name)};
+	}
+
 }

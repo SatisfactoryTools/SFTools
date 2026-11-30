@@ -2,12 +2,12 @@ import {Injectable, Signal, signal} from '@angular/core';
 import {SupportersApiService} from '@src/Model/API/SupportersApiService';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const CACHE_KEY = 'sftools.supporters.names';
-
 /** The last list is kept so the desktop app still thanks supporters offline; with nothing cached, it is empty and the sections hide. */
 @Injectable({providedIn: 'root'})
 export class SupporterListService
 {
+
+	private static readonly CACHE_KEY = 'sftools.supporters.names';
 
 	private readonly namesSignal = signal<string[]>([]);
 	public readonly names: Signal<string[]> = this.namesSignal.asReadonly();
@@ -40,7 +40,7 @@ export class SupporterListService
 				}
 				const names = response.supporters.map(entry => entry.name.trim()).filter(name => name !== '');
 				this.namesSignal.set(names);
-				this.storage.setItem(CACHE_KEY, JSON.stringify(names));
+				this.storage.setJson(SupporterListService.CACHE_KEY, names);
 			},
 			// Offline or an older backend: keep the cached list. A later visit tries again.
 			error: () => {
@@ -51,12 +51,8 @@ export class SupporterListService
 
 	private readCache(): string[]
 	{
-		try {
-			const parsed: unknown = JSON.parse(this.storage.getItem(CACHE_KEY) ?? '[]');
-			return Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : [];
-		} catch {
-			return [];
-		}
+		const parsed = this.storage.getJson(SupporterListService.CACHE_KEY);
+		return Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : [];
 	}
 
 }

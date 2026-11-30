@@ -6,8 +6,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="default-alternate-recipes"
-				[ngModel]="alternateRecipes"
-				(ngModelChange)="setAlternateRecipes($event)"
+				[ngModel]="planDefaults.alternateRecipes"
+				(ngModelChange)="set('alternateRecipes', $event)"
 			/>
 			<label class="form-check-label" for="default-alternate-recipes">Alternate recipes are on</label><setting-reset-button category="planDefaults" field="alternateRecipes"/>
 			<div class="form-text">
@@ -19,8 +19,8 @@
 				class="form-check-input"
 				type="checkbox"
 				id="default-conversion-recipes"
-				[ngModel]="conversionRecipes"
-				(ngModelChange)="setConversionRecipes($event)"
+				[ngModel]="planDefaults.conversionRecipes"
+				(ngModelChange)="set('conversionRecipes', $event)"
 			/>
 			<label class="form-check-label" for="default-conversion-recipes">Resource conversion recipes are on</label><setting-reset-button category="planDefaults" field="conversionRecipes"/>
 			<div class="form-text">
@@ -34,8 +34,8 @@
 			<select
 				id="default-graph-direction"
 				class="form-select"
-				[ngModel]="graphDirection"
-				(ngModelChange)="setGraphDirection($event)"
+				[ngModel]="planDefaults.graphDirection"
+				(ngModelChange)="set('graphDirection', $event)"
 			>
 				<option value="left">Left to right</option>
 				<option value="down">Top to bottom</option>
@@ -48,8 +48,8 @@
 			<select
 				id="default-graph-edge-shape"
 				class="form-select"
-				[ngModel]="graphEdgeShape"
-				(ngModelChange)="setGraphEdgeShape($event)"
+				[ngModel]="planDefaults.graphEdgeShape"
+				(ngModelChange)="set('graphEdgeShape', $event)"
 			>
 				<option value="multisegment">With corners</option>
 				<option value="straight">Straight</option>
@@ -59,7 +59,7 @@
 			<label class="form-label d-flex justify-content-between" for="default-graph-node-spacing">
 				<span>Node spacing</span>
 				<span class="d-flex align-items-center">
-					{{ graphNodeSpacing }}
+					{{ planDefaults.graphNodeSpacing }}
 					<setting-reset-button category="planDefaults" field="graphNodeSpacing"/>
 				</span>
 			</label>
@@ -70,7 +70,7 @@
 				min="0"
 				max="100"
 				step="5"
-				[ngModel]="graphNodeSpacing"
+				[ngModel]="planDefaults.graphNodeSpacing"
 				(ngModelChange)="setGraphNodeSpacing($event)"
 			/>
 			<div class="form-text">Gap between nodes side by side.</div>
@@ -79,7 +79,7 @@
 			<label class="form-label d-flex justify-content-between" for="default-graph-layer-spacing">
 				<span>Layer spacing</span>
 				<span class="d-flex align-items-center">
-					{{ graphLayerSpacing }}
+					{{ planDefaults.graphLayerSpacing }}
 					<setting-reset-button category="planDefaults" field="graphLayerSpacing"/>
 				</span>
 			</label>
@@ -90,7 +90,7 @@
 				min="0"
 				max="200"
 				step="5"
-				[ngModel]="graphLayerSpacing"
+				[ngModel]="planDefaults.graphLayerSpacing"
 				(ngModelChange)="setGraphLayerSpacing($event)"
 			/>
 			<div class="form-text">Gap between one step of the chain and the next.</div>
@@ -102,8 +102,8 @@
 			<select
 				id="default-grouping-mode"
 				class="form-select"
-				[ngModel]="groupingMode"
-				(ngModelChange)="setGroupingMode($event)"
+				[ngModel]="planDefaults.groupingMode"
+				(ngModelChange)="set('groupingMode', $event)"
 			>
 				<option value="underclock-last">Underclock the last machine</option>
 				<option value="overclock-last">Overclock the last machine</option>

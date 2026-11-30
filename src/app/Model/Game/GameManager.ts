@@ -5,15 +5,14 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {Game} from '@src/Model/Game/Game';
 import {GameSaveImport} from '@src/Model/Game/GameSaveImport';
-import {GamesApiDataBackend} from '@src/Model/Game/GamesApiDataBackend';
 import {GameStore} from '@src/Model/Game/GameStore';
 import {MergeGamesConflictResolver} from '@src/Model/Game/MergeGamesConflictResolver';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {NotificationService} from '@src/Model/NotificationService';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
-import {DataBackend} from '@src/Model/Sync/DataBackend';
 import {LocalStorageDataBackend} from '@src/Model/Sync/LocalStorageDataBackend';
-import {OfflineMirrorBackend} from '@src/Model/Sync/OfflineMirrorBackend';
+import {OfflineMirrorFactory} from '@src/Model/Sync/OfflineMirrorFactory';
+import {RevisionedDocumentApiDataBackend} from '@src/Model/Sync/RevisionedDocumentApiDataBackend';
 import {PreferLocalOfflineMerger} from '@src/Model/Sync/PreferLocalOfflineMerger';
 import {SyncableService} from '@src/Model/Sync/SyncableService';
 
@@ -54,22 +53,19 @@ export class GameManager extends SyncableService<GameStore>
 		notifications: NotificationService,
 		storage: AppStorage,
 		connectivity: ConnectivityService,
+		offlineMirrors: OfflineMirrorFactory,
 		private readonly versionManager: VersionManager,
 		@Optional() desktop: DesktopBridge | null,
 	)
 	{
-		const apiBackend = new GamesApiDataBackend(api, notifications, desktop !== null);
-		const remoteBackend: DataBackend<GameStore> = desktop === null ? apiBackend : new OfflineMirrorBackend<GameStore>(
-			apiBackend,
-			apiBackend,
-			storage,
-			'games',
-			() => '',
-			new PreferLocalOfflineMerger<GameStore>(),
-			connectivity,
+		const apiBackend = new RevisionedDocumentApiDataBackend<GameStore>(
+			api,
 			notifications,
-			'game',
+			desktop !== null,
+			'Games',
+			'Could not save your game to your account. It works here, but is lost when you close the page.',
 		);
+		const remoteBackend = offlineMirrors.wrap(apiBackend, apiBackend, 'games', new PreferLocalOfflineMerger<GameStore>(), 'game');
 		super(
 			authService,
 			new LocalStorageDataBackend<GameStore>(storage, 'sftools.games'),
@@ -79,6 +75,10 @@ export class GameManager extends SyncableService<GameStore>
 			notifications,
 			'game',
 		);
+
+		if (desktop !== null) {
+			this.reloadWhenBackOnline(connectivity.online);
+		}
 	}
 
 	private static marked(names: string[], marks: Record<string, boolean>): ReadonlySet<string>

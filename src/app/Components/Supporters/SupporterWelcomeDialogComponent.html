@@ -1,6 +1,6 @@
 @if (welcome.visible()) {
-	<div class="welcome-backdrop" hotkeyBlock (click)="welcome.dismiss()">
-		<div class="welcome-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="supporter-welcome-title" (click)="$event.stopPropagation()">
+	<app-modal [padded]="true" (dismiss)="welcome.dismiss()">
+		<div class="welcome-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="supporter-welcome-title">
 			<button type="button" class="btn-close welcome-close" aria-label="Close" (click)="welcome.dismiss()"></button>
 
 			<div class="welcome-hero">
@@ -33,5 +33,5 @@
 				</div>
 			</form>
 		</div>
-	</div>
+	</app-modal>
 }

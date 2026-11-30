@@ -7,8 +7,7 @@ import {MachineGroup} from '@src/Model/Planner/Solver/Response/MachineGroup';
 import {ImportIssueCollector} from '@src/Model/PlanFiles/Conversion/ImportIssueCollector';
 import {RecipeChangeDetector} from '@src/Model/PlanFiles/Conversion/RecipeChangeDetector';
 import {VersionConversionContext} from '@src/Model/PlanFiles/Conversion/VersionConversionContext';
-
-type RawNode = Record<string, unknown>;
+import {Plural} from '@src/Model/Plural';
 
 /**
  * Works on the stored (raw) graph: reviving needs every class to exist, which is exactly what is not guaranteed here.
@@ -37,8 +36,8 @@ export class GraphVersionConverter
 		const allowedItems = new Map<string, {inputs: Set<string>; outputs: Set<string>}>();
 		let changed = false;
 
-		const nodes: RawNode[] = [];
-		for (const raw of (graph.nodes as unknown as RawNode[])) {
+		const nodes: Record<string, unknown>[] = [];
+		for (const raw of (graph.nodes as unknown as Record<string, unknown>[])) {
 			const result = this.convertNode(raw, context, issues);
 			if (result === null) {
 				removed.add(raw['id'] as string);
@@ -66,7 +65,7 @@ export class GraphVersionConverter
 			return true;
 		});
 		if (unusedConnections > 0) {
-			issues.warn(`Removed ${unusedConnections} ${unusedConnections === 1 ? 'connection' : 'connections'} carrying items the changed recipes no longer use`);
+			issues.warn(`Removed ${Plural.count(unusedConnections, 'connection')} carrying items the changed recipes no longer use`);
 			changed = true;
 		}
 		if (edges.length !== (graph.edges ?? []).length) {
@@ -77,10 +76,10 @@ export class GraphVersionConverter
 	}
 
 	private convertNode(
-		raw: RawNode,
+		raw: Record<string, unknown>,
 		context: VersionConversionContext,
 		issues: ImportIssueCollector,
-	): {node: RawNode; changed: boolean; allowed: {inputs: Set<string>; outputs: Set<string>} | null} | null
+	): {node: Record<string, unknown>; changed: boolean; allowed: {inputs: Set<string>; outputs: Set<string>} | null} | null
 	{
 		switch (raw['type']) {
 			case 'recipe':
@@ -120,10 +119,10 @@ export class GraphVersionConverter
 	}
 
 	private convertRecipeNode(
-		raw: RawNode,
+		raw: Record<string, unknown>,
 		context: VersionConversionContext,
 		issues: ImportIssueCollector,
-	): {node: RawNode; changed: boolean; allowed: {inputs: Set<string>; outputs: Set<string>} | null} | null
+	): {node: Record<string, unknown>; changed: boolean; allowed: {inputs: Set<string>; outputs: Set<string>} | null} | null
 	{
 		const recipeClassName = raw['recipeClassName'] as string;
 		const recipe = context.target.searchRecipeByClassName(recipeClassName);
@@ -135,7 +134,7 @@ export class GraphVersionConverter
 		const machines = recipe.producedIn;
 		const machineClassName = raw['machineClassName'] as string;
 		let machine = machines.find(building => building.className === machineClassName);
-		let node: RawNode = raw;
+		let node: Record<string, unknown> = raw;
 		let changed = false;
 		let swapped = false;
 
@@ -193,10 +192,10 @@ export class GraphVersionConverter
 	}
 
 	private convertGeneratorNode(
-		raw: RawNode,
+		raw: Record<string, unknown>,
 		context: VersionConversionContext,
 		issues: ImportIssueCollector,
-	): {node: RawNode; changed: boolean; allowed: null} | null
+	): {node: Record<string, unknown>; changed: boolean; allowed: null} | null
 	{
 		const generatorClassName = raw['generatorClassName'] as string;
 		const fuelClassName = raw['fuelItemClassName'] as string;
@@ -211,7 +210,7 @@ export class GraphVersionConverter
 			return null;
 		}
 
-		let node: RawNode = raw;
+		let node: Record<string, unknown> = raw;
 		let changed = false;
 		const sourceGenerator = context.source?.searchBuildingByClassName(generatorClassName);
 		const sourceFuel = sourceGenerator?.fuel.find(candidate => candidate.item?.className === fuelClassName);
@@ -257,13 +256,13 @@ export class GraphVersionConverter
 	}
 
 	/** Same instance when nothing had to change, so the caller can tell. */
-	private fittedBuild(raw: unknown, machine: Building): RawNode
+	private fittedBuild(raw: unknown, machine: Building): Record<string, unknown>
 	{
 		const build = raw as {pinned?: unknown; manualRest?: unknown} | null | undefined;
 		if (!build || !Array.isArray(build.pinned)) {
 			return {};
 		}
-		const fitted: RawNode = {...build, pinned: (build.pinned as MachineGroup[]).map(group => this.fitGroup(group, machine))};
+		const fitted: Record<string, unknown> = {...build, pinned: (build.pinned as MachineGroup[]).map(group => this.fitGroup(group, machine))};
 		if (Array.isArray(build.manualRest)) {
 			fitted['manualRest'] = (build.manualRest as MachineGroup[]).map(group => this.fitGroup(group, machine));
 		}

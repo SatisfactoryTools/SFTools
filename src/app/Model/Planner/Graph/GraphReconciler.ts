@@ -15,16 +15,16 @@ import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
 import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
 
-const EPSILON = 1e-6;
-
-/** HiGHS reports primals with ~6 significant digits, so a perfectly solved graph carries relative noise around 1e-6. */
-const TOLERANCE = 1e-4;
-
-const ABSOLUTE_TOLERANCE = 0.001;
-
 @Injectable({providedIn: 'root'})
 export class GraphReconciler
 {
+
+	private static readonly EPSILON = 1e-6;
+
+	/** HiGHS reports primals with ~6 significant digits, so a perfectly solved graph carries relative noise around 1e-6. */
+	private static readonly TOLERANCE = 1e-4;
+
+	private static readonly ABSOLUTE_TOLERANCE = 0.001;
 
 	public reconcile(graph: Graph, editedNodeId: string): Graph
 	{
@@ -41,7 +41,7 @@ export class GraphReconciler
 		const keptNodes = this.recomputeElasticNodes(nodes, edges, editedNodeId);
 		const keptIds = new Set(keptNodes.map(node => node.id));
 		const keptEdges = edges.filter(edge =>
-			edge.amount > EPSILON && keptIds.has(edge.sourceId) && keptIds.has(edge.targetId));
+			edge.amount > GraphReconciler.EPSILON && keptIds.has(edge.sourceId) && keptIds.has(edge.targetId));
 
 		return {nodes: keptNodes, edges: keptEdges};
 	}
@@ -107,7 +107,7 @@ export class GraphReconciler
 	/** A port that is fully used up is often left with solver noise (1e-9 and the like), which then showed up as a suggested rate; the same tolerance as the flow warnings makes it 0. */
 	private withoutNoise(free: number, total: number): number
 	{
-		return free > Math.max(ABSOLUTE_TOLERANCE, TOLERANCE * Math.abs(total)) ? free : 0;
+		return free > Math.max(GraphReconciler.ABSOLUTE_TOLERANCE, GraphReconciler.TOLERANCE * Math.abs(total)) ? free : 0;
 	}
 
 	/** Compares two locally computed numbers, so unlike the flow warnings no solver-noise tolerance applies. */
@@ -155,7 +155,7 @@ export class GraphReconciler
 	): void
 	{
 		itemEdges.forEach(edge => {
-			if (deficit <= EPSILON) return;
+			if (deficit <= GraphReconciler.EPSILON) return;
 			const source = this.nodeById(nodes, edge.sourceId);
 			if (!source || source instanceof InputNode) return;
 			const produced = this.producedOutputs(source).get(itemClassName) ?? 0;
@@ -166,14 +166,14 @@ export class GraphReconciler
 		});
 
 		itemEdges.forEach(edge => {
-			if (deficit <= EPSILON) return;
+			if (deficit <= GraphReconciler.EPSILON) return;
 			const source = this.nodeById(nodes, edge.sourceId);
 			if (!source || source instanceof InputNode) return;
 			edges
 				.filter(e => e.sourceId === source.id && e.itemClassName === itemClassName
 					&& this.nodeById(nodes, e.targetId) instanceof ByproductNode)
 				.forEach(byproductEdge => {
-					if (deficit <= EPSILON) return;
+					if (deficit <= GraphReconciler.EPSILON) return;
 					const take = Math.min(deficit, byproductEdge.amount);
 					byproductEdge.amount -= take;
 					edge.amount += take;
@@ -181,7 +181,7 @@ export class GraphReconciler
 				});
 		});
 
-		if (deficit > EPSILON) {
+		if (deficit > GraphReconciler.EPSILON) {
 			const inputEdges = itemEdges.filter(edge => this.nodeById(nodes, edge.sourceId) instanceof InputNode);
 			if (inputEdges.length > 0) {
 				const total = inputEdges.reduce((sum, edge) => sum + edge.amount, 0);
@@ -228,7 +228,7 @@ export class GraphReconciler
 	): void
 	{
 		itemEdges.forEach(edge => {
-			if (surplus <= EPSILON) return;
+			if (surplus <= GraphReconciler.EPSILON) return;
 			const target = this.nodeById(nodes, edge.targetId);
 			if (!target || target instanceof ByproductNode || !this.hasFixedDemand(target)) return;
 			const required = this.requiredInputs(target).get(itemClassName) ?? 0;
@@ -238,7 +238,7 @@ export class GraphReconciler
 			surplus -= take;
 		});
 
-		if (surplus > EPSILON) {
+		if (surplus > GraphReconciler.EPSILON) {
 			const byproductEdge = itemEdges.find(edge => this.nodeById(nodes, edge.targetId) instanceof ByproductNode);
 			if (byproductEdge) {
 				byproductEdge.amount += surplus;
@@ -265,7 +265,7 @@ export class GraphReconciler
 				return node;
 			})
 			.filter(node => node.id === editedNodeId
-				|| !((node instanceof ByproductNode || node instanceof InputNode) && node.amount <= EPSILON));
+				|| !((node instanceof ByproductNode || node instanceof InputNode) && node.amount <= GraphReconciler.EPSILON));
 	}
 
 	private resized<T extends ByproductNode | InputNode>(node: T, total: number, create: (item: Item) => T): T
@@ -318,7 +318,7 @@ export class GraphReconciler
 
 	private differs(a: number, b: number): boolean
 	{
-		return Math.abs(a - b) > Math.max(ABSOLUTE_TOLERANCE, TOLERANCE * Math.max(Math.abs(a), Math.abs(b)));
+		return Math.abs(a - b) > Math.max(GraphReconciler.ABSOLUTE_TOLERANCE, GraphReconciler.TOLERANCE * Math.max(Math.abs(a), Math.abs(b)));
 	}
 
 	private nodeById(nodes: Node[], id: string): Node | null

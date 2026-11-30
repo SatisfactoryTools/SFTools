@@ -14,7 +14,7 @@ import {ResourceArea} from '@src/Model/Planner/ResourceArea';
 export class MapResourceAreaService
 {
 
-	public readonly target: Signal<MapTarget | null> = computed(() => this.planSettings.target());
+	public readonly target: Signal<MapTarget | null>;
 
 	public readonly area: Signal<ResourceArea | null> = computed(() => this.target()?.settings?.resourceArea ?? null);
 
@@ -28,7 +28,7 @@ export class MapResourceAreaService
 	});
 
 	/** Why the limits cannot be changed from here; null when they can. */
-	public readonly blocker: Signal<string | null> = computed(() => this.planSettings.resourcesBlocker());
+	public readonly blocker: Signal<string | null>;
 
 	public constructor(
 		private readonly planSettings: MapPlanSettingsService,
@@ -38,6 +38,8 @@ export class MapResourceAreaService
 		private readonly games: GameManager,
 	)
 	{
+		this.target = planSettings.target;
+		this.blocker = planSettings.resourcesBlocker;
 	}
 
 	/** A redrawn area keeps the water choice of the one it replaces. */

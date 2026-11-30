@@ -5,6 +5,7 @@ import {FitViewportDirective} from '@src/Components/Common/FitViewportDirective'
 import {SearchResultListComponent} from '@src/Components/Common/SearchResultListComponent';
 import {SearchBoxState} from '@src/Model/Search/SearchBoxState';
 import {SearchResult} from '@src/Model/Search/SearchResult';
+import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 
 @Component({
 	selector: 'navbar-search',
@@ -68,27 +69,11 @@ export class NavbarSearchComponent
 
 	protected onKeydown(event: KeyboardEvent): void
 	{
-		switch (event.key) {
-			case 'ArrowDown':
-				event.preventDefault();
-				this.state.moveActive(1);
-				this.scrollActiveIntoView();
-				break;
-			case 'ArrowUp':
-				event.preventDefault();
-				this.state.moveActive(-1);
-				this.scrollActiveIntoView();
-				break;
-			case 'Enter':
-				event.preventDefault();
-				if (this.state.openActive()) {
-					this.showResults = false;
-					this.searchInput?.nativeElement.blur();
-				}
-				break;
-			case 'Escape':
-				this.showResults = false;
-				break;
+		if (SearchKeyNavigation.handle(event, this.state, this.elementRef.nativeElement)) {
+			this.showResults = false;
+			this.searchInput?.nativeElement.blur();
+		} else if (event.key === 'Escape') {
+			this.showResults = false;
 		}
 	}
 
@@ -96,13 +81,6 @@ export class NavbarSearchComponent
 	{
 		this.showResults = false;
 		this.state.open(result);
-	}
-
-	private scrollActiveIntoView(): void
-	{
-		setTimeout(() => this.elementRef.nativeElement
-			.querySelectorAll('.search-result')[this.state.activeIndex()]
-			?.scrollIntoView({block: 'nearest'}));
 	}
 
 }

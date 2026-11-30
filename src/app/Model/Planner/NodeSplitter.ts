@@ -1,10 +1,10 @@
 import {Injectable} from '@angular/core';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
+import {GraphEdgeGroups} from '@src/Model/Planner/Graph/GraphEdgeGroups';
 import {GraphPoint} from '@src/Model/Planner/Graph/GraphPoint';
 import {NodeResizer} from '@src/Model/Planner/NodeResizer';
 import {NodeSplitMode} from '@src/Model/Planner/NodeSplitMode';
-import {PlanSettings} from '@src/Model/Planner/PlanSettings';
 import {ProductionNodeScaler} from '@src/Model/Planner/ProductionNodeScaler';
 import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
@@ -48,7 +48,6 @@ export class NodeSplitter
 		graph: Graph,
 		nodeId: string,
 		mode: NodeSplitMode,
-		settings: PlanSettings | null,
 		offset: GraphPoint,
 	): Graph | null
 	{
@@ -65,7 +64,7 @@ export class NodeSplitter
 
 		const pieces: Node[] = [];
 		for (let index = 0; index < count; index++) {
-			const piece = this.piece(node, cuts[index + 1] - cuts[index], settings, index === 0 ? node.id : crypto.randomUUID());
+			const piece = this.piece(node, cuts[index + 1] - cuts[index], index === 0 ? node.id : crypto.randomUUID());
 			if (!piece) {
 				return null;
 			}
@@ -164,11 +163,11 @@ export class NodeSplitter
 		return 0;
 	}
 
-	private piece(node: Node, share: number, settings: PlanSettings | null, id: string): Node | null
+	private piece(node: Node, share: number, id: string): Node | null
 	{
 		let copy: Node | null;
 		if (node instanceof RecipeNode || node instanceof GeneratorNode || node instanceof MineNode) {
-			copy = this.scaler.scaled(node, share, settings, id);
+			copy = this.scaler.scaled(node, share, id);
 		} else if (node instanceof ItemAmountNode) {
 			copy = this.resizer.withSize(node, node.amount * share, id);
 		} else {
@@ -196,12 +195,7 @@ export class NodeSplitter
 	/** Both sides sorted the same way line equal rates up: fed 60+30 and sending 60+30 splits in two, not three. */
 	private byItem(edges: GraphEdge[]): Map<string, GraphEdge[]>
 	{
-		const groups = new Map<string, GraphEdge[]>();
-		edges.forEach(edge => {
-			const group = groups.get(edge.itemClassName) ?? [];
-			group.push(edge);
-			groups.set(edge.itemClassName, group);
-		});
+		const groups = GraphEdgeGroups.byItem(edges);
 		groups.forEach(group => group.sort((a, b) => b.amount - a.amount));
 		return groups;
 	}

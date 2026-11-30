@@ -25,7 +25,7 @@ export class SourceVersionLoader
 			return this.versionManager.activeVersionData();
 		}
 		try {
-			const version = this.versionManager.versions().find(candidate => candidate.id === reference.id)
+			const version = this.versionManager.findById(reference.id)
 				?? await firstValueFrom(this.versionsApi.getVersion(reference.id));
 			const file = await firstValueFrom(this.versionsApi.loadVersionFile(version));
 			return this.transformer.transform(file, this.versionManager.worldDataOf(version)?.limits ?? null);

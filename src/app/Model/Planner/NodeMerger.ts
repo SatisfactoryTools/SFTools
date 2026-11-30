@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
+import {GraphEdgeKey} from '@src/Model/Planner/Graph/GraphEdgeKey';
 import {MachineBuilder} from '@src/Model/Planner/MachineBuilder';
 import {NodeResizer} from '@src/Model/Planner/NodeResizer';
 import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
@@ -98,7 +99,7 @@ export class NodeMerger
 		edges.forEach(edge => {
 			const sourceId = ids.has(edge.sourceId) ? mergedId : edge.sourceId;
 			const targetId = ids.has(edge.targetId) ? mergedId : edge.targetId;
-			const key = `${sourceId}|${targetId}|${edge.itemClassName}`;
+			const key = GraphEdgeKey.of({sourceId, targetId, itemClassName: edge.itemClassName});
 			const existing = byKey.get(key);
 			if (existing) {
 				existing.amount += edge.amount;

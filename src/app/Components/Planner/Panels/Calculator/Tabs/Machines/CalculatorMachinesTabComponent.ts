@@ -5,12 +5,13 @@ import {Building} from '@src/Model/Data/Entities/Building';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
 
 @Component({
 	selector: 'calculator-machines-tab',
 	templateUrl: './CalculatorMachinesTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, GameIconComponent],
+	imports: [PluralPipe, ModLabelComponent, GameIconComponent],
 })
 export class CalculatorMachinesTabComponent
 {
@@ -56,10 +57,7 @@ export class CalculatorMachinesTabComponent
 
 	private persist(disabled: Set<string>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			disabledMachines: disabled.size > 0 ? [...disabled].sort() : undefined,
 		});
 	}

@@ -2,24 +2,25 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {env} from '@env/env';
-import {SettingsSchema} from '@src/Model/API/Schema/Settings/SettingsSchema';
+import {RevisionedDocumentApi} from '@src/Model/API/RevisionedDocumentApi';
+import {RevisionedDocumentSchema} from '@src/Model/API/Schema/RevisionedDocumentSchema';
 
 @Injectable({providedIn: 'root'})
-export class SettingsApiService
+export class SettingsApiService implements RevisionedDocumentApi
 {
 
 	public constructor(private readonly http: HttpClient)
 	{
 	}
 
-	public get(): Observable<SettingsSchema>
+	public get(): Observable<RevisionedDocumentSchema>
 	{
-		return this.http.get<SettingsSchema>(this.base());
+		return this.http.get<RevisionedDocumentSchema>(this.base());
 	}
 
-	public save(data: string, revision: number): Observable<SettingsSchema>
+	public save(data: string, revision: number): Observable<RevisionedDocumentSchema>
 	{
-		return this.http.put<SettingsSchema>(this.base(), {data, revision});
+		return this.http.put<RevisionedDocumentSchema>(this.base(), {data, revision});
 	}
 
 	private base(): string

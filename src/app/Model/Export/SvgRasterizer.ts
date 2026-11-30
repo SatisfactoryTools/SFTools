@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import {ExportBox} from '@src/Model/Export/ExportBox';
 import {RasterSize} from '@src/Model/Export/RasterSize';
-import {RasterSource} from '@src/Model/Export/RasterSource';
+import {SnapshotRasterSource} from '@src/Model/Export/SnapshotRasterSource';
 
 @Injectable({providedIn: 'root'})
 export class SvgRasterizer
@@ -25,7 +25,7 @@ export class SvgRasterizer
 			&& size.width * size.height <= SvgRasterizer.MAX_AREA;
 	}
 
-	public async toBlob(source: RasterSource, size: RasterSize): Promise<Blob>
+	public async toBlob(source: SnapshotRasterSource, size: RasterSize): Promise<Blob>
 	{
 		const canvas = await this.draw(source, size);
 		return new Promise<Blob>((resolve, reject) => {
@@ -39,13 +39,13 @@ export class SvgRasterizer
 		});
 	}
 
-	public async toDataUrl(source: RasterSource, size: RasterSize): Promise<string>
+	public async toDataUrl(source: SnapshotRasterSource, size: RasterSize): Promise<string>
 	{
 		const canvas = await this.draw(source, size);
 		return canvas.toDataURL('image/png');
 	}
 
-	private async draw(source: RasterSource, size: RasterSize): Promise<HTMLCanvasElement>
+	private async draw(source: SnapshotRasterSource, size: RasterSize): Promise<HTMLCanvasElement>
 	{
 		if (!this.fits(size)) {
 			throw new Error('The image is too large for the browser to draw.');

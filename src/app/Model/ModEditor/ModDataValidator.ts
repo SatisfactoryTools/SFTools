@@ -3,13 +3,13 @@ import {ModEntryDescriptor} from '@src/Model/ModEditor/ModEntryDescriptor';
 import {ModFieldDescriptor} from '@src/Model/ModEditor/ModFieldDescriptor';
 import {ModSchemaDescriptors} from '@src/Model/ModEditor/ModSchemaDescriptors';
 
-/** Reporting stops here - a systematically broken paste would otherwise produce thousands of lines. */
-const MAX_ERRORS = 50;
-
 /** Every entry present must be complete: the API overwrites whole entries by className, so a partial entry would wipe fields on the server. */
 @Injectable({providedIn: 'root'})
 export class ModDataValidator
 {
+
+	/** Reporting stops here - a systematically broken paste would otherwise produce thousands of lines. */
+	private static readonly MAX_ERRORS = 50;
 
 	public validate(value: unknown): string[]
 	{
@@ -42,8 +42,8 @@ export class ModDataValidator
 			this.push(errors, '"resources" must be an array of item classNames.');
 		}
 
-		if (errors.length > MAX_ERRORS) {
-			return [...errors.slice(0, MAX_ERRORS), `…and ${errors.length - MAX_ERRORS} more.`];
+		if (errors.length > ModDataValidator.MAX_ERRORS) {
+			return [...errors.slice(0, ModDataValidator.MAX_ERRORS), `…and ${errors.length - ModDataValidator.MAX_ERRORS} more.`];
 		}
 		return errors;
 	}
@@ -227,7 +227,7 @@ export class ModDataValidator
 	private push(errors: string[], message: string): void
 	{
 		// Collect a little past the cap so the summary line can say how many more there were.
-		if (errors.length <= MAX_ERRORS * 20) {
+		if (errors.length <= ModDataValidator.MAX_ERRORS * 20) {
 			errors.push(message);
 		}
 	}

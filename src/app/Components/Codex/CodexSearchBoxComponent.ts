@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faMagnifyingGlass, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {CodexSearchState} from '@src/Components/Codex/CodexSearchState';
+import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 
 @Component({
 	selector: 'codex-search-box',
@@ -59,22 +60,9 @@ export class CodexSearchBoxComponent
 
 	protected onKeydown(event: KeyboardEvent): void
 	{
-		switch (event.key) {
-			case 'ArrowDown':
-				event.preventDefault();
-				this.state.moveActive(1);
-				break;
-			case 'ArrowUp':
-				event.preventDefault();
-				this.state.moveActive(-1);
-				break;
-			case 'Enter':
-				event.preventDefault();
-				this.state.openActive();
-				break;
-			case 'Escape':
-				this.state.clear();
-				break;
+		SearchKeyNavigation.handle(event, this.state);
+		if (event.key === 'Escape') {
+			this.state.clear();
 		}
 	}
 

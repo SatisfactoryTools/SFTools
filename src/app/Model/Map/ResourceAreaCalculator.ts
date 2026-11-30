@@ -4,9 +4,8 @@ import {PurityCounts} from '@src/Model/API/Schema/World/PurityCounts';
 import {WorldNodesSchema} from '@src/Model/API/Schema/World/WorldNodesSchema';
 import {Data} from '@src/Model/Data/Data';
 import {WorldLimitsCalculator} from '@src/Model/Data/WorldLimitsCalculator';
-import {ConveyorTiers} from '@src/Model/Map/ConveyorTiers';
-import {MinerTiers} from '@src/Model/Map/MinerTiers';
 import {MapAreaGeometry} from '@src/Model/Map/MapAreaGeometry';
+import {MapConveyorCaps} from '@src/Model/Map/MapConveyorCaps';
 import {MapMarkerBuilder} from '@src/Model/Map/MapMarkerBuilder';
 import {MapPlanDefaults} from '@src/Model/Map/MapPlanDefaults';
 import {ResourceAreaRow} from '@src/Model/Map/ResourceAreaRow';
@@ -62,9 +61,7 @@ export class ResourceAreaCalculator
 		const geysers = this.freeGeysers(world, taken, area);
 		takenCount += world.geysers.filter(geyser => taken.has(geyser.name) && MapAreaGeometry.contains(area.points, geyser.location[0], geyser.location[1])).length;
 
-		const beltCap = ConveyorTiers.belt(conveyors.beltMark);
-		const pipeCap = ConveyorTiers.pipe(conveyors.pipeMark);
-		const minerMultiplier = MinerTiers.multiplier(conveyors.minerMark);
+		const caps = MapConveyorCaps.of(conveyors);
 		const limits = new Map<string, number | null>();
 		const rows: ResourceAreaRow[] = [];
 		for (const className of new Set([...nodes.keys(), ...satellites.keys()])) {
@@ -73,7 +70,7 @@ export class ResourceAreaCalculator
 			const satelliteCounts = satellites.get(className) ?? null;
 			const limit = className === SpecialClasses.WaterItem && !area.waterWells
 				? null
-				: this.limits.rowLimit(nodeCounts, satelliteCounts, (item?.form ?? ItemForm.Solid) === ItemForm.Solid, beltCap, pipeCap, minerMultiplier);
+				: this.limits.rowLimit(nodeCounts, satelliteCounts, (item?.form ?? ItemForm.Solid) === ItemForm.Solid, caps.belt, caps.pipe, caps.minerMultiplier);
 			limits.set(className, limit);
 
 			const counts = this.sum(nodeCounts, satelliteCounts);

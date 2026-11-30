@@ -97,7 +97,7 @@ export class MapAreaComponent
 
 	public iconHash(row: ResourceAreaRow): string | null
 	{
-		return this.versionManager.activeVersionData()?.iconForClassName(row.className) ?? null;
+		return this.versionManager.activeIcon(row.className);
 	}
 
 	public limitText(row: ResourceAreaRow): string
@@ -105,7 +105,7 @@ export class MapAreaComponent
 		if (row.limit === null) {
 			return 'Unlimited';
 		}
-		return this.rateFormatter.rate(row.limit, this.versionManager.activeVersionData()?.searchItemByClassName(row.className) ?? null);
+		return this.rateFormatter.rate(row.limit, this.versionManager.activeItem(row.className));
 	}
 
 	public setWaterWells(event: Event): void

@@ -1,13 +1,11 @@
 import {Injectable, Optional, Signal, computed} from '@angular/core';
-import {toObservable} from '@angular/core/rxjs-interop';
-import {filter, skip} from 'rxjs/operators';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {SettingsApiService} from '@src/Model/API/SettingsApiService';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {NotificationService} from '@src/Model/NotificationService';
-import {DataBackend} from '@src/Model/Sync/DataBackend';
-import {OfflineMirrorBackend} from '@src/Model/Sync/OfflineMirrorBackend';
+import {OfflineMirrorFactory} from '@src/Model/Sync/OfflineMirrorFactory';
+import {RevisionedDocumentApiDataBackend} from '@src/Model/Sync/RevisionedDocumentApiDataBackend';
 import {PreferLocalOfflineMerger} from '@src/Model/Sync/PreferLocalOfflineMerger';
 import {LocalStorageDataBackend} from '@src/Model/Sync/LocalStorageDataBackend';
 import {SyncableService} from '@src/Model/Sync/SyncableService';
@@ -23,7 +21,6 @@ import {PlannerSettings} from '@src/Model/Settings/PlannerSettings';
 import {Settings} from '@src/Model/Settings/Settings';
 import {SettingsCategories} from '@src/Model/Settings/SettingsCategories';
 import {SettingsCategory} from '@src/Model/Settings/SettingsCategory';
-import {SettingsApiDataBackend} from '@src/Model/Settings/SettingsApiDataBackend';
 import {SettingsConflictService} from '@src/Model/Settings/SettingsConflictService';
 import {SettingsDefaults} from '@src/Model/Settings/SettingsDefaults';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
@@ -49,22 +46,19 @@ export class SettingsManager extends SyncableService<Settings>
 		conflictService: SettingsConflictService,
 		storage: AppStorage,
 		connectivity: ConnectivityService,
+		offlineMirrors: OfflineMirrorFactory,
 		@Optional() desktop: DesktopBridge | null,
 	)
 	{
-		const apiBackend = new SettingsApiDataBackend(settingsApiService, notifications, desktop !== null);
-		// The desktop app keeps the account's settings while offline.
-		const remoteBackend: DataBackend<Settings> = desktop === null ? apiBackend : new OfflineMirrorBackend<Settings>(
-			apiBackend,
-			apiBackend,
-			storage,
-			'settings',
-			() => '',
-			new PreferLocalOfflineMerger<Settings>(),
-			connectivity,
+		const apiBackend = new RevisionedDocumentApiDataBackend<Settings>(
+			settingsApiService,
 			notifications,
-			'settings',
+			desktop !== null,
+			'Settings',
+			'Could not save your settings to your account. They work here, but are lost when you close the page.',
 		);
+		// The desktop app keeps the account's settings while offline.
+		const remoteBackend = offlineMirrors.wrap(apiBackend, apiBackend, 'settings', new PreferLocalOfflineMerger<Settings>(), 'settings');
 		super(
 			authService,
 			new LocalStorageDataBackend<Settings>(storage, 'sftools.settings'),
@@ -75,13 +69,8 @@ export class SettingsManager extends SyncableService<Settings>
 			'settings',
 		);
 
-		// Back online: the reload is what sends the edits made offline.
 		if (desktop !== null) {
-			toObservable(connectivity.online).pipe(skip(1), filter(online => online)).subscribe(() => {
-				if (authService.isAuthenticated()) {
-					this.reload();
-				}
-			});
+			this.reloadWhenBackOnline(connectivity.online);
 		}
 	}
 

@@ -4,18 +4,16 @@ import {filter} from 'rxjs/operators';
 import {env} from '@env/env';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
-
-type MatomoQueue = {push: (command: unknown[]) => unknown};
-
-const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+import {PublicUrlService} from '@src/Model/Desktop/PublicUrlService';
+import {MatomoQueue} from '@src/Model/Analytics/MatomoQueue';
 
 @Injectable({providedIn: 'root'})
 export class AnalyticsService
 {
 
+	private static readonly UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 	private readonly enabled: boolean;
-	/** The website's URLs even in the desktop app, so a page counts the same wherever it was opened. */
-	private readonly pageOrigin: string;
 	/** The webview's user agent alone does not tell the desktop app from a browser. */
 	private readonly platform: 'web' | 'desktop';
 	private loaded = false;
@@ -23,11 +21,11 @@ export class AnalyticsService
 	public constructor(
 		router: Router,
 		private readonly connectivity: ConnectivityService,
+		private readonly publicUrl: PublicUrlService,
 		@Optional() desktop: DesktopBridge | null,
 	)
 	{
 		this.enabled = env.matomo.siteId !== null;
-		this.pageOrigin = desktop === null ? window.location.origin : env.webUrl;
 		this.platform = desktop === null ? 'web' : 'desktop';
 		if (!this.enabled) {
 			return;
@@ -43,7 +41,8 @@ export class AnalyticsService
 
 		let first = true;
 		router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(event => {
-			const url = new URL(event.urlAfterRedirects, this.pageOrigin);
+			// The website's URLs even in the desktop app, so a page counts the same wherever it was opened.
+			const url = new URL(this.publicUrl.url(event.urlAfterRedirects));
 			if (this.connectivity.online()) {
 				this.push(['setCustomUrl', this.trackedUrl(url)]);
 				this.push(['setDocumentTitle', document.title]);
@@ -73,7 +72,7 @@ export class AnalyticsService
 	 */
 	private trackedUrl(url: URL): string
 	{
-		return new URL(url.pathname.replace(UUID, ':id'), this.pageOrigin).href;
+		return this.publicUrl.url(url.pathname.replace(AnalyticsService.UUID, ':id'));
 	}
 
 	/** Blockers replace or stub out _paq (and the tracker itself can throw), and analytics must never break the app. */

@@ -2,16 +2,13 @@ import {Injectable} from '@angular/core';
 import {Formulas} from '@src/Model/Planner/Formulas';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {MachineBuilder} from '@src/Model/Planner/MachineBuilder';
-import {ByproductNode} from '@src/Model/Planner/Solver/Response/ByproductNode';
 import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
 import {InputNode} from '@src/Model/Planner/Solver/Response/InputNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
 import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {NodeIO} from '@src/Model/Planner/Solver/Response/NodeIO';
-import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
 import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
-import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 
 /** Resizing is a manual edit, so replacements come back locked - except withAmount, which serves elastic bookkeeping. */
 @Injectable({providedIn: 'root'})
@@ -144,19 +141,7 @@ export class NodeResizer
 
 	private replacedItemNode(node: ItemAmountNode, amount: number, locked: boolean, id: string = node.id): ItemAmountNode
 	{
-		let replacement: ItemAmountNode;
-		if (node instanceof InputNode) {
-			replacement = new InputNode(id, amount, node.item);
-		} else if (node instanceof MineNode) {
-			replacement = new MineNode(id, amount, node.item);
-		} else if (node instanceof ProductNode) {
-			replacement = new ProductNode(id, amount, node.item);
-		} else if (node instanceof ByproductNode) {
-			replacement = new ByproductNode(id, amount, node.item);
-		} else {
-			replacement = new SinkNode(id, amount, node.item);
-		}
-		return this.placed(node, replacement, locked);
+		return this.placed(node, node.withAmount(id, amount), locked);
 	}
 
 	private placed<T extends Node>(original: Node, replacement: T, locked: boolean): T

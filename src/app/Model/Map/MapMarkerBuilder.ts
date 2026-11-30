@@ -121,7 +121,7 @@ export class MapMarkerBuilder
 		return new MapMarker(
 			name, 'nodes', [MapMarkerBuilder.nodeCategory(key, purity)], key, title, '', this.icons.url(item?.icon, 64), kind,
 			title, `${this.purityLabel(purity)} ${kind === 'well' ? 'resource well' : 'resource node'}`,
-			this.colors.color(resource, item), purity, ...location, null, taken.has(name),
+			this.colors.color(resource, item ?? null), purity, ...location, null, taken.has(name),
 		);
 	}
 

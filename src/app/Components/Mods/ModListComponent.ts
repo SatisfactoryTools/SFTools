@@ -7,6 +7,8 @@ import {Mod} from '@src/Model/API/Schema/Mods/Mod';
 import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
+import {Plural} from '@src/Model/Plural';
 
 @Component({
 	templateUrl: './ModListComponent.html',
@@ -42,6 +44,11 @@ export class ModListComponent
 		});
 	}
 
+	public versionCountLabel(mod: Mod): string
+	{
+		return Plural.count(mod.versions.length, 'version');
+	}
+
 	public get ownMods(): Mod[]
 	{
 		return this.mods.filter(mod => mod.owned);
@@ -63,9 +70,9 @@ export class ModListComponent
 		this.createError = null;
 		this.modsApi.createMod(name).subscribe({
 			next: mod => void this.router.navigate(['/mods', mod.id]),
-			error: (err: {error?: {error?: string}}) => {
+			error: (err: unknown) => {
 				this.creating = false;
-				this.createError = err?.error?.error ?? 'Could not create the mod.';
+				this.createError = ApiErrorMessage.of(err, 'Could not create the mod.');
 			},
 		});
 	}

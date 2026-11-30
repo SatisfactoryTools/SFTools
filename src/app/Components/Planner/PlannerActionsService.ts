@@ -15,6 +15,10 @@ import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {GraphPoint} from '@src/Model/Planner/Graph/GraphPoint';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {SolveSettingsError} from '@src/Model/Planner/Solver/SolveSettingsError';
+import {VersionManager} from '@src/Model/Data/VersionManager';
+import {NotificationService} from '@src/Model/NotificationService';
+import {EnabledRecipesResolver} from '@src/Model/Planner/EnabledRecipesResolver';
+import {PlanManager} from '@src/Model/Planner/PlanManager';
 
 /** Panels are created via ngComponentOutlet and cannot use output bindings, so their actions reach PlannerComponent through here. */
 @Injectable()
@@ -77,9 +81,6 @@ export class PlannerActionsService
 	private readonly subplanUnpackSubject = new Subject<string>();
 	public readonly subplanUnpackRequests: Observable<string> = this.subplanUnpackSubject.asObservable();
 
-	private readonly subplanOpenSubject = new Subject<string>();
-	public readonly subplanOpenRequests: Observable<string> = this.subplanOpenSubject.asObservable();
-
 	private readonly subplanScaleSubject = new Subject<SubplanScaleRequest>();
 	public readonly subplanScaleRequests: Observable<SubplanScaleRequest> = this.subplanScaleSubject.asObservable();
 
@@ -88,30 +89,6 @@ export class PlannerActionsService
 
 	private readonly subplanBuildCountSubject = new Subject<SubplanBuildCountRequest>();
 	public readonly subplanBuildCountRequests: Observable<SubplanBuildCountRequest> = this.subplanBuildCountSubject.asObservable();
-
-	private readonly recipeDisableSubject = new Subject<string>();
-	public readonly recipeDisableRequests: Observable<string> = this.recipeDisableSubject.asObservable();
-
-	private readonly machineDisableSubject = new Subject<string>();
-	public readonly machineDisableRequests: Observable<string> = this.machineDisableSubject.asObservable();
-
-	private readonly byproductDisableSubject = new Subject<string>();
-	public readonly byproductDisableRequests: Observable<string> = this.byproductDisableSubject.asObservable();
-
-	private readonly fuelDisableSubject = new Subject<FuelDisableRequest>();
-	public readonly fuelDisableRequests: Observable<FuelDisableRequest> = this.fuelDisableSubject.asObservable();
-
-	private readonly generatorDisableSubject = new Subject<string>();
-	public readonly generatorDisableRequests: Observable<string> = this.generatorDisableSubject.asObservable();
-
-	private readonly productRemoveSubject = new Subject<string>();
-	public readonly productRemoveRequests: Observable<string> = this.productRemoveSubject.asObservable();
-
-	private readonly resourceDisableSubject = new Subject<string>();
-	public readonly resourceDisableRequests: Observable<string> = this.resourceDisableSubject.asObservable();
-
-	private readonly inputRemoveSubject = new Subject<string>();
-	public readonly inputRemoveRequests: Observable<string> = this.inputRemoveSubject.asObservable();
 
 	private readonly undoSubject = new Subject<void>();
 	public readonly undoRequests: Observable<void> = this.undoSubject.asObservable();
@@ -129,6 +106,15 @@ export class PlannerActionsService
 	public readonly solveErrorDetail: Signal<string | null> = this.solveErrorDetailSignal.asReadonly();
 
 	public readonly solveErrorIsSettingsProblem: Signal<boolean> = computed(() => this.solveErrorSignal() === PlannerActionsService.SETTINGS_PROBLEM);
+
+	public constructor(
+		private readonly planManager: PlanManager,
+		private readonly versionManager: VersionManager,
+		private readonly enabledRecipes: EnabledRecipesResolver,
+		private readonly notifications: NotificationService,
+	)
+	{
+	}
 
 	public requestCalculate(): void
 	{
@@ -222,7 +208,11 @@ export class PlannerActionsService
 
 	public requestSubplanOpen(subplanId: string): void
 	{
-		this.subplanOpenSubject.next(subplanId);
+		if (this.planManager.findPlan(subplanId) !== null) {
+			this.planManager.setActivePlan(subplanId);
+		} else {
+			this.notifications.show('This subplan no longer exists.');
+		}
 	}
 
 	public requestSubplanScale(request: SubplanScaleRequest): void
@@ -242,42 +232,66 @@ export class PlannerActionsService
 
 	public requestRecipeDisable(recipeClassName: string): void
 	{
-		this.recipeDisableSubject.next(recipeClassName);
+		const settings = this.planManager.activeSettings();
+		const data = this.versionManager.activeVersionData();
+		if (!settings || !data) {
+			return;
+		}
+		const enabled = this.enabledRecipes.resolve(settings, data);
+		enabled.delete(recipeClassName);
+		this.planManager.patchActiveSettings({enabledRecipes: [...enabled].sort()});
 	}
 
 	public requestMachineDisable(machineClassName: string): void
 	{
-		this.machineDisableSubject.next(machineClassName);
+		this.addToSortedList('disabledMachines', machineClassName);
 	}
 
 	public requestByproductDisable(itemClassName: string): void
 	{
-		this.byproductDisableSubject.next(itemClassName);
+		this.addToSortedList('disabledByproducts', itemClassName);
 	}
 
 	public requestFuelDisable(request: FuelDisableRequest): void
 	{
-		this.fuelDisableSubject.next(request);
+		const fuels = {...(this.planManager.activeSettings()?.enabledFuels ?? {})};
+		const remaining = (fuels[request.generatorClassName] ?? []).filter(fuel => fuel !== request.fuelItemClassName);
+		if (remaining.length > 0) {
+			fuels[request.generatorClassName] = remaining;
+		} else {
+			delete fuels[request.generatorClassName];
+		}
+		this.setEnabledFuels(fuels);
 	}
 
 	public requestGeneratorDisable(generatorClassName: string): void
 	{
-		this.generatorDisableSubject.next(generatorClassName);
+		const fuels = {...(this.planManager.activeSettings()?.enabledFuels ?? {})};
+		delete fuels[generatorClassName];
+		this.setEnabledFuels(fuels);
 	}
 
 	public requestProductRemove(itemClassName: string): void
 	{
-		this.productRemoveSubject.next(itemClassName);
+		const plan = this.planManager.activePlan();
+		if (!plan) {
+			return;
+		}
+		this.planManager.setRequests(plan.id, plan.requests.filter(request => request.itemClassName !== itemClassName));
 	}
 
 	public requestResourceDisable(resourceClassName: string): void
 	{
-		this.resourceDisableSubject.next(resourceClassName);
+		this.addToSortedList('disabledResources', resourceClassName);
 	}
 
 	public requestInputRemove(itemClassName: string): void
 	{
-		this.inputRemoveSubject.next(itemClassName);
+		const plan = this.planManager.activePlan();
+		if (!plan) {
+			return;
+		}
+		this.planManager.setInputs(plan.id, plan.inputs.filter(input => input.itemClassName !== itemClassName));
 	}
 
 	public requestUndo(): void
@@ -304,6 +318,18 @@ export class PlannerActionsService
 	{
 		this.solveErrorSignal.set(message);
 		this.solveErrorDetailSignal.set(detail);
+	}
+
+	private addToSortedList(key: 'disabledMachines' | 'disabledByproducts' | 'disabledResources', className: string): void
+	{
+		const disabled = new Set(this.planManager.activeSettings()?.[key] ?? []);
+		disabled.add(className);
+		this.planManager.patchActiveSettings({[key]: [...disabled].sort()});
+	}
+
+	private setEnabledFuels(fuels: Record<string, string[]>): void
+	{
+		this.planManager.patchActiveSettings({enabledFuels: Object.keys(fuels).length > 0 ? fuels : undefined});
 	}
 
 }

@@ -4,6 +4,7 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {SearchResult} from '@src/Model/Search/SearchResult';
 import {SearchResultType} from '@src/Model/Search/SearchResultType';
+import {PlannerLinks} from '@src/Model/Planner/PlannerLinks';
 
 @Injectable({providedIn: 'root'})
 export class SearchNavigator
@@ -13,6 +14,7 @@ export class SearchNavigator
 		private readonly versionManager: VersionManager,
 		private readonly planManager: PlanManager,
 		private readonly router: Router,
+		private readonly plannerLinks: PlannerLinks,
 	)
 	{
 	}
@@ -26,8 +28,8 @@ export class SearchNavigator
 			return;
 		}
 		if (result.type === 'version') {
-			const target = this.versionManager.versions().find(version => version.id === result.id);
-			if (target !== undefined) {
+			const target = this.versionManager.findById(result.id);
+			if (target !== null) {
 				void this.router.navigate(['/', this.versionManager.urlSlug(target)]);
 			}
 			return;
@@ -41,11 +43,11 @@ export class SearchNavigator
 
 		switch (result.type) {
 			case 'plan':
-				void this.router.navigate(['/', slug, 'planner', result.id]);
+				void this.plannerLinks.open(version, result.id);
 				return;
 			case 'folder':
 				// Folder selection has no URL state, so it is set in the store after navigating.
-				void this.router.navigate(['/', slug, 'planner'])
+				void this.plannerLinks.open(version)
 					.then(() => this.planManager.setActiveFolder(result.id));
 				return;
 			default:

@@ -1,11 +1,11 @@
-import {Component, ChangeDetectionStrategy, EventEmitter, Input, OnDestroy, OnInit, Output, Signal, computed, signal, HostListener} from '@angular/core';
+import {Component, ChangeDetectionStrategy, EventEmitter, Input, OnDestroy, OnInit, Output, Signal, computed, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {Subscription} from 'rxjs';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -23,33 +23,16 @@ import {AnalyticsService} from '@src/Model/Analytics/AnalyticsService';
 import {Version} from '@src/Model/API/Schema/Version';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanIconResolver} from '@src/Model/Planner/PlanIconResolver';
-
-interface ImportRow
-{
-	readonly plan: Plan;
-	readonly source: OldProductionData;
-	readonly sourceVersion: OldGameVersion;
-	readonly iconHash: string | null;
-	readonly unknownCount: number;
-	readonly madeFor: string | null;
-	readonly selected: boolean;
-}
+import {ImportOldPlansRow} from '@src/Components/Planner/Panels/Plans/ImportOldPlansRow';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
+import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 
 @Component({
 	selector: 'import-old-plans-dialog',
 	templateUrl: './ImportOldPlansDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, GameIconComponent, AppTooltipDirective, InfoNoteComponent, HotkeyBlockDirective, RouterLink],
+	imports: [PluralPipe, PluralWordPipe, FaIconComponent, FormsModule, GameIconComponent, AppTooltipDirective, InfoNoteComponent, ModalComponent, RouterLink],
 	styles: `
-		.import-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.import-dialog {
 			width: min(560px, calc(100vw - 2rem));
 		}
@@ -76,8 +59,8 @@ export class ImportOldPlansDialogComponent implements OnInit, OnDestroy
 
 	public linksText = '';
 
-	private readonly rowsSignal = signal<ImportRow[]>([]);
-	public readonly rows: Signal<ImportRow[]> = this.rowsSignal.asReadonly();
+	private readonly rowsSignal = signal<ImportOldPlansRow[]>([]);
+	public readonly rows: Signal<ImportOldPlansRow[]> = this.rowsSignal.asReadonly();
 
 	private readonly errorsSignal = signal<string[]>([]);
 	public readonly errors: Signal<string[]> = this.errorsSignal.asReadonly();
@@ -228,12 +211,6 @@ export class ImportOldPlansDialogComponent implements OnInit, OnDestroy
 	public canImport(): boolean
 	{
 		return !this.loading() && !this.importing() && this.selectedCount() > 0;
-	}
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		this.requestClose();
 	}
 
 	public requestClose(): void

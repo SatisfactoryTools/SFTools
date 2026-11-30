@@ -1,10 +1,11 @@
 import {Injectable} from '@angular/core';
-const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
 /** Icons are embedded as data URIs later and a plan draws the same icon dozens of times; without this an export repeats every one in full. */
 @Injectable({providedIn: 'root'})
 export class SvgIconDeduplicator
 {
+
+	private static readonly XLINK_NS = 'http://www.w3.org/1999/xlink';
 
 	public apply(svg: SVGSVGElement): void
 	{
@@ -20,7 +21,7 @@ export class SvgIconDeduplicator
 			if (image.closest('defs') !== null) {
 				return;
 			}
-			const href = image.getAttributeNS(XLINK_NS, 'href') ?? image.getAttribute('href') ?? '';
+			const href = image.getAttributeNS(SvgIconDeduplicator.XLINK_NS, 'href') ?? image.getAttribute('href') ?? '';
 			if (href === '' || image.getAttribute('display') === 'none' || image.style.display === 'none') {
 				image.remove();
 				return;
@@ -34,7 +35,7 @@ export class SvgIconDeduplicator
 			}
 
 			const use = document.createElementNS(svg.namespaceURI, 'use');
-			use.setAttributeNS(XLINK_NS, 'xlink:href', `#${symbolId}`);
+			use.setAttributeNS(SvgIconDeduplicator.XLINK_NS, 'xlink:href', `#${symbolId}`);
 			['x', 'y', 'width', 'height', 'transform', 'class', 'style', 'opacity'].forEach(name => {
 				const value = image.getAttribute(name);
 				if (value !== null && value !== '') {
@@ -56,7 +57,7 @@ export class SvgIconDeduplicator
 		image.setAttribute('width', '1');
 		image.setAttribute('height', '1');
 		image.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-		image.setAttributeNS(XLINK_NS, 'xlink:href', href);
+		image.setAttributeNS(SvgIconDeduplicator.XLINK_NS, 'xlink:href', href);
 		symbol.appendChild(image);
 		return symbol;
 	}

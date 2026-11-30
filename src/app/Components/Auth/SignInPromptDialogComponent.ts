@@ -1,8 +1,8 @@
-import {Component, ChangeDetectionStrategy, HostListener} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router, RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCloudArrowUp, faPuzzlePiece, faShareNodes} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderButtonsComponent';
 import {SignInPromptService} from '@src/Model/Auth/SignInPromptService';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
@@ -11,21 +11,11 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 	selector: 'sign-in-prompt-dialog',
 	templateUrl: './SignInPromptDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, RouterLink, OAuthProviderButtonsComponent, HotkeyBlockDirective],
+	imports: [FaIconComponent, RouterLink, OAuthProviderButtonsComponent, ModalComponent],
 	styles: [`
-		.prompt-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.6);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			padding: 1rem;
-		}
 		.prompt-dialog {
 			position: relative;
-			width: min(460px, 100%);
+			width: min(460px, calc(100vw - 2rem));
 			max-height: 92vh;
 			overflow-y: auto;
 			box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
@@ -91,14 +81,6 @@ export class SignInPromptDialogComponent
 	public get returnUrl(): string
 	{
 		return this.router.url;
-	}
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		if (this.signInPrompt.visible()) {
-			this.signInPrompt.continueWithout();
-		}
 	}
 
 }

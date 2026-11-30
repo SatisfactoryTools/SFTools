@@ -20,7 +20,7 @@ export class FoldersApiService
 
 	public updateFolder(versionId: string, id: string, revision: number, fields: {name?: string; data?: string}): Observable<FolderSchema>
 	{
-		return this.http.put<FolderSchema>(`${this.foldersBase(versionId)}/${id}`, {...fields, ...(fields.name !== undefined ? {name: NameLimit.clamp(fields.name)} : {}), revision});
+		return this.http.put<FolderSchema>(`${this.foldersBase(versionId)}/${id}`, {...NameLimit.clampFields(fields), revision});
 	}
 
 	public moveFolder(versionId: string, id: string, parent: string | null): Observable<FolderSchema>

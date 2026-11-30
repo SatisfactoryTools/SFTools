@@ -5,6 +5,9 @@ import {MapCanvasIcons} from '@src/Components/Map/MapCanvasIcons';
 import {MapMarkerIcons} from '@src/Components/Map/MapMarkerIcons';
 import {MapMarkerPopup} from '@src/Components/Map/MapMarkerPopup';
 import {MapPhotoLayer} from '@src/Components/Map/MapPhotoLayer';
+import {MapPointLayer} from '@src/Components/Map/MapPointLayer';
+import {FaSvgMarkup} from '@src/Model/FaSvgMarkup';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
 import {LeafletLoader} from '@src/Model/Map/LeafletLoader';
 import {MapAreaOutline} from '@src/Model/Map/MapAreaOutline';
 import {MapBackground} from '@src/Model/Map/MapBackground';
@@ -13,6 +16,7 @@ import {MapDistanceFormatter} from '@src/Model/Map/MapDistanceFormatter';
 import {MapImageOverlay} from '@src/Model/Map/MapImageOverlay';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkToggle} from '@src/Model/Map/MapMarkToggle';
+import {MapPathLength} from '@src/Model/Map/MapPathLength';
 import {MapPhoto} from '@src/Model/Map/MapPhoto';
 import {MapPin} from '@src/Model/Map/MapPin';
 import {MapSiteFocus} from '@src/Model/Map/MapSiteFocus';
@@ -112,10 +116,8 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private readonly popup = new MapMarkerPopup();
 	private readonly markerLayers = new Map<string, Leaflet.Layer>();
 	private areaLayer: Leaflet.LayerGroup | null = null;
-	private draftLayer: Leaflet.LayerGroup | null = null;
-	private rubberBand: Leaflet.Polyline | null = null;
-	private measureLayer: Leaflet.LayerGroup | null = null;
-	private measureBand: Leaflet.Polyline | null = null;
+	private draftPoints: MapPointLayer | null = null;
+	private measurePoints: MapPointLayer | null = null;
 	private pinLayer: Leaflet.LayerGroup | null = null;
 	private highlightLayer: Leaflet.LayerGroup | null = null;
 	private coordinateReadout: HTMLElement | null = null;
@@ -162,14 +164,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 				this.showInitialView();
 				this.clearMarkers();
 				this.syncMarkers();
-				this.renderArea();
-				this.renderDraft();
-				this.renderHeatmap();
-				this.renderSpots();
-				this.renderSiteFocus();
-				this.renderPins();
-				this.renderMeasure();
-				this.renderHighlight();
+				this.renderOverlays();
 			});
 		} else {
 			if (changes['photo']) {
@@ -267,11 +262,11 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		this.map.createPane('highlight').style.zIndex = '640';
 		this.map.createPane('pins').style.zIndex = '645';
 		this.areaLayer = leaflet.layerGroup().addTo(this.map);
-		this.measureLayer = leaflet.layerGroup().addTo(this.map);
+		this.measurePoints = new MapPointLayer(leaflet, this.map);
 		this.pinLayer = leaflet.layerGroup().addTo(this.map);
 		this.highlightLayer = leaflet.layerGroup().addTo(this.map);
 		this.addCoordinates();
-		this.draftLayer = leaflet.layerGroup().addTo(this.map);
+		this.draftPoints = new MapPointLayer(leaflet, this.map);
 		this.spotLayer = leaflet.layerGroup().addTo(this.map);
 		this.siteLayer = leaflet.layerGroup().addTo(this.map);
 		this.map.on('click', event => {
@@ -293,8 +288,8 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 			}
 		});
 		this.map.on('mousemove', event => {
-			this.rubberBand?.setLatLngs([this.rubberBand.getLatLngs()[0] as Leaflet.LatLng, event.latlng]);
-			this.measureBand?.setLatLngs([this.measureBand.getLatLngs()[0] as Leaflet.LatLng, event.latlng]);
+			this.draftPoints?.follow(event.latlng);
+			this.measurePoints?.follow(event.latlng);
 			this.showCoordinates(event.latlng);
 		});
 		this.map.on('mouseout', () => this.showCoordinates(null));
@@ -324,8 +319,13 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		this.resizeObserver.observe(this.canvas.nativeElement);
 		this.showInitialView();
 		this.syncMarkers();
-		this.renderArea();
 		this.applyDrafting();
+		this.renderOverlays();
+	}
+
+	private renderOverlays(): void
+	{
+		this.renderArea();
 		this.renderDraft();
 		this.renderHeatmap();
 		this.renderSpots();
@@ -384,28 +384,21 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private renderMeasure(): void
 	{
 		const leaflet = this.leaflet!;
-		this.measureLayer?.clearLayers();
-		this.measureBand = null;
+		const layer = this.measurePoints!;
+		layer.clear();
 		if (this.measure.length === 0) {
 			return;
 		}
 		const points = this.measure.map(([x, y]) => this.worldToLatLng(x, y));
 		const style = {pane: 'draft', color: MapViewComponent.MEASURE_COLOR, weight: 3, interactive: false};
-		leaflet.polyline(points, style).addTo(this.measureLayer!);
-		if (this.measuring) {
-			this.measureBand = leaflet.polyline([points[points.length - 1], points[points.length - 1]], {...style, dashArray: '4 6'}).addTo(this.measureLayer!);
-		}
-		let total = 0;
-		this.measure.forEach(([x, y], index) => {
+		layer.drawPath(points, style, this.measuring);
+		const totals = MapPathLength.cumulative(this.measure);
+		points.forEach((point, index) => {
+			const vertex = leaflet.circleMarker(point, {...style, radius: 4, weight: 2, fillColor: '#fff', fillOpacity: 1});
 			if (index > 0) {
-				const [px, py] = this.measure[index - 1];
-				total += Math.hypot(x - px, y - py);
+				vertex.bindTooltip(this.distances.format(totals[index]), {permanent: true, direction: 'top', offset: [0, -6], className: 'map-measure-label'});
 			}
-			const vertex = leaflet.circleMarker(points[index], {...style, radius: 4, weight: 2, fillColor: '#fff', fillOpacity: 1});
-			if (index > 0) {
-				vertex.bindTooltip(this.distances.format(total), {permanent: true, direction: 'top', offset: [0, -6], className: 'map-measure-label'});
-			}
-			vertex.addTo(this.measureLayer!);
+			vertex.addTo(layer.layer);
 		});
 	}
 
@@ -413,7 +406,6 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	{
 		const leaflet = this.leaflet!;
 		this.pinLayer?.clearLayers();
-		const [width, height, , , path] = faIndustry.icon;
 		for (const pin of this.pins) {
 			const label = document.createElement('span');
 			label.className = 'map-pin-label';
@@ -423,7 +415,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 				icon: leaflet.divIcon({
 					className: 'map-pin-icon',
 					html: `<span class="map-pin-disc" style="--marker-color: ${pin.color}">`
-						+ `<svg viewBox="0 0 ${width} ${height}" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg></span>`
+						+ FaSvgMarkup.svg(faIndustry, 13) + '</span>'
 						+ label.outerHTML,
 					iconSize: [26, 26],
 					iconAnchor: [13, 13],
@@ -432,34 +424,15 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 				keyboard: false,
 				title: pin.label,
 			});
-			marker.bindPopup(() => this.pinPopup(pin), {className: 'map-popup', autoPanPadding: [16, 16]});
+			marker.bindPopup(() => this.popup.buildPin(pin, pin.removable ? () => this.removePin(pin) : null), {className: 'map-popup', autoPanPadding: [16, 16]});
 			marker.addTo(this.pinLayer!);
 		}
 	}
 
-	private pinPopup(pin: MapPin): HTMLElement
+	private removePin(pin: MapPin): void
 	{
-		const root = document.createElement('div');
-		root.className = 'map-popup-body selectable';
-		const title = document.createElement('div');
-		title.className = 'map-popup-title';
-		title.textContent = 'Factory location';
-		const description = document.createElement('div');
-		description.className = 'map-popup-description';
-		description.textContent = pin.label;
-		root.append(title, description);
-		if (pin.removable) {
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.className = 'btn btn-sm btn-outline-light py-0 mt-2';
-			button.textContent = 'Remove the location';
-			button.addEventListener('click', () => {
-				this.map?.closePopup();
-				this.zone.run(() => this.pinRemove.emit(pin.id));
-			});
-			root.append(button);
-		}
-		return root;
+		this.map?.closePopup();
+		this.zone.run(() => this.pinRemove.emit(pin.id));
 	}
 
 	private renderHighlight(): void
@@ -485,7 +458,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		const overlay = this.heatmap;
 		this.heatLayer = this.leaflet!.imageOverlay(
 			overlay.url,
-			this.leaflet!.latLngBounds(this.worldToLatLng(overlay.minX, overlay.minY), this.worldToLatLng(overlay.maxX, overlay.maxY)),
+			this.worldBounds(overlay),
 			{pane: 'heat', opacity: 0.55, interactive: false},
 		).addTo(this.map!);
 	}
@@ -531,13 +504,12 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		if (container === undefined) {
 			return;
 		}
-		const [width, height, , , path] = faExpand.icon;
 		const button = leaflet.DomUtil.create('a', 'leaflet-control-zoom-fit', container);
 		button.href = '#';
 		button.title = 'Show the whole map';
 		button.setAttribute('role', 'button');
 		button.setAttribute('aria-label', 'Show the whole map');
-		button.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
+		button.innerHTML = FaSvgMarkup.svg(faExpand, 12);
 		leaflet.DomEvent.disableClickPropagation(button);
 		leaflet.DomEvent.on(button, 'click', event => {
 			leaflet.DomEvent.preventDefault(event);
@@ -582,21 +554,20 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private renderDraft(): void
 	{
 		const leaflet = this.leaflet!;
-		this.draftLayer?.clearLayers();
-		this.rubberBand = null;
+		const layer = this.draftPoints!;
+		layer.clear();
 		if (!this.drafting || this.draft.length === 0) {
 			return;
 		}
 		const corners = this.draft.map(([x, y]) => this.worldToLatLng(x, y));
 		const style = {pane: 'draft', color: MapViewComponent.AREA_COLOR, weight: 2, interactive: false};
-		leaflet.polyline(corners, style).addTo(this.draftLayer!);
-		this.rubberBand = leaflet.polyline([corners[corners.length - 1], corners[corners.length - 1]], {...style, dashArray: '4 6'}).addTo(this.draftLayer!);
+		layer.drawPath(corners, style, true);
 		corners.forEach((corner, index) => leaflet.circleMarker(corner, {
 			...style,
 			radius: index === 0 ? 6 : 4,
 			fillColor: index === 0 ? '#fff' : MapViewComponent.AREA_COLOR,
 			fillOpacity: 1,
-		}).addTo(this.draftLayer!));
+		}).addTo(layer.layer));
 	}
 
 	private onDraftClick(position: Leaflet.LatLng): void
@@ -651,22 +622,14 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private cluster(wanted: Map<string, () => Leaflet.Layer>): MapMarker[]
 	{
 		const scale = Math.pow(2, this.map!.getZoom() - this.background.maxZoom) / MapViewComponent.CLUSTER_CELL;
-		const cells = new Map<string, MapMarker[]>();
-		const singles: MapMarker[] = [];
-		for (const marker of this.markers) {
+		const singles = this.markers.filter(marker => marker.kind === 'player');
+		const cells = KeyedGroups.group(this.markers, marker => {
 			if (marker.kind === 'player') {
-				singles.push(marker);
-				continue;
+				return null;
 			}
 			const [px, py] = this.background.worldToImage(marker.x, marker.y);
-			const key = `${Math.floor(px * scale)}|${Math.floor(py * scale)}`;
-			const cell = cells.get(key);
-			if (cell === undefined) {
-				cells.set(key, [marker]);
-			} else {
-				cell.push(marker);
-			}
-		}
+			return `${Math.floor(px * scale)}|${Math.floor(py * scale)}`;
+		});
 		for (const [key, members] of cells) {
 			if (members.length < MapViewComponent.CLUSTER_MIN) {
 				singles.push(...members);
@@ -729,8 +692,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private createMarker(marker: MapMarker): Leaflet.Layer
 	{
 		const leaflet = this.leaflet!;
-		const [px, py] = this.background.worldToImage(marker.x, marker.y);
-		const position = this.toLatLng(px, py);
+		const position = this.worldToLatLng(marker.x, marker.y);
 		const layer = marker.kind === 'collectible'
 			? this.canvasIcons!.create(position, marker, this.collectibleRenderer!).addTo(this.map!)
 			: leaflet.marker(position, {
@@ -763,7 +725,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		const maxZoom = this.maxZoom();
 		this.tiles = this.photo !== null
 			? new MapPhotoLayer(leaflet, this.background, this.photo).create(
-				leaflet.latLngBounds(this.worldToLatLng(this.photo.world.minX, this.photo.world.minY), this.worldToLatLng(this.photo.world.maxX, this.photo.world.maxY)),
+				this.worldBounds(this.photo.world),
 				maxZoom,
 				this.background.minZoom - 4,
 			)
@@ -788,8 +750,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		if (this.photo === null) {
 			return this.background.maxZoom + MapViewComponent.EXTRA_ZOOM;
 		}
-		const cmPerImagePixel = (this.background.world.maxX - this.background.world.minX) / this.background.size;
-		const photoZoom = this.background.maxZoom + Math.log2(cmPerImagePixel / this.photo.finestCmPerPixel());
+		const photoZoom = this.background.maxZoom + Math.log2(this.background.cmPerImagePixel() / this.photo.finestCmPerPixel());
 		return Math.max(this.background.maxZoom + MapViewComponent.EXTRA_ZOOM, Math.ceil(photoZoom * 4) / 4 + 1);
 	}
 
@@ -823,8 +784,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 
 	private applyView(view: MapView): void
 	{
-		const [px, py] = this.background.worldToImage(view.x, view.y);
-		this.map!.setView(this.toLatLng(px, py), view.zoom, {animate: false});
+		this.map!.setView(this.worldToLatLng(view.x, view.y), view.zoom, {animate: false});
 	}
 
 	private currentView(): MapView | null
@@ -846,6 +806,11 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	{
 		const point = this.map!.project(position, this.background.maxZoom);
 		return this.background.imageToWorld(point.x, point.y);
+	}
+
+	private worldBounds(bounds: {minX: number; minY: number; maxX: number; maxY: number}): Leaflet.LatLngBounds
+	{
+		return this.leaflet!.latLngBounds(this.worldToLatLng(bounds.minX, bounds.minY), this.worldToLatLng(bounds.maxX, bounds.maxY));
 	}
 
 	private worldToLatLng(x: number, y: number): Leaflet.LatLng

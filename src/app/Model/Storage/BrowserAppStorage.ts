@@ -3,8 +3,14 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 export class BrowserAppStorage extends AppStorage
 {
 
-	private readonly storage: Storage | null = BrowserAppStorage.openLocalStorage();
+	private readonly storage: Storage | null;
 	private readonly memory = new Map<string, string>();
+
+	public constructor(area: 'localStorage' | 'sessionStorage' = 'localStorage')
+	{
+		super();
+		this.storage = BrowserAppStorage.open(area);
+	}
 
 	public getItem(key: string): string | null
 	{
@@ -44,11 +50,11 @@ export class BrowserAppStorage extends AppStorage
 		return keys;
 	}
 
-	// Blocked site data (Firefox's cookie setting, some privacy modes) makes every localStorage access throw a SecurityError; the app then keeps its state for this page load only.
-	private static openLocalStorage(): Storage | null
+	// Blocked site data (Firefox's cookie setting, some privacy modes) makes every storage access throw a SecurityError; the app then keeps its state for this page load only.
+	private static open(area: 'localStorage' | 'sessionStorage'): Storage | null
 	{
 		try {
-			const storage = window.localStorage;
+			const storage = window[area];
 			storage.getItem('sftools.storageProbe');
 			return storage;
 		} catch {

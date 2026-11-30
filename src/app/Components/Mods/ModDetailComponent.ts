@@ -7,6 +7,7 @@ import {Mod} from '@src/Model/API/Schema/Mods/Mod';
 import {ModVersion} from '@src/Model/API/Schema/Mods/ModVersion';
 import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	templateUrl: './ModDetailComponent.html',
@@ -107,7 +108,7 @@ export class ModDetailComponent
 		}
 		this.modsApi.deleteMod(mod.id).subscribe({
 			next: () => void this.router.navigate(['/mods']),
-			error: (err: {error?: {error?: string}}) => this.error = err?.error?.error ?? 'Could not delete the mod.',
+			error: (err: unknown) => this.error = ApiErrorMessage.of(err, 'Could not delete the mod.'),
 		});
 	}
 
@@ -124,8 +125,8 @@ export class ModDetailComponent
 				this.creatingVersion = false;
 				this.reload();
 			},
-			error: (err: {error?: {error?: string}}) => {
-				this.error = err?.error?.error ?? 'Could not create the version.';
+			error: (err: unknown) => {
+				this.error = ApiErrorMessage.of(err, 'Could not create the version.');
 				this.creatingVersion = false;
 			},
 		});
@@ -168,7 +169,7 @@ export class ModDetailComponent
 		}
 		this.modsApi.deleteModVersion(this.mod.id, version.id).subscribe({
 			next: () => this.reload(),
-			error: (err: {error?: {error?: string}}) => this.error = err?.error?.error ?? 'Could not delete the version.',
+			error: (err: unknown) => this.error = ApiErrorMessage.of(err, 'Could not delete the version.'),
 		});
 	}
 

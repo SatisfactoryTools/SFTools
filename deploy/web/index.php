@@ -8,8 +8,6 @@
 final class PageHeadInjector
 {
 
-	private const DEFAULT_API_URL = 'https://api.new.satisfactorytools.com';
-
 	/** Search engines index this host only; the others redirect to it. */
 	private const CANONICAL_ORIGIN = 'https://www.satisfactorytools.com';
 
@@ -70,7 +68,12 @@ final class PageHeadInjector
 			return;
 		}
 
-		$curl = curl_init($this->apiUrl() . '/v1/auth/oauth/' . $match[1] . '/prefetch');
+		$apiUrl = $this->apiUrl();
+		if ($apiUrl === null) {
+			return;
+		}
+
+		$curl = curl_init($apiUrl . '/v1/auth/oauth/' . $match[1] . '/prefetch');
 		curl_setopt_array($curl, [
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_POST => true,
@@ -104,11 +107,12 @@ final class PageHeadInjector
 		return $params;
 	}
 
-	private function apiUrl(): string
+	/** No default: a fork's deploy must not reach the official API unless it says so. */
+	private function apiUrl(): ?string
 	{
 		$configured = $_SERVER['SFTOOLS_API_URL'] ?? $_SERVER['REDIRECT_SFTOOLS_API_URL'] ?? getenv('SFTOOLS_API_URL');
 
-		return rtrim(is_string($configured) && $configured !== '' ? $configured : self::DEFAULT_API_URL, '/');
+		return is_string($configured) && $configured !== '' ? rtrim($configured, '/') : null;
 	}
 
 	/**
@@ -119,7 +123,11 @@ final class PageHeadInjector
 	 */
 	private function fetchMeta(string $path): ?array
 	{
-		$url = $this->apiUrl() . '/v1/meta?path=' . rawurlencode($path);
+		$apiUrl = $this->apiUrl();
+		if ($apiUrl === null) {
+			return null;
+		}
+		$url = $apiUrl . '/v1/meta?path=' . rawurlencode($path);
 
 		if (function_exists('curl_init')) {
 			$curl = curl_init($url);

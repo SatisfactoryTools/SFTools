@@ -9,44 +9,44 @@ import {PlanSettings} from '@src/Model/Planner/PlanSettings';
 import {ProductionRequest} from '@src/Model/Planner/ProductionRequest';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 
-/** Matches the default weight new input rows get in the calculator's Input tab. */
-const INPUT_WEIGHT = 0.001;
-
-/** The old tools' stock resourceMax tables (1.0 and 0.8/U8): a limit equal to one of these was never touched by the user and is dropped in favour of this app's defaults. */
-const OLD_DEFAULT_LIMITS: ReadonlyArray<Record<string, number>> = [
-	{
-		Desc_OreIron_C: 92100,
-		Desc_OreCopper_C: 36900,
-		Desc_Stone_C: 69900,
-		Desc_Coal_C: 42300,
-		Desc_OreGold_C: 15000,
-		Desc_LiquidOil_C: 12600,
-		Desc_RawQuartz_C: 13500,
-		Desc_Sulfur_C: 10800,
-		Desc_OreBauxite_C: 12300,
-		Desc_OreUranium_C: 2100,
-		Desc_NitrogenGas_C: 12000,
-		Desc_SAM_C: 10200,
-	},
-	{
-		Desc_OreIron_C: 70380,
-		Desc_OreCopper_C: 28860,
-		Desc_Stone_C: 52860,
-		Desc_Coal_C: 30120,
-		Desc_OreGold_C: 11040,
-		Desc_LiquidOil_C: 11700,
-		Desc_RawQuartz_C: 10500,
-		Desc_Sulfur_C: 6840,
-		Desc_OreBauxite_C: 9780,
-		Desc_OreUranium_C: 2100,
-		Desc_NitrogenGas_C: 12000,
-		Desc_SAM_C: 0,
-	},
-];
-
 @Injectable({providedIn: 'root'})
 export class OldPlanConverter
 {
+
+	/** Matches the default weight new input rows get in the calculator's Input tab. */
+	private static readonly INPUT_WEIGHT = 0.001;
+
+	/** The old tools' stock resourceMax tables (1.0 and 0.8/U8): a limit equal to one of these was never touched by the user and is dropped in favour of this app's defaults. */
+	private static readonly OLD_DEFAULT_LIMITS: ReadonlyArray<Record<string, number>> = [
+		{
+			Desc_OreIron_C: 92100,
+			Desc_OreCopper_C: 36900,
+			Desc_Stone_C: 69900,
+			Desc_Coal_C: 42300,
+			Desc_OreGold_C: 15000,
+			Desc_LiquidOil_C: 12600,
+			Desc_RawQuartz_C: 13500,
+			Desc_Sulfur_C: 10800,
+			Desc_OreBauxite_C: 12300,
+			Desc_OreUranium_C: 2100,
+			Desc_NitrogenGas_C: 12000,
+			Desc_SAM_C: 10200,
+		},
+		{
+			Desc_OreIron_C: 70380,
+			Desc_OreCopper_C: 28860,
+			Desc_Stone_C: 52860,
+			Desc_Coal_C: 30120,
+			Desc_OreGold_C: 11040,
+			Desc_LiquidOil_C: 11700,
+			Desc_RawQuartz_C: 10500,
+			Desc_Sulfur_C: 6840,
+			Desc_OreBauxite_C: 9780,
+			Desc_OreUranium_C: 2100,
+			Desc_NitrogenGas_C: 12000,
+			Desc_SAM_C: 0,
+		},
+	];
 
 	public constructor(
 		private readonly planManager: PlanManager,
@@ -84,7 +84,7 @@ export class OldPlanConverter
 				unknown.push(row.item);
 				continue;
 			}
-			inputs.push({itemClassName: row.item, amount: row.amount, weight: INPUT_WEIGHT});
+			inputs.push({itemClassName: row.item, amount: row.amount, weight: OldPlanConverter.INPUT_WEIGHT});
 		}
 
 		const plan = {
@@ -171,7 +171,7 @@ export class OldPlanConverter
 			if (className === SpecialClasses.WaterItem || typeof value !== 'number' || value >= Number.MAX_SAFE_INTEGER) {
 				continue;
 			}
-			if (OLD_DEFAULT_LIMITS.some(table => table[className] === value)) {
+			if (OldPlanConverter.OLD_DEFAULT_LIMITS.some(table => table[className] === value)) {
 				continue;
 			}
 			limits[className] = value;

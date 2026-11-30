@@ -4,12 +4,12 @@ import {SaveFileContents} from '@src/Model/SaveFile/SaveFileContents';
 import {SaveFileWorkerRequest} from '@src/Model/SaveFile/Worker/SaveFileWorkerRequest';
 import {SaveFileWorkerResponse} from '@src/Model/SaveFile/Worker/SaveFileWorkerResponse';
 
-const PARSE_TIMEOUT_MS = 120_000;
-
 /** Saves are tens of MB and the parser is synchronous, so each parse gets its own worker: unsubscribing terminates it and completion frees the memory. */
 @Injectable({providedIn: 'root'})
 export class SaveFileService
 {
+
+	private static readonly PARSE_TIMEOUT_MS = 120_000;
 
 	public parse(file: File): Observable<SaveFileContents>
 	{
@@ -19,8 +19,8 @@ export class SaveFileService
 				{type: 'module'},
 			);
 			const timeoutId = setTimeout(() => {
-				subscriber.error(new Error(`Reading the save file took too long (${Math.round(PARSE_TIMEOUT_MS / 1000)} s) and was stopped.`));
-			}, PARSE_TIMEOUT_MS);
+				subscriber.error(new Error(`Reading the save file took too long (${Math.round(SaveFileService.PARSE_TIMEOUT_MS / 1000)} s) and was stopped.`));
+			}, SaveFileService.PARSE_TIMEOUT_MS);
 
 			worker.addEventListener('message', ({data}: MessageEvent<SaveFileWorkerResponse>) => {
 				if (data.error !== null) {

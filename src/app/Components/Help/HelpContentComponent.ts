@@ -12,10 +12,6 @@ import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
 import {HelpImageViewerService} from '@src/Model/Help/HelpImageViewerService';
 import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 
-const FILE_NAME = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
-
-let tooltipCounter = 0;
-
 /** HelpMarkdownRenderer drops raw HTML and emits only known markup - hence the sanitizer bypass, without which Angular would strip the data attributes the click handler needs. */
 @Component({
 	selector: 'help-content',
@@ -188,6 +184,9 @@ let tooltipCounter = 0;
 export class HelpContentComponent implements HelpLinkResolver, OnDestroy
 {
 
+	private static readonly FILE_NAME = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+	private static tooltipCounter = 0;
+
 	private tooltip: {anchor: HTMLElement, loader: ComponentLoader<TooltipContainerComponent>} | null = null;
 
 	private readonly markdownSignal = signal('');
@@ -248,7 +247,7 @@ export class HelpContentComponent implements HelpLinkResolver, OnDestroy
 		}
 		this.hideTooltip();
 
-		const id = `help-tooltip-${++tooltipCounter}`;
+		const id = `help-tooltip-${++HelpContentComponent.tooltipCounter}`;
 		const loader = this.loaders
 			.createLoader<TooltipContainerComponent>(new ElementRef(anchor), this.viewContainer, this.domRenderer)
 			.provide({provide: TooltipConfig, useValue: this.tooltipConfig});
@@ -408,7 +407,7 @@ export class HelpContentComponent implements HelpLinkResolver, OnDestroy
 		this.imageViewer.open({
 			src: image.currentSrc === '' ? image.src : image.currentSrc,
 			alt,
-			caption: caption !== '' ? caption : (FILE_NAME.test(alt) ? '' : alt),
+			caption: caption !== '' ? caption : (HelpContentComponent.FILE_NAME.test(alt) ? '' : alt),
 		});
 	}
 

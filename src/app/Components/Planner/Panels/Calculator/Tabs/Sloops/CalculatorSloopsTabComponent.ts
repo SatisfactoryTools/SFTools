@@ -68,18 +68,14 @@ export class CalculatorSloopsTabComponent
 
 	public setMaxSloops(value: number): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings || !isFinite(value)) return;
+		if (!isFinite(value)) return;
 		const sloops = Math.max(0, Math.round(value));
-		this.planManager.updateActiveSettings({...settings, maxSloops: sloops > 0 ? sloops : undefined});
+		this.planManager.patchActiveSettings({maxSloops: sloops > 0 ? sloops : undefined});
 	}
 
 	public setAccuracy(accuracy: SloopAccuracy): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (settings) {
-			this.planManager.updateActiveSettings({...settings, sloopAccuracy: accuracy});
-		}
+		this.planManager.patchActiveSettings({sloopAccuracy: accuracy});
 	}
 
 }

@@ -3,16 +3,16 @@ import {Building} from '@src/Model/Data/Entities/Building';
 import {GroupingMode} from '@src/Model/Planner/GroupingMode';
 import {MachineGroup} from '@src/Model/Planner/Solver/Response/MachineGroup';
 
-const MAX_CLOCK = 250;
-
 @Injectable({providedIn: 'root'})
 export class MachineGroupNormalizer
 {
 
+	private static readonly MAX_CLOCK = 250;
+
 	/** Rounds UP so a normalized group never produces less than the fraction it replaces. */
 	public roundClock(value: number): number
 	{
-		return Math.min(MAX_CLOCK, Math.max(1, Math.ceil(value * 10000 - 1e-7) / 10000));
+		return Math.min(MachineGroupNormalizer.MAX_CLOCK, Math.max(1, Math.ceil(value * 10000 - 1e-7) / 10000));
 	}
 
 	public clampSloops(sloops: number, machine: Building): number
@@ -53,7 +53,7 @@ export class MachineGroupNormalizer
 		const total = target * 100;
 		const exact = this.roundClock(total / count);
 		const isWhole = Math.abs(exact - Math.round(exact)) < 1e-9;
-		if (count === 1 || mode === 'clock-equally' || isWhole || exact <= 1 || exact >= MAX_CLOCK) {
+		if (count === 1 || mode === 'clock-equally' || isWhole || exact <= 1 || exact >= MachineGroupNormalizer.MAX_CLOCK) {
 			return [{machines: count, clockSpeed: exact, sloops}];
 		}
 		switch (mode) {
@@ -69,7 +69,7 @@ export class MachineGroupNormalizer
 			case 'overclock-last': {
 				const main = Math.floor(exact);
 				const last = this.roundClock(total - (count - 1) * main);
-				return total - (count - 1) * main > MAX_CLOCK
+				return total - (count - 1) * main > MachineGroupNormalizer.MAX_CLOCK
 					? [{machines: count, clockSpeed: exact, sloops}]
 					: [{machines: count - 1, clockSpeed: main, sloops}, {machines: 1, clockSpeed: last, sloops}];
 			}
@@ -109,7 +109,7 @@ export class MachineGroupNormalizer
 	{
 		const whole = Math.floor(amount + 1e-9);
 		const remainder = amount - whole;
-		const headroom = MAX_CLOCK - clockSpeed;
+		const headroom = MachineGroupNormalizer.MAX_CLOCK - clockSpeed;
 		if (whole === 0 || remainder <= 1e-9 || headroom <= 1e-9) {
 			return this.fromFractionalAmount(amount, clockSpeed, sloops);
 		}

@@ -12,6 +12,7 @@ import {OAuthFlowStore} from '@src/Model/Auth/OAuthFlowStore';
 import {OAuthPendingFlow} from '@src/Model/Auth/OAuthPendingFlow';
 import {OAuthProviders} from '@src/Model/Auth/OAuthProviders';
 import {AppLinks} from '@src/Model/Desktop/AppLinks';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	templateUrl: './OAuthCallbackComponent.html',
@@ -70,12 +71,12 @@ export class OAuthCallbackComponent
 			next: response => this.handle(response),
 			error: (err: HttpErrorResponse) => {
 				this.confirming = false;
-				const body = err.error as OAuthCallbackResponse & {error?: string} | null;
+				const body = err.error as OAuthCallbackResponse | null;
 				if (err.status === 409 && body?.confirmRequired) {
 					this.confirmRequired = true;
 					return;
 				}
-				const message = body?.error ?? `Signing in with ${this.providerLabel} failed. Please try again.`;
+				const message = ApiErrorMessage.of(err, `Signing in with ${this.providerLabel} failed. Please try again.`);
 				if (this.confirmRequired && err.status === 400 && message.startsWith('The code does not match')) {
 					this.confirmError = message;
 					return;

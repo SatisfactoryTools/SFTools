@@ -59,10 +59,7 @@ export class CalculatorByproductsTabComponent
 
 	private persist(disabled: Set<string>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			disabledByproducts: disabled.size > 0 ? [...disabled].sort() : undefined,
 		});
 	}

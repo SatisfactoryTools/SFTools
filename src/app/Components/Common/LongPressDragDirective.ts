@@ -1,14 +1,14 @@
 import {Directive, EventEmitter, HostListener, Input, OnDestroy, Output} from '@angular/core';
 
-const HOLD_MS = 500;
-const MOVE_TOLERANCE = 10;
-
 /** A finger starts no native HTML drag, so holding the host picks it up. Shares the hold with LongPressContextMenuDirective: lifting leaves the menu, moving drags. */
 @Directive({
 	selector: '[longPressDrag]',
 })
 export class LongPressDragDirective implements OnDestroy
 {
+
+	private static readonly HOLD_MS = 500;
+	private static readonly MOVE_TOLERANCE = 10;
 
 	@Input() public longPressDrag: boolean | '' = '';
 
@@ -45,7 +45,7 @@ export class LongPressDragDirective implements OnDestroy
 				this.held = true;
 				this.dragPick.emit();
 			}
-		}, HOLD_MS);
+		}, LongPressDragDirective.HOLD_MS);
 	}
 
 	@HostListener('touchmove', ['$event'])
@@ -55,7 +55,7 @@ export class LongPressDragDirective implements OnDestroy
 		if (!this.start || !touch) {
 			return;
 		}
-		const far = Math.hypot(touch.clientX - this.start.x, touch.clientY - this.start.y) > MOVE_TOLERANCE;
+		const far = Math.hypot(touch.clientX - this.start.x, touch.clientY - this.start.y) > LongPressDragDirective.MOVE_TOLERANCE;
 		if (!this.held) {
 			// Still waiting for the hold: this is the list being scrolled.
 			if (far) {

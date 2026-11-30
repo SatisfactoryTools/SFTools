@@ -9,11 +9,6 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {OldGameVersion} from '@src/Model/OldTools/OldGameVersion';
 import {OldToolsShareService} from '@src/Model/OldTools/OldToolsShareService';
 
-const OLD_VERSIONS: ReadonlyArray<OldGameVersion> = ['0.8', '1.0', '1.0-ficsmas'];
-const CODEX_SECTIONS: ReadonlyArray<string> = ['items', 'buildings', 'schematics'];
-
-const DATA_WAIT_MS = 8000;
-
 /** Old versions map to the current public release of the same flavour (FICSMAS or regular), since the old data versions no longer exist. Hashbang links are unwrapped in main.ts before the router runs. */
 @Component({
 	changeDetection: ChangeDetectionStrategy.Eager,
@@ -26,6 +21,10 @@ const DATA_WAIT_MS = 8000;
 })
 export class LegacyUrlRedirectComponent implements OnDestroy
 {
+
+	private static readonly OLD_VERSIONS: ReadonlyArray<OldGameVersion> = ['0.8', '1.0', '1.0-ficsmas'];
+	private static readonly CODEX_SECTIONS: ReadonlyArray<string> = ['items', 'buildings', 'schematics'];
+	private static readonly DATA_WAIT_MS = 8000;
 
 	private subscription: Subscription | null = null;
 
@@ -40,7 +39,7 @@ export class LegacyUrlRedirectComponent implements OnDestroy
 	{
 		const segments = route.snapshot.url.map(segment => segment.path);
 		const query = route.snapshot.queryParams;
-		const oldVersion = OLD_VERSIONS.find(version => version === segments[0]) ?? null;
+		const oldVersion = LegacyUrlRedirectComponent.OLD_VERSIONS.find(version => version === segments[0]) ?? null;
 		const path = oldVersion === null ? segments : segments.slice(1);
 		this.redirect(oldVersion, path, query);
 	}
@@ -88,7 +87,7 @@ export class LegacyUrlRedirectComponent implements OnDestroy
 	// Old codex links use display-name slugs; matching needs the version's data, which only loads once a version is active - so it is activated here and the data waited for.
 	private redirectCodexLink(slug: string, section: string | null, entrySlug: string | null): void
 	{
-		if (section === null || !CODEX_SECTIONS.includes(section)) {
+		if (section === null || !LegacyUrlRedirectComponent.CODEX_SECTIONS.includes(section)) {
 			this.go(['/', slug, 'codex']);
 			return;
 		}
@@ -101,7 +100,7 @@ export class LegacyUrlRedirectComponent implements OnDestroy
 		this.subscription = toObservable(this.versionManager.activeVersionData, {injector: this.injector}).pipe(
 			filter((data): data is Data => data !== null),
 			take(1),
-			timeout({first: DATA_WAIT_MS, with: () => of(null)}),
+			timeout({first: LegacyUrlRedirectComponent.DATA_WAIT_MS, with: () => of(null)}),
 		).subscribe(data => {
 			const className = data === null ? null : this.findClassName(data, section, entrySlug);
 			this.go(className === null ? ['/', slug, 'codex', section] : ['/', slug, 'codex', section, className]);

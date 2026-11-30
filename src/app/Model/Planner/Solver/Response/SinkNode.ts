@@ -22,17 +22,9 @@ export class SinkNode extends ItemAmountNode
 		return 'AWESOME Sink';
 	}
 
-	public toJSON(): object
+	public withAmount(id: string, amount: number): SinkNode
 	{
-		return {
-			type: this.type,
-			id: this.id,
-			itemClassName: this.item.className,
-			amount: this.amount,
-			x: this.x,
-			y: this.y,
-			...this.serializeFlags(),
-		};
+		return new SinkNode(id, amount, this.item);
 	}
 
 }

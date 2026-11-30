@@ -6,11 +6,14 @@ import {CalculatorTabDefinition} from '@src/Components/Planner/Panels/Calculator
 import {CalculatorTabDefinitions} from '@src/Components/Planner/Panels/Calculator/CalculatorTabDefinitions';
 import {RailSize} from '@src/Model/Settings/RailSize';
 import {ShareLinkMode} from '@src/Model/Settings/ShareLinkMode';
+import {PlannerSettings} from '@src/Model/Settings/PlannerSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {TabLabelsMode} from '@src/Model/Settings/TabLabelsMode';
 import {UnmakeableItemsDisplay} from '@src/Model/Settings/UnmakeableItemsDisplay';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
+import {SettingOption} from '@src/Components/Settings/SettingOption';
+import {SettingOptions} from '@src/Components/Settings/SettingOptions';
 import {faTableColumns} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 
@@ -39,7 +42,7 @@ export class SettingsPlannerComponent
 
 	public readonly sectionIcon = faTableColumns;
 
-	public readonly unmakeableItemsOptions: {value: UnmakeableItemsDisplay; label: string; description: string}[] = [
+	public readonly unmakeableItemsOptions: SettingOption<UnmakeableItemsDisplay>[] = [
 		{
 			value: 'show',
 			label: 'Show all items',
@@ -64,14 +67,16 @@ export class SettingsPlannerComponent
 	{
 	}
 
-	public get unmakeableItems(): UnmakeableItemsDisplay
+	public get planner(): PlannerSettings
 	{
-		return this.settings.planner().unmakeableItems;
+		return this.settings.planner();
 	}
 
-	public setUnmakeableItems(value: UnmakeableItemsDisplay): void
+	public set<K extends keyof PlannerSettings>(key: K, value: PlannerSettings[K]): void
 	{
-		this.settings.updatePlanner({unmakeableItems: value});
+		const patch: Partial<PlannerSettings> = {};
+		patch[key] = value;
+		this.settings.updatePlanner(patch);
 	}
 
 	public readonly railSizeOptions: {value: RailSize; label: string}[] = [
@@ -82,58 +87,18 @@ export class SettingsPlannerComponent
 		{value: 'huge', label: 'Huge'},
 	];
 
-	public get railSize(): RailSize
-	{
-		return this.settings.planner().railSize;
-	}
-
-	public setRailSize(value: RailSize): void
-	{
-		this.settings.updatePlanner({railSize: value});
-	}
-
-	public readonly tabLabelsOptions: {value: TabLabelsMode; label: string; description: string}[] = [
+	public readonly tabLabelsOptions: SettingOption<TabLabelsMode>[] = [
 		{value: 'auto', label: 'Fit to width', description: 'Text labels when the whole row fits. Otherwise icons, with a label only on the active tab. A dropdown on narrow panels.'},
 		{value: 'icons', label: 'Icons only', description: 'Icons, with a label only on the active tab. A dropdown on narrow panels.'},
 		{value: 'labels', label: 'Always labels', description: 'A text label on every tab, on more rows when needed. A dropdown on panels too narrow even for icons.'},
 	];
 
-	public get tabLabels(): TabLabelsMode
-	{
-		return this.settings.planner().tabLabels;
-	}
-
-	public setTabLabels(value: TabLabelsMode): void
-	{
-		this.settings.updatePlanner({tabLabels: value});
-	}
-
 	public get tabLabelsDescription(): string
 	{
-		return this.tabLabelsOptions.find(option => option.value === this.tabLabels)?.description ?? '';
-	}
-
-	public get tabBadges(): boolean
-	{
-		return this.settings.planner().tabBadges;
-	}
-
-	public setTabBadges(value: boolean): void
-	{
-		this.settings.updatePlanner({tabBadges: value});
+		return SettingOptions.describe(this.tabLabelsOptions, this.planner.tabLabels);
 	}
 
 	public readonly tabDefinitions: readonly CalculatorTabDefinition[] = CalculatorTabDefinitions.ALL;
-
-	public get groupTabs(): boolean
-	{
-		return this.settings.planner().groupTabs;
-	}
-
-	public setGroupTabs(value: boolean): void
-	{
-		this.settings.updatePlanner({groupTabs: value});
-	}
 
 	public isMainTab(tab: CalculatorTab): boolean
 	{
@@ -152,70 +117,20 @@ export class SettingsPlannerComponent
 		this.settings.updatePlanner({moreTabs: main ? moreTabs : [...moreTabs, tab]});
 	}
 
-	public get helpButtons(): boolean
-	{
-		return this.settings.planner().helpButtons;
-	}
-
-	public setHelpButtons(value: boolean): void
-	{
-		this.settings.updatePlanner({helpButtons: value});
-	}
-
-	public get modLabels(): boolean
-	{
-		return this.settings.planner().modLabels;
-	}
-
-	public setModLabels(value: boolean): void
-	{
-		this.settings.updatePlanner({modLabels: value});
-	}
-
-	public get supporterHearts(): boolean
-	{
-		return this.settings.planner().supporterHearts;
-	}
-
-	public setSupporterHearts(value: boolean): void
-	{
-		this.settings.updatePlanner({supporterHearts: value});
-	}
-
-	public readonly shareLinkOptions: {value: ShareLinkMode; label: string; description: string}[] = [
+	public readonly shareLinkOptions: SettingOption<ShareLinkMode>[] = [
 		{value: 'snapshot', label: 'Send a snapshot', description: 'A copy of the plan as it is now. It never changes. Works without an account.'},
 		{value: 'live', label: 'Send the plan itself', description: 'The other person sees it read-only, with your later changes. Folders and plans saved only on this device are still sent as a snapshot.'},
 		{value: 'ask', label: 'Ask each time', description: 'Share opens a window where you pick the kind of link.'},
 	];
 
-	public get shareLink(): ShareLinkMode
-	{
-		return this.settings.planner().shareLink;
-	}
-
-	public setShareLink(value: ShareLinkMode): void
-	{
-		this.settings.updatePlanner({shareLink: value});
-	}
-
 	public get shareLinkDescription(): string
 	{
-		return this.shareLinkOptions.find(option => option.value === this.shareLink)?.description ?? '';
-	}
-
-	public get keepShareWindowOpen(): boolean
-	{
-		return this.settings.planner().keepShareWindowOpen;
-	}
-
-	public setKeepShareWindowOpen(value: boolean): void
-	{
-		this.settings.updatePlanner({keepShareWindowOpen: value});
+		return SettingOptions.describe(this.shareLinkOptions, this.planner.shareLink);
 	}
 
 	public get unmakeableItemsDescription(): string
 	{
-		return this.unmakeableItemsOptions.find(option => option.value === this.unmakeableItems)?.description ?? '';
+		return SettingOptions.describe(this.unmakeableItemsOptions, this.planner.unmakeableItems);
 	}
 
 	public async resetPanels(): Promise<void>

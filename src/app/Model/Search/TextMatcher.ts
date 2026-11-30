@@ -3,12 +3,12 @@ import {InitialsMatch} from '@src/Model/Search/InitialsMatch';
 import {SearchFragment} from '@src/Model/Search/SearchFragment';
 import {SearchMatch} from '@src/Model/Search/SearchMatch';
 
-const SNIPPET_CONTEXT = 36;
-const MIN_INITIALS_LENGTH = 2;
-
 @Injectable({providedIn: 'root'})
 export class TextMatcher
 {
+
+	private static readonly SNIPPET_CONTEXT = 36;
+	private static readonly MIN_INITIALS_LENGTH = 2;
 
 	public static readonly SCORE_NAME_EXACT = 100;
 	public static readonly SCORE_NAME_PREFIX = 80;
@@ -134,7 +134,7 @@ export class TextMatcher
 	private matchInitials(query: string, name: string): InitialsMatch | null
 	{
 		const words = [...name.matchAll(/[a-z0-9]+/gi)];
-		if (query.length < MIN_INITIALS_LENGTH || query.length > words.length) {
+		if (query.length < TextMatcher.MIN_INITIALS_LENGTH || query.length > words.length) {
 			return null;
 		}
 
@@ -189,8 +189,8 @@ export class TextMatcher
 
 	private snippet(description: string, index: number, length: number): SearchFragment[]
 	{
-		const start = Math.max(0, index - SNIPPET_CONTEXT);
-		const end = Math.min(description.length, index + length + SNIPPET_CONTEXT * 2);
+		const start = Math.max(0, index - TextMatcher.SNIPPET_CONTEXT);
+		const end = Math.min(description.length, index + length + TextMatcher.SNIPPET_CONTEXT * 2);
 
 		const fragments: SearchFragment[] = [];
 		const prefix = (start > 0 ? '…' : '') + this.flattenWhitespace(description.slice(start, index));

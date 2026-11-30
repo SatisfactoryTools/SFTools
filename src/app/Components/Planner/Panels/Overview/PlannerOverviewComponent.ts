@@ -30,12 +30,13 @@ import {ResourceConversionRecipeResolver} from '@src/Model/Planner/ResourceConve
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
 
 @Component({
 	selector: 'planner-overview',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerOverviewComponent.html',
-	imports: [ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
+	imports: [PluralPipe, ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
 	styles: [`
 		.overview-grid {
 			container-type: inline-size;

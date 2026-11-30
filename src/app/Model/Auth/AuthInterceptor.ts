@@ -7,6 +7,8 @@ import {TokenResponse} from '@src/Model/API/Schema/Auth/TokenResponse';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {AuthenticatedRequest} from '@src/Model/Auth/AuthenticatedRequest';
 import {NotificationService} from '@src/Model/NotificationService';
+import {ApiUrl} from '@src/Model/API/ApiUrl';
+import {Plural} from '@src/Model/Plural';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor
@@ -19,9 +21,6 @@ export class AuthInterceptor implements HttpInterceptor
 	private refreshInFlight: Observable<string> | null = null;
 	private readonly bypassHttp: HttpClient;
 
-	// Static files: a Bearer would only force a CORS preflight that Apache's folder config has to answer.
-	private static readonly STATIC_PREFIXES = ['/data/', '/desktop/'];
-
 	public constructor(
 		private readonly authService: AuthService,
 		private readonly notificationService: NotificationService,
@@ -33,7 +32,7 @@ export class AuthInterceptor implements HttpInterceptor
 
 	public intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>>
 	{
-		if (!req.url.startsWith(env.apiUrl) || AuthInterceptor.isStaticFile(req.url)) {
+		if (!ApiUrl.isApi(req.url) || ApiUrl.isStaticFile(req.url)) {
 			return next.handle(req);
 		}
 
@@ -62,11 +61,6 @@ export class AuthInterceptor implements HttpInterceptor
 		);
 	}
 
-	private static isStaticFile(url: string): boolean
-	{
-		return AuthInterceptor.STATIC_PREFIXES.some(prefix => url.startsWith(env.apiUrl + prefix));
-	}
-
 	private withToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknown>
 	{
 		return req.clone({setHeaders: {Authorization: `Bearer ${token}`}});
@@ -82,7 +76,7 @@ export class AuthInterceptor implements HttpInterceptor
 					const rescued = this.authService.clearSession();
 					this.notificationService.show(rescued === 0
 						? 'You were signed out. Please sign in again.'
-						: `You were signed out. ${rescued} plan${rescued === 1 ? '' : 's'} changed offline were not saved to your account yet. They are kept on this computer.`, 10_000);
+						: `You were signed out. ${Plural.count(rescued, 'plan')} changed offline were not saved to your account yet. They are kept on this computer.`, 10_000);
 				}
 				return throwError(() => err);
 			}),

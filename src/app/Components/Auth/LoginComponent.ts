@@ -8,6 +8,7 @@ import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderB
 import {AuthApiService} from '@src/Model/API/AuthApiService';
 import {AuthReturnUrlService} from '@src/Model/Auth/AuthReturnUrlService';
 import {AuthService} from '@src/Model/Auth/AuthService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	selector: 'auth-login',
@@ -48,7 +49,7 @@ export class LoginComponent
 				void this.router.navigateByUrl(this.returnUrl);
 			},
 			error: (err: HttpErrorResponse) => {
-				this.error = (err.error as {error?: string})?.error ?? 'Login failed. Please try again.';
+				this.error = ApiErrorMessage.of(err, 'Login failed. Please try again.');
 				this.loading = false;
 			},
 		});

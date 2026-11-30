@@ -1,10 +1,10 @@
 import {Injectable} from '@angular/core';
-import {SharedFolderNode} from '@src/Model/API/Schema/Shares/SharedFolderNode';
 import {SharedPlanNode} from '@src/Model/API/Schema/Shares/SharedPlanNode';
 import {SharePayload} from '@src/Model/API/Schema/Shares/SharePayload';
 import {PlanFileRoot} from '@src/Model/PlanFiles/PlanFileRoot';
 import {Folder} from '@src/Model/Planner/Folder';
 import {Plan} from '@src/Model/Planner/Plan';
+import {PlanSettingsNormalizer} from '@src/Model/Planner/PlanSettingsNormalizer';
 import {ShareHydration} from '@src/Model/Shares/ShareHydration';
 import {SharedPlanData} from '@src/Model/Shares/SharedPlanData';
 import {PortableFolderNode} from '@src/Model/Shares/PortableFolderNode';
@@ -17,53 +17,26 @@ export class SharePayloadHydrator
 
 	public hydrate(payload: SharePayload): ShareHydration
 	{
-		const idMap = new Map<string, string>();
-		if (payload.type === 'folder') {
-			this.mapFolderIds(payload.root as SharedFolderNode, idMap);
-		} else {
-			this.mapPlanIds(payload.root as SharedPlanNode, idMap);
-		}
-
-		const folders: Folder[] = [];
-		const plans: Plan[] = [];
-		if (payload.type === 'folder') {
-			this.copyFolder(payload.root as SharedFolderNode, null, idMap, folders, plans);
-		} else {
-			this.copyPlan(payload.root as SharedPlanNode, null, null, idMap, plans);
-		}
-
-		return {folders, plans, idMap};
+		return this.hydrateRoots([{type: payload.type, node: payload.root}]);
 	}
 
 	/** Hydrated under its ORIGINAL ids: the address bar, the active plan and the store must agree, and nothing can collide (an owner never gets here). */
 	public hydrateLivePlan(root: SharedPlanNode): ShareHydration
 	{
-		const idMap = new Map<string, string>();
-		this.mapPlanIds(root, idMap, false);
-
-		const plans: Plan[] = [];
-		this.copyPlan(root, null, null, idMap, plans);
-
-		return {folders: [], plans, idMap};
+		return this.hydrateRoots([{type: 'plan', node: root}], false);
 	}
 
 	public hydratePlanCopy(root: SharedPlanNode): ShareHydration
 	{
-		const idMap = new Map<string, string>();
-		this.mapPlanIds(root, idMap);
-
-		const plans: Plan[] = [];
-		this.copyPlan(root, null, null, idMap, plans);
-
-		return {folders: [], plans, idMap};
+		return this.hydrateRoots([{type: 'plan', node: root}]);
 	}
 
-	public hydrateRoots(roots: readonly PlanFileRoot[]): ShareHydration
+	public hydrateRoots(roots: readonly PlanFileRoot[], fresh = true): ShareHydration
 	{
 		const idMap = new Map<string, string>();
 		roots.forEach(root => root.type === 'folder'
 			? this.mapFolderIds(root.node as PortableFolderNode, idMap)
-			: this.mapPlanIds(root.node as PortablePlanNode, idMap));
+			: this.mapPlanIds(root.node as PortablePlanNode, idMap, fresh));
 
 		const folders: Folder[] = [];
 		const plans: Plan[] = [];
@@ -105,7 +78,7 @@ export class SharePayloadHydrator
 			id: idMap.get(node.id)!,
 			name: node.name,
 			parentId,
-			settings: data.settings ?? null,
+			settings: data.settings ? PlanSettingsNormalizer.normalize(data.settings) : null,
 			fixedGroups: data.settings ? data.fixedGroups ?? [] : [],
 			resourcePool: data.resourcePool ?? false,
 			order: data.order,
@@ -135,10 +108,10 @@ export class SharePayloadHydrator
 			name: node.name,
 			folderId,
 			parentPlanId,
-			settings: {
+			settings: PlanSettingsNormalizer.normalize({
 				...data.settings,
 				calculationMode: data.settings?.calculationMode ?? 'automatic',
-			},
+			}),
 			requests: data.requests ?? [],
 			inputs: data.inputs ?? [],
 			graph: this.remapGraph(data.graph ?? null, idMap),

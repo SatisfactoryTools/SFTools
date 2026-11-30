@@ -19,14 +19,15 @@ import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ProductionSolverService} from '@src/Model/Planner/ProductionSolverService';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
-
-/** The old solver in the API answers in well under a second; anything longer is a stuck request. */
-const LEGACY_SOLVE_TIMEOUT_MS = 40_000;
+import {Plural} from '@src/Model/Plural';
 
 /** Provided by the planner, not the root: the graph layout is the planner's. */
 @Injectable()
 export class OldPlanImporter
 {
+
+	/** The old solver in the API answers in well under a second; anything longer is a stuck request. */
+	private static readonly LEGACY_SOLVE_TIMEOUT_MS = 40_000;
 
 	public constructor(
 		private readonly converter: OldPlanConverter,
@@ -88,13 +89,13 @@ export class OldPlanImporter
 
 	public announce(count: number, folderName: string, verb: 'Imported' | 'Copied'): void
 	{
-		this.notifications.showSuccess(`${verb} ${count} plan${count === 1 ? '' : 's'} from the old Satisfactory Tools into "${folderName}".`);
+		this.notifications.showSuccess(`${verb} ${Plural.count(count, 'plan')} from the old Satisfactory Tools into "${folderName}".`);
 	}
 
 	private async solveTheOldWay(source: OldProductionData, sourceVersion: OldGameVersion): Promise<Record<string, number> | undefined>
 	{
 		try {
-			return await firstValueFrom(this.legacySolver.solve(source.request, sourceVersion).pipe(timeout(LEGACY_SOLVE_TIMEOUT_MS)));
+			return await firstValueFrom(this.legacySolver.solve(source.request, sourceVersion).pipe(timeout(OldPlanImporter.LEGACY_SOLVE_TIMEOUT_MS)));
 		} catch {
 			return undefined;
 		}

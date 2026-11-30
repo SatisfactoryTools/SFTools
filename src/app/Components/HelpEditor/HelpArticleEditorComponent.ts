@@ -27,6 +27,8 @@ import {HelpTopicStatus} from '@src/Model/Help/HelpTopicStatus';
 import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 import {NotificationService} from '@src/Model/NotificationService';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
+import {Plural} from '@src/Model/Plural';
 
 @Component({
 	templateUrl: './HelpArticleEditorComponent.html',
@@ -105,11 +107,16 @@ export class HelpArticleEditorComponent
 	public position = 0;
 	public published = false;
 
-	public readonly body = signal('');
-	public readonly topics = signal<HelpTopicEntry[]>([]);
-	public readonly categories = signal<HelpEditorCategory[]>([]);
-	public readonly images = signal<HelpEditorImage[]>([]);
-	public readonly saving = signal(false);
+	private readonly bodySignal = signal('');
+	public readonly body = this.bodySignal.asReadonly();
+	private readonly topicsSignal = signal<HelpTopicEntry[]>([]);
+	public readonly topics = this.topicsSignal.asReadonly();
+	private readonly categoriesSignal = signal<HelpEditorCategory[]>([]);
+	public readonly categories = this.categoriesSignal.asReadonly();
+	private readonly imagesSignal = signal<HelpEditorImage[]>([]);
+	public readonly images = this.imagesSignal.asReadonly();
+	private readonly savingSignal = signal(false);
+	public readonly saving = this.savingSignal.asReadonly();
 
 	private readonly foldState: CollapsibleSections;
 
@@ -127,6 +134,8 @@ export class HelpArticleEditorComponent
 
 	public readonly topicGroups = computed(() => this.coverage.groups(this.allArticles()));
 
+	public readonly topicCountLabel = computed(() => Plural.count(this.topics().length, 'topic'));
+
 	public constructor(
 		private readonly confirmDialog: ConfirmDialogService,
 		private readonly api: HelpEditorApiService,
@@ -142,7 +151,7 @@ export class HelpArticleEditorComponent
 	{
 		this.foldState = new CollapsibleSections(collapsedSections, 'help-article');
 		this.api.listCategories().subscribe({
-			next: categories => this.categories.set(categories),
+			next: categories => this.categoriesSignal.set(categories),
 			error: () => undefined,
 		});
 		this.api.listArticles().subscribe({
@@ -175,6 +184,11 @@ export class HelpArticleEditorComponent
 		return this.categories().find(option => option.id === this.category)?.name ?? '';
 	}
 
+	public setBody(value: string): void
+	{
+		this.bodySignal.set(value);
+	}
+
 	public onTitleChange(value: string): void
 	{
 		this.title = value;
@@ -191,17 +205,17 @@ export class HelpArticleEditorComponent
 
 	public addTopic(): void
 	{
-		this.topics.update(topics => [...topics, {topic: '', anchor: ''}]);
+		this.topicsSignal.update(topics => [...topics, {topic: '', anchor: ''}]);
 	}
 
 	public setTopic(index: number, topic: string): void
 	{
-		this.topics.update(topics => topics.map((entry, i) => i === index ? {...entry, topic} : entry));
+		this.topicsSignal.update(topics => topics.map((entry, i) => i === index ? {...entry, topic} : entry));
 	}
 
 	public setTopicAnchor(index: number, anchor: string): void
 	{
-		this.topics.update(topics => topics.map((entry, i) => i === index ? {...entry, anchor} : entry));
+		this.topicsSignal.update(topics => topics.map((entry, i) => i === index ? {...entry, anchor} : entry));
 	}
 
 	public takenElsewhere(status: HelpTopicStatus): boolean
@@ -221,14 +235,14 @@ export class HelpArticleEditorComponent
 
 	public removeTopic(index: number): void
 	{
-		this.topics.update(topics => topics.filter((entry, i) => i !== index));
+		this.topicsSignal.update(topics => topics.filter((entry, i) => i !== index));
 	}
 
 	public save(): void
 	{
 		const article = this.articleSignal();
 		const input = this.input();
-		this.saving.set(true);
+		this.savingSignal.set(true);
 
 		const request = article === null
 			? this.api.createArticle(input)
@@ -236,7 +250,7 @@ export class HelpArticleEditorComponent
 
 		request.subscribe({
 			next: saved => {
-				this.saving.set(false);
+				this.savingSignal.set(false);
 				this.fill(saved);
 				// Published state and the manifest both changed under the reader.
 				this.help.load();
@@ -246,7 +260,7 @@ export class HelpArticleEditorComponent
 				}
 			},
 			error: error => {
-				this.saving.set(false);
+				this.savingSignal.set(false);
 				this.fail(error, 'The article could not be saved.');
 			},
 		});
@@ -302,7 +316,7 @@ export class HelpArticleEditorComponent
 		const selected = body.slice(start, end);
 		const inner = selected === '' ? placeholder : selected;
 
-		this.body.set(body.slice(0, start) + before + inner + after + body.slice(end));
+		this.bodySignal.set(body.slice(0, start) + before + inner + after + body.slice(end));
 		if (input === undefined) {
 			return;
 		}
@@ -381,7 +395,7 @@ export class HelpArticleEditorComponent
 	private loadImages(): void
 	{
 		this.api.listImages().subscribe({
-			next: images => this.images.set(images),
+			next: images => this.imagesSignal.set(images),
 			error: () => undefined,
 		});
 	}
@@ -398,8 +412,8 @@ export class HelpArticleEditorComponent
 		this.category = article.category;
 		this.position = article.position;
 		this.published = article.published;
-		this.body.set(article.body ?? '');
-		this.topics.set(Object.entries(article.topics).map(([topic, anchor]) => ({topic, anchor})));
+		this.bodySignal.set(article.body ?? '');
+		this.topicsSignal.set(Object.entries(article.topics).map(([topic, anchor]) => ({topic, anchor})));
 	}
 
 	private input(): HelpEditorArticleInput
@@ -438,8 +452,7 @@ export class HelpArticleEditorComponent
 
 	private fail(error: unknown, fallback: string): void
 	{
-		const message = (error as {error?: {error?: string}})?.error?.error;
-		this.notifications.show(message !== undefined && message !== '' ? message : fallback);
+		this.notifications.show(ApiErrorMessage.of(error, fallback));
 	}
 
 }

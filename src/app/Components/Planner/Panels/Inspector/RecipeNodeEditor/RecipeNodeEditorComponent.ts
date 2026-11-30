@@ -1,9 +1,8 @@
 import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faLock, faLockOpen, faRotateLeft, faXmark} from '@fortawesome/free-solid-svg-icons';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime} from 'rxjs/operators';
+import {faRotateLeft, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -31,16 +30,16 @@ import {MachineGroup} from '@src/Model/Planner/Solver/Response/MachineGroup';
 import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
+import {DebouncedApply} from '@src/Components/Planner/Panels/Inspector/DebouncedApply';
+import {NodeLockButtonComponent} from '@src/Components/Planner/Panels/Inspector/NodeLockButtonComponent';
 import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
-
-const APPLY_DEBOUNCE_MS = 400;
 
 @Component({
 	selector: 'recipe-node-editor',
 	templateUrl: './RecipeNodeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, InspectorMenuButtonComponent, FormsModule, BsDropdownModule, FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, ClockSpeedInputComponent, HelpButtonComponent, GoToNodeButtonComponent],
+	imports: [ModLabelComponent, InspectorMenuButtonComponent, FormsModule, NgTemplateOutlet, BsDropdownModule, FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, ClockSpeedInputComponent, HelpButtonComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
 	styles: [`
 		@container panel (max-width: 300px) {
 			.groups-table td.stack-grow {
@@ -164,8 +163,6 @@ const APPLY_DEBOUNCE_MS = 400;
 export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 {
 
-	public readonly faLock = faLock;
-	public readonly faLockOpen = faLockOpen;
 	public readonly faRotateLeft = faRotateLeft;
 	public readonly faXmark = faXmark;
 
@@ -223,9 +220,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 	/** Apply runs against this rather than the `node` input: a pending apply must flush against the node that was edited. */
 	private loadedNode: RecipeNode | null = null;
 
-	private readonly applySubject = new Subject<void>();
-	private readonly applySubscription: Subscription;
-	private applyPending = false;
+	private readonly apply = new DebouncedApply(() => this.applyDraft());
 
 	public constructor(
 		private readonly actions: PlannerActionsService,
@@ -239,9 +234,6 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		public readonly rateFormatter: RateFormatter,
 	)
 	{
-		this.applySubscription = this.applySubject
-			.pipe(debounceTime(APPLY_DEBOUNCE_MS))
-			.subscribe(() => this.applyDraft());
 	}
 
 	/** The same node arriving as a new instance keeps the draft; it is only re-tracked so the next apply sees its current lock state. */
@@ -251,7 +243,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 			this.loadedNode = this.node;
 			return;
 		}
-		this.flushPendingApply();
+		this.apply.flush();
 		this.load(this.node);
 	}
 
@@ -304,7 +296,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		if (!product || !newProduct) {
 			return;
 		}
-		this.flushPendingApply();
+		this.apply.flush();
 		const sameMachine = recipe.producedIn.find(machine => machine.className === node.machine.className);
 		const machine = sameMachine ?? recipe.producedIn[0];
 		const followsPlan = node.build.rest.clockSpeed === this.clocks.forRecipe(node.recipe, node.machine);
@@ -333,20 +325,12 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 
 	public ngOnDestroy(): void
 	{
-		this.flushPendingApply();
-		this.applySubscription.unsubscribe();
+		this.apply.destroy();
 	}
 
 	public get recipeIcon(): string | null
 	{
 		return this.editedNode.recipe.products[0]?.item.icon ?? null;
-	}
-
-	public get lockTooltip(): string
-	{
-		return this.node.locked
-			? 'Locked. Click to unlock.'
-			: 'Not locked. Click to lock.';
 	}
 
 	public get selectedMachine(): Building | null
@@ -388,11 +372,6 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		return this.restMachines === null ? this.restClockSpeed : (this.restGroups[0]?.clockSpeed ?? this.restClockSpeed);
 	}
 
-	public get restNeeded(): boolean
-	{
-		return this.restGroups.length > 0;
-	}
-
 	public get usesPlanClockSpeed(): boolean
 	{
 		return this.restClockSpeed === this.planClockSpeed;
@@ -425,11 +404,6 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		return budget - this.sloopBudget.usedByLockedNodes(others) - this.totalSloops;
 	}
 
-	public shardsOf(group: MachineGroup): number
-	{
-		return group.machines * Formulas.powerShards(group.clockSpeed);
-	}
-
 	public get efficiency(): number
 	{
 		const capacity = Formulas.groupCapacity(this.previewGroups);
@@ -453,11 +427,6 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		return Math.max(1, Math.ceil(target * 100 / 250 - 1e-9));
 	}
 
-	public toggleLock(): void
-	{
-		this.actions.requestNodeLock({nodeIds: [this.node.id], locked: !this.node.locked});
-	}
-
 	public onInputRateChange(index: number): void
 	{
 		const machine = this.selectedMachine;
@@ -469,7 +438,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		const target = (rate / ingredient.amount) / this.referenceCycles(machine);
 		this.outputUnits = this.builder.outputForTarget(this.draftBuild(), target, machine);
 		this.refresh({kind: 'input', index});
-		this.scheduleApply();
+		this.apply.schedule();
 	}
 
 	public onOutputRateChange(index: number): void
@@ -482,7 +451,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		}
 		this.outputUnits = (rate / product.amount) / this.referenceCycles(machine);
 		this.refresh({kind: 'output', index});
-		this.scheduleApply();
+		this.apply.schedule();
 	}
 
 	public onMachineChange(): void
@@ -501,7 +470,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		this.restSloops = this.normalizer.clampSloops(this.restSloops, machine);
 		this.draftMachine = machine;
 		this.refresh();
-		this.scheduleApply();
+		this.apply.schedule();
 	}
 
 	public setMode(mode: GroupingMode): void
@@ -605,7 +574,7 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 	public onBuildChange(): void
 	{
 		this.refresh();
-		this.scheduleApply();
+		this.apply.schedule();
 	}
 
 	public autofill(): void
@@ -676,27 +645,9 @@ export class RecipeNodeEditorComponent implements OnChanges, OnDestroy
 		return isFinite(value) && value > 0 ? Formulas.clampClock(value) : fallback;
 	}
 
-	private scheduleApply(): void
-	{
-		this.applyPending = true;
-		this.applySubject.next();
-	}
-
-	private flushPendingApply(): void
-	{
-		if (this.applyPending) {
-			this.applyDraft();
-		}
-	}
-
 	/** Every edit here is a decision the solver would not make, so it locks the node. */
 	private applyDraft(): void
 	{
-		if (!this.applyPending) {
-			return;
-		}
-		this.applyPending = false;
-
 		const node = this.loadedNode;
 		const machine = this.selectedMachine;
 		const build = this.draftBuild();

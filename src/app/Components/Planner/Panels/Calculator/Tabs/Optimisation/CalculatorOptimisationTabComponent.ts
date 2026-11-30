@@ -213,17 +213,14 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 
 	private update(partial: Partial<OptimisationSettings>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			optimisation: {
 				// Persist the effective flags explicitly so a partial edit never flips the absent-means-default fields by accident.
 				rawResources: this.resourcesEnabled,
 				power: this.powerEnabled,
 				machines: this.machinesEnabled,
 				inputs: this.inputsEnabled,
-				...settings.optimisation,
+				...this.optimisation(),
 				...partial,
 			},
 		});

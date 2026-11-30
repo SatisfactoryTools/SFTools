@@ -78,19 +78,7 @@ export class PlannerSettingsComponent
 
 	public get machines(): Building[]
 	{
-		const data = this.versionManager.activeVersionData();
-		if (!data) {
-			return [];
-		}
-		const seen = new Set<string>();
-		const machines: Building[] = [];
-		data.recipes.forEach(recipe => recipe.producedIn.forEach(machine => {
-			if (!seen.has(machine.className)) {
-				seen.add(machine.className);
-				machines.push(machine);
-			}
-		}));
-		return machines.sort((a, b) => a.name.localeCompare(b.name));
+		return this.versionManager.activeVersionData()?.getProductionMachines() ?? [];
 	}
 
 	public isMachineEnabled(machine: Building): boolean
@@ -126,10 +114,7 @@ export class PlannerSettingsComponent
 
 	public setDefaultGroupingMode(mode: GroupingMode): void
 	{
-		const settings = this.editedSettings();
-		if (settings) {
-			this.planManager.updateActiveSettings({...settings, defaultGroupingMode: mode});
-		}
+		this.planManager.patchActiveSettings({defaultGroupingMode: mode});
 	}
 
 	public enableFolderSettings(): void
@@ -173,10 +158,7 @@ export class PlannerSettingsComponent
 		if (!settings) {
 			return;
 		}
-		this.planManager.updateActiveSettings({
-			...settings,
-			graph: {...this.graphLayout.resolve(settings.graph), ...changes},
-		});
+		this.planManager.patchActiveSettings({graph: {...this.graphLayout.resolve(settings.graph), ...changes}});
 	}
 
 }

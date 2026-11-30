@@ -4,7 +4,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faBars, faChevronLeft, faChevronRight, faShareNodes, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {FloatingGroup} from '@src/Components/Planner/Panel/FloatingGroup';
 import {PanelContentAreaComponent} from '@src/Components/Planner/Panel/PanelContentAreaComponent';
-import {MOBILE_NAV_HEIGHT, PanelLayoutService, STATUS_BAR_HEIGHT} from '@src/Components/Planner/Panel/PanelLayoutService';
+import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {ShareDialogService} from '@src/Components/Planner/Share/ShareDialogService';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {PanelSide} from '@src/Components/Planner/Panel/PanelSide';
@@ -14,11 +14,6 @@ import {PlannerFloatingWindowComponent} from '@src/Components/Planner/Panel/Plan
 import {PlannerRailComponent} from '@src/Components/Planner/Panel/PlannerRailComponent';
 import {PlannerStatusBarComponent} from '@src/Components/Planner/StatusBar/PlannerStatusBarComponent';
 import {PlannerZoomControlsComponent} from '@src/Components/Planner/ZoomControls/PlannerZoomControlsComponent';
-
-const STATUS = STATUS_BAR_HEIGHT;
-const MOBILE_NAV = MOBILE_NAV_HEIGHT;
-const MOBILE_HEAD = 44;
-const MOBILE_BREAKPOINT = 768;
 
 @Component({
 	selector: 'planner-panel-container',
@@ -53,7 +48,7 @@ const MOBILE_BREAKPOINT = 768;
 		.mob-nav-wrap {
 			position: absolute;
 			left: 0; right: 0; bottom: 0;
-			height: ${MOBILE_NAV}px;
+			height: ${PanelLayoutService.MOBILE_NAV_HEIGHT}px;
 			background: #1b2834;
 			border-top: 1px solid #34475a;
 			pointer-events: auto;
@@ -135,14 +130,14 @@ const MOBILE_BREAKPOINT = 768;
 		.mob-zoom {
 			position: absolute;
 			left: 12px;
-			bottom: ${MOBILE_NAV + 12}px;
+			bottom: ${PanelLayoutService.MOBILE_NAV_HEIGHT + 12}px;
 			pointer-events: auto;
 			z-index: 7;
 		}
 		.mob-head {
 			position: absolute;
 			left: 0; right: 0; top: 0;
-			height: ${MOBILE_HEAD}px;
+			height: ${PlannerPanelContainerComponent.MOBILE_HEAD}px;
 			display: flex;
 			align-items: center;
 			gap: 8px;
@@ -164,7 +159,7 @@ const MOBILE_BREAKPOINT = 768;
 		.mob-head-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		.mob-view {
 			position: absolute;
-			left: 0; right: 0; top: ${MOBILE_HEAD}px; bottom: ${MOBILE_NAV}px;
+			left: 0; right: 0; top: ${PlannerPanelContainerComponent.MOBILE_HEAD}px; bottom: ${PanelLayoutService.MOBILE_NAV_HEIGHT}px;
 			background: #213040;
 			overflow-y: auto;
 			overflow-x: hidden;
@@ -198,6 +193,9 @@ const MOBILE_BREAKPOINT = 768;
 })
 export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 {
+
+	private static readonly MOBILE_HEAD = 44;
+	private static readonly MOBILE_BREAKPOINT = 768;
 
 	public readonly faBars = faBars;
 	public readonly faShareNodes = faShareNodes;
@@ -273,14 +271,14 @@ export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 	private measureAndUpdate(): void
 	{
 		const el = this.elementRef.nativeElement;
-		const mobile = el.clientWidth < MOBILE_BREAKPOINT;
+		const mobile = el.clientWidth < PlannerPanelContainerComponent.MOBILE_BREAKPOINT;
 		this.isMobileSignal.set(mobile);
 		this.layout.setMobile(mobile);
 		if (!mobile) {
 			const rect = el.getBoundingClientRect();
 			this.layout.updateAvailableSpace(
 				el.clientWidth - this.layout.railWidth(),
-				el.clientHeight - STATUS,
+				el.clientHeight - PanelLayoutService.STATUS_BAR_HEIGHT,
 				rect.left + this.layout.railWidth(),
 				rect.top,
 			);
@@ -351,7 +349,7 @@ export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 		const sizes = this.layout.sizes();
 		const l = this.layout.railWidth() + (this.leftOpen() ? sizes.left : 0);
 		const r = this.rightOpen() ? sizes.right : 0;
-		return `position:absolute;left:${l}px;right:${r}px;bottom:0;height:${STATUS}px;pointer-events:auto;z-index:8;`;
+		return `position:absolute;left:${l}px;right:${r}px;bottom:0;height:${PanelLayoutService.STATUS_BAR_HEIGHT}px;pointer-events:auto;z-index:8;`;
 	}
 
 	public get canvasHintStyle(): string
@@ -360,7 +358,7 @@ export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 		const l = this.layout.railWidth() + (this.leftOpen() ? sizes.left : 0);
 		const r = this.rightOpen() ? sizes.right : 0;
 		const t = this.topOpen() ? sizes.top : 0;
-		return `position:absolute;left:${l}px;right:${r}px;top:${t}px;bottom:${STATUS}px;pointer-events:none;z-index:6;`;
+		return `position:absolute;left:${l}px;right:${r}px;top:${t}px;bottom:${PanelLayoutService.STATUS_BAR_HEIGHT}px;pointer-events:none;z-index:6;`;
 	}
 
 	public get breadcrumbStyle(): string
@@ -376,7 +374,7 @@ export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 	{
 		const sizes = this.layout.sizes();
 		const l = this.layout.railWidth() + (this.leftOpen() ? sizes.left : 0) + 12;
-		return `position:absolute;left:${l}px;bottom:${STATUS + 12}px;pointer-events:auto;z-index:7;`;
+		return `position:absolute;left:${l}px;bottom:${PanelLayoutService.STATUS_BAR_HEIGHT + 12}px;pointer-events:auto;z-index:7;`;
 	}
 
 	public floatWrapStyle(group: FloatingGroup, stackIndex: number): string

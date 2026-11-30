@@ -1,6 +1,6 @@
 @if (dialog.request(); as request) {
-	<div class="confirm-backdrop" hotkeyBlock (click)="answer(false)">
-		<div class="confirm-dialog card" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title ?? 'Confirm'" (click)="$event.stopPropagation()">
+	<app-modal [zIndex]="1095" [sheetOnPhone]="true" [closeOnEscape]="false" (dismiss)="answer(false)">
+		<div class="confirm-dialog card" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title ?? 'Confirm'">
 			@if (request.title) {
 				<div class="card-header fw-semibold">{{ request.title }}</div>
 			}
@@ -17,5 +17,5 @@
 				>{{ request.confirmLabel ?? 'OK' }}</button>
 			</div>
 		</div>
-	</div>
+	</app-modal>
 }

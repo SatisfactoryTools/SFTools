@@ -1,11 +1,11 @@
-import {Component, ChangeDetectionStrategy, computed, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, Signal, signal, HostListener} from '@angular/core';
+import {Component, ChangeDetectionStrategy, computed, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, Signal, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCheck, faCopy, faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
 import {ClipboardService} from '@src/Model/ClipboardService';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {Version} from '@src/Model/API/Schema/Version';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -22,24 +22,14 @@ import {SaveSettingsMapper} from '@src/Model/SaveFile/SaveSettingsMapper';
 import {SaveSettingsMapResult} from '@src/Model/SaveFile/SaveSettingsMapResult';
 import {SaveWorldMapper} from '@src/Model/SaveFile/SaveWorldMapper';
 import {SaveWorldMapResult} from '@src/Model/SaveFile/SaveWorldMapResult';
-
-type LoadFromSaveState = 'idle' | 'parsing' | 'ready' | 'error';
+import {LoadFromSaveState} from '@src/Components/Planner/Panels/Calculator/LoadFromSaveState';
 
 @Component({
 	selector: 'load-from-save-dialog',
 	templateUrl: './LoadFromSaveDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, RouterLink, InfoNoteComponent, HotkeyBlockDirective],
+	imports: [FaIconComponent, FormsModule, RouterLink, InfoNoteComponent, ModalComponent],
 	styles: `
-		.save-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.save-dialog {
 			width: min(560px, calc(100vw - 2rem));
 			max-height: calc(100dvh - 2rem);
@@ -66,13 +56,6 @@ export class LoadFromSaveDialogComponent implements OnInit, OnDestroy
 	/** Only the parts that were ticked: the target's settings may have changed while the dialog was open. */
 	@Output() public readonly apply = new EventEmitter<Partial<PlanSettings> | null>();
 	@Output() public readonly close = new EventEmitter<void>();
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		this.close.emit();
-	}
-
 
 	public readonly faTriangleExclamation = faTriangleExclamation;
 

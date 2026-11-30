@@ -7,12 +7,12 @@ import {OldPlanImporter} from '@src/Model/OldTools/OldPlanImporter';
 import {OldToolsLocalStorageService} from '@src/Model/OldTools/OldToolsLocalStorageService';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 
-const FOLDER_NAME = 'From the old Satisfactory Tools';
-
 /** Provided by the planner, not the root: the graph layout is the planner's. */
 @Injectable()
 export class OldToolsAutoImportService
 {
+
+	private static readonly FOLDER_NAME = 'From the old Satisfactory Tools';
 
 	private readonly requestedSignal = signal(false);
 	private started = false;
@@ -64,7 +64,7 @@ export class OldToolsAutoImportService
 		}
 
 		if (plans.length > 0) {
-			const folder = this.importer.fileIntoFolder(plans, FOLDER_NAME);
+			const folder = this.importer.fileIntoFolder(plans, OldToolsAutoImportService.FOLDER_NAME);
 			this.importer.announce(plans.length, folder.name, 'Copied');
 		}
 		// Remembered even when nothing could be converted: the lines will not

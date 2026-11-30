@@ -1,23 +1,14 @@
 import {Component, ChangeDetectionStrategy, OnDestroy, OnInit} from '@angular/core';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 import {FocusOnInitDirective} from '@src/Components/Common/FocusOnInitDirective';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 
 @Component({
 	selector: 'confirm-dialog',
 	templateUrl: './ConfirmDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FocusOnInitDirective, HotkeyBlockDirective],
+	imports: [FocusOnInitDirective, ModalComponent],
 	styles: `
-		.confirm-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.5);
-			z-index: 1095;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
 		.confirm-dialog {
 			width: min(460px, calc(100vw - 2rem));
 		}
@@ -27,9 +18,6 @@ import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective'
 		}
 		/* Phones: a sheet along the bottom edge, in thumb reach, with buttons big enough to tap. */
 		@media (max-width: 575.98px) {
-			.confirm-backdrop {
-				align-items: flex-end;
-			}
 			.confirm-dialog {
 				width: 100%;
 				padding-bottom: env(safe-area-inset-bottom);

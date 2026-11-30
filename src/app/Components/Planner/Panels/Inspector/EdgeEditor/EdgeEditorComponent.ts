@@ -2,8 +2,6 @@ import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCheck} from '@fortawesome/free-solid-svg-icons';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime} from 'rxjs/operators';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
@@ -14,9 +12,8 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {GraphEdgeKey} from '@src/Model/Planner/Graph/GraphEdgeKey';
 import {RateFormatter} from '@src/Model/RateFormatter';
+import {DebouncedApply} from '@src/Components/Planner/Panels/Inspector/DebouncedApply';
 import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
-
-const APPLY_DEBOUNCE_MS = 400;
 
 @Component({
 	selector: 'edge-editor',
@@ -41,9 +38,7 @@ export class EdgeEditorComponent implements OnChanges, OnDestroy
 	/** A pending apply must flush against the connection the user edited, even after the selection moved on. */
 	private loadedEdge: GraphEdge | null = null;
 
-	private readonly applySubject = new Subject<void>();
-	private readonly applySubscription: Subscription;
-	private applyPending = false;
+	private readonly apply = new DebouncedApply(() => this.applyDraft());
 
 	public constructor(
 		private readonly actions: PlannerActionsService,
@@ -52,9 +47,6 @@ export class EdgeEditorComponent implements OnChanges, OnDestroy
 		private readonly rateFormatter: RateFormatter,
 	)
 	{
-		this.applySubscription = this.applySubject
-			.pipe(debounceTime(APPLY_DEBOUNCE_MS))
-			.subscribe(() => this.applyDraft());
 	}
 
 	public ngOnChanges(): void
@@ -62,25 +54,24 @@ export class EdgeEditorComponent implements OnChanges, OnDestroy
 		// Every render rebuilds the edges, so the same connection comes back as a new object.
 		if (this.loadedEdge !== null && GraphEdgeKey.same(this.loadedEdge, this.edge)) {
 			this.loadedEdge = this.edge;
-			if (!this.applyPending) {
+			if (!this.apply.pending) {
 				this.amount = this.edge.amount;
 			}
 			return;
 		}
-		this.flushPendingApply();
+		this.apply.flush();
 		this.loadedEdge = this.edge;
 		this.amount = this.edge.amount;
 	}
 
 	public ngOnDestroy(): void
 	{
-		this.flushPendingApply();
-		this.applySubscription.unsubscribe();
+		this.apply.destroy();
 	}
 
 	public get item(): Item | null
 	{
-		return this.versionManager.activeVersionData()?.searchItemByClassName(this.edge.itemClassName) ?? null;
+		return this.versionManager.activeItem(this.edge.itemClassName);
 	}
 
 	public get itemName(): string
@@ -118,24 +109,11 @@ export class EdgeEditorComponent implements OnChanges, OnDestroy
 
 	public onAmountChange(): void
 	{
-		this.applyPending = true;
-		this.applySubject.next();
-	}
-
-	private flushPendingApply(): void
-	{
-		if (this.applyPending) {
-			this.applyDraft();
-		}
+		this.apply.schedule();
 	}
 
 	private applyDraft(): void
 	{
-		if (!this.applyPending) {
-			return;
-		}
-		this.applyPending = false;
-
 		const edge = this.loadedEdge;
 		const amount = this.amount || 0;
 		if (!edge || amount <= 0 || Math.abs(amount - edge.amount) <= 1e-9) {

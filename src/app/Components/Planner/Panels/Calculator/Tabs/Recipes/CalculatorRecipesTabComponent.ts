@@ -19,6 +19,7 @@ import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ResourceConversionRecipeResolver} from '@src/Model/Planner/ResourceConversionRecipeResolver';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
+import {Plural} from '@src/Model/Plural';
 
 @Component({
 	selector: 'calculator-recipes-tab',
@@ -95,7 +96,7 @@ export class CalculatorRecipesTabComponent
 	public get conversionTooltip(): string
 	{
 		const count = this.conversionRecipes.length;
-		return `${count} Converter recipe${count === 1 ? '' : 's'} that turn one raw resource into another`;
+		return `${Plural.count(count, 'Converter recipe')} that turn one raw resource into another`;
 	}
 
 	public toggleConversions(): void
@@ -179,9 +180,7 @@ export class CalculatorRecipesTabComponent
 
 	private persist(enabled: Set<string>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({...settings, enabledRecipes: [...enabled].sort()});
+		this.planManager.patchActiveSettings({enabledRecipes: [...enabled].sort()});
 	}
 
 	private data(): Data | null

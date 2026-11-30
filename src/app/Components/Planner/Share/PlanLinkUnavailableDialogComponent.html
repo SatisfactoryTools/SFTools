@@ -1,5 +1,5 @@
-<div class="link-backdrop" hotkeyBlock (click)="close()">
-	<div class="link-dialog card" (click)="$event.stopPropagation()">
+<app-modal (dismiss)="close()">
+	<div class="link-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
 			<fa-icon [icon]="faLinkSlash" class="opacity-75"></fa-icon>
 			<span class="fw-semibold flex-grow-1">This link does not open a plan</span>
@@ -20,4 +20,4 @@
 			<button type="button" class="btn btn-sm btn-primary" (click)="close()">Close</button>
 		</div>
 	</div>
-</div>
+</app-modal>

@@ -1,59 +1,58 @@
 import {Injectable} from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
-import {env} from '@env/env';
 import {ErrorKind} from '@src/Model/Errors/ErrorKind';
+import {OfficialAppOnlyResponse} from '@src/Model/API/OfficialAppOnlyResponse';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
-
-/** A failed fetch() carries a different message in each browser. Connection trouble has its own offline indicator. */
-const NETWORK_MESSAGES = [
-	'Failed to fetch',
-	'NetworkError when attempting to fetch resource',
-	'Load failed',
-	'The network connection was lost',
-	'The Internet connection appears to be offline',
-];
-
-/** A lazy chunk that is gone after a deploy (or unreachable offline). */
-const CHUNK_MESSAGES = [
-	'Failed to fetch dynamically imported module',
-	'error loading dynamically imported module',
-	'Importing a module script failed',
-];
-
-/**
- * "Script error." is all a browser reveals about an error in another origin's script; the ResizeObserver one is harmless.
- * Firefox throws "Permission denied to access property" when a zone.js timer calls back into an extension's sandbox.
- */
-const BENIGN_MESSAGES = ['Script error', 'ResizeObserver loop', 'Permission denied to access property'];
-
-/**
- * Nothing to fix on our side: browsers without dynamic import() (Pale Moon), the tab running out of memory,
- * and NG04002, which with the '**' routes in place only comes from a hand-made URL naming an outlet the app does not have ("/(aux:x)").
- */
-const UNACTIONABLE_MESSAGES = ['dynamic module import is not implemented', 'out of memory', 'NG04002'];
-
-/**
- * An extension's messaging layer (a writing assistant asking its background page "isPredictionAvailable", "getDictionariesByLanguageId", ...)
- * rejects with this when the page is slow to answer; there is no frame to tell it apart, and no request of ours uses the wording.
- */
-const EXTENSION_REQUEST_TIMEOUT = /^Request timeout [A-Za-z]+$/;
-
-/** The retry banner and the offline indicator already cover these. */
-const UNREACHABLE_STATUSES = [0, 502, 503, 504];
-
-const STACK_URL = /\b[a-z][a-z0-9+.-]*:\/\/[^\s)'"]+/gi;
-
-/** Code evaluated from a string (an extension or userscript calling eval) has "<anonymous>:line:column" frames and no URL. */
-const EVALUATED_FRAME = /<anonymous>:\d+:\d+/;
-
-const EXTENSION_URL = /^(chrome|moz|safari-web|ms-browser)-extension:\/\//;
-
-/** Safari runs userscripts (and some extensions' injected code) as "user-script:N" frames, which have no URL. */
-const USER_SCRIPT_FRAME = /(^|[\s@(])user-script:\d/m;
+import {ApiUrl} from '@src/Model/API/ApiUrl';
 
 @Injectable({providedIn: 'root'})
 export class ErrorClassifier
 {
+
+	/** A failed fetch() carries a different message in each browser. Connection trouble has its own offline indicator. */
+	private static readonly NETWORK_MESSAGES = [
+		'Failed to fetch',
+		'NetworkError when attempting to fetch resource',
+		'Load failed',
+		'The network connection was lost',
+		'The Internet connection appears to be offline',
+	];
+
+	/** A lazy chunk that is gone after a deploy (or unreachable offline). */
+	private static readonly CHUNK_MESSAGES = [
+		'Failed to fetch dynamically imported module',
+		'error loading dynamically imported module',
+		'Importing a module script failed',
+	];
+
+	/**
+	 * "Script error." is all a browser reveals about an error in another origin's script; the ResizeObserver one is harmless.
+	 * Firefox throws "Permission denied to access property" when a zone.js timer calls back into an extension's sandbox.
+	 */
+	private static readonly BENIGN_MESSAGES = ['Script error', 'ResizeObserver loop', 'Permission denied to access property'];
+
+	/**
+	 * Nothing to fix on our side: browsers without dynamic import() (Pale Moon), the tab running out of memory,
+	 * and NG04002, which with the '**' routes in place only comes from a hand-made URL naming an outlet the app does not have ("/(aux:x)").
+	 */
+	private static readonly UNACTIONABLE_MESSAGES = ['dynamic module import is not implemented', 'out of memory', 'NG04002'];
+
+	/**
+	 * An extension's messaging layer (a writing assistant asking its background page "isPredictionAvailable", "getDictionariesByLanguageId", ...)
+	 * rejects with this when the page is slow to answer; there is no frame to tell it apart, and no request of ours uses the wording.
+	 */
+	private static readonly EXTENSION_REQUEST_TIMEOUT = /^Request timeout [A-Za-z]+$/;
+
+	/** The retry banner and the offline indicator already cover these. */
+	private static readonly UNREACHABLE_STATUSES = [0, 502, 503, 504];
+	private static readonly STACK_URL = /\b[a-z][a-z0-9+.-]*:\/\/[^\s)'"]+/gi;
+
+	/** Code evaluated from a string (an extension or userscript calling eval) has "<anonymous>:line:column" frames and no URL. */
+	private static readonly EVALUATED_FRAME = /<anonymous>:\d+:\d+/;
+	private static readonly EXTENSION_URL = /^(chrome|moz|safari-web|ms-browser)-extension:\/\//;
+
+	/** Safari runs userscripts (and some extensions' injected code) as "user-script:N" frames, which have no URL. */
+	private static readonly USER_SCRIPT_FRAME = /(^|[\s@(])user-script:\d/m;
 
 	public constructor(private readonly connectivity: ConnectivityService)
 	{
@@ -62,17 +61,21 @@ export class ErrorClassifier
 	public classify(error: unknown, sourceUrl: string | null): ErrorKind
 	{
 		if (error instanceof HttpErrorResponse) {
-			return UNREACHABLE_STATUSES.includes(error.status) || !this.isOwnUrl(error.url) ? 'ignore' : 'report';
+			// The root banner explains it; a report would be refused the same way.
+			if (OfficialAppOnlyResponse.matches(error)) {
+				return 'ignore';
+			}
+			return ErrorClassifier.UNREACHABLE_STATUSES.includes(error.status) || !this.isOwnUrl(error.url) ? 'ignore' : 'report';
 		}
 		if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
 			return 'ignore';
 		}
 		const message = error instanceof Error ? error.message : String(error);
 		// Before the network messages: Chromium's chunk failure also starts with "Failed to fetch".
-		if (CHUNK_MESSAGES.some(known => message.includes(known))) {
+		if (ErrorClassifier.CHUNK_MESSAGES.some(known => message.includes(known))) {
 			return navigator.onLine && this.connectivity.online() ? 'update' : 'ignore';
 		}
-		if ([...NETWORK_MESSAGES, ...BENIGN_MESSAGES, ...UNACTIONABLE_MESSAGES].some(known => message.includes(known)) || EXTENSION_REQUEST_TIMEOUT.test(message)) {
+		if ([...ErrorClassifier.NETWORK_MESSAGES, ...ErrorClassifier.BENIGN_MESSAGES, ...ErrorClassifier.UNACTIONABLE_MESSAGES].some(known => message.includes(known)) || ErrorClassifier.EXTENSION_REQUEST_TIMEOUT.test(message)) {
 			return 'ignore';
 		}
 		// The router's internal no-match signal, which it turns into NG04002 itself; it only leaks where the engine fails its instanceof check (iOS in-app browsers).
@@ -115,7 +118,7 @@ export class ErrorClassifier
 			return true;
 		}
 		try {
-			return new URL(url, window.location.href).origin === window.location.origin || url.startsWith(env.apiUrl);
+			return new URL(url, window.location.href).origin === window.location.origin || ApiUrl.isApi(url);
 		} catch {
 			return true;
 		}
@@ -127,7 +130,7 @@ export class ErrorClassifier
 	 */
 	private injectedScriptSyntaxError(error: Error): boolean
 	{
-		return error.name === 'SyntaxError' && (error.stack ?? '').replace(error.message, '').match(STACK_URL) === null;
+		return error.name === 'SyntaxError' && (error.stack ?? '').replace(error.message, '').match(ErrorClassifier.STACK_URL) === null;
 	}
 
 	/**
@@ -137,14 +140,14 @@ export class ErrorClassifier
 	private thrownByOthers(error: Error): boolean
 	{
 		const stack = (error.stack ?? '').replace(error.message, '');
-		if (USER_SCRIPT_FRAME.test(stack)) {
+		if (ErrorClassifier.USER_SCRIPT_FRAME.test(stack)) {
 			return true;
 		}
-		const frames = stack.match(STACK_URL);
+		const frames = stack.match(ErrorClassifier.STACK_URL);
 		if (frames === null) {
-			return EVALUATED_FRAME.test(stack);
+			return ErrorClassifier.EVALUATED_FRAME.test(stack);
 		}
-		return EXTENSION_URL.test(frames[0]) || frames.every(url => !this.isOwnScript(url));
+		return ErrorClassifier.EXTENSION_URL.test(frames[0]) || frames.every(url => !this.isOwnScript(url));
 	}
 
 	// Injected inline scripts (Brave's wallet, for one) report the page itself as their source, so only our bundle files count as ours.

@@ -2,21 +2,16 @@ import {AlienPowerAugmenters} from '@src/Model/Planner/AlienPowerAugmenters';
 import {GeothermalGenerators} from '@src/Model/Planner/GeothermalGenerators';
 import {PowerDraw} from '@src/Model/Planner/PowerDraw';
 
-const GEOTHERMAL_AVERAGE: GeothermalGenerators = {impure: 100, normal: 200, pure: 400};
-
-const GEOTHERMAL_SWING = 0.5;
-
-const AUGMENTER_FLAT = 500;
-
-const AUGMENTER_SHARE = 0.1;
-const BOOSTED_SHARE = 0.3;
-
-const AUGMENTER_SLOOPS = 10;
-
-const BOOSTED_MATRIX_RATE = 5;
-
 export class ExtraPower
 {
+
+	private static readonly GEOTHERMAL_AVERAGE: GeothermalGenerators = {impure: 100, normal: 200, pure: 400};
+	private static readonly GEOTHERMAL_SWING = 0.5;
+	private static readonly AUGMENTER_FLAT = 500;
+	private static readonly AUGMENTER_SHARE = 0.1;
+	private static readonly BOOSTED_SHARE = 0.3;
+	private static readonly AUGMENTER_SLOOPS = 10;
+	private static readonly BOOSTED_MATRIX_RATE = 5;
 
 	public static readonly NO_GEYSERS: GeothermalGenerators = {impure: 0, normal: 0, pure: 0};
 
@@ -55,21 +50,21 @@ export class ExtraPower
 		if (!this.oneOffs) {
 			return PowerDraw.ZERO;
 		}
-		const average = this.geysers.impure * GEOTHERMAL_AVERAGE.impure
-			+ this.geysers.normal * GEOTHERMAL_AVERAGE.normal
-			+ this.geysers.pure * GEOTHERMAL_AVERAGE.pure;
-		return PowerDraw.between(average * (1 - GEOTHERMAL_SWING), average * (1 + GEOTHERMAL_SWING));
+		const average = this.geysers.impure * ExtraPower.GEOTHERMAL_AVERAGE.impure
+			+ this.geysers.normal * ExtraPower.GEOTHERMAL_AVERAGE.normal
+			+ this.geysers.pure * ExtraPower.GEOTHERMAL_AVERAGE.pure;
+		return PowerDraw.between(average * (1 - ExtraPower.GEOTHERMAL_SWING), average * (1 + ExtraPower.GEOTHERMAL_SWING));
 	}
 
 	public get flatBonus(): number
 	{
-		return this.oneOffs ? this.augmenters.count * AUGMENTER_FLAT : 0;
+		return this.oneOffs ? this.augmenters.count * ExtraPower.AUGMENTER_FLAT : 0;
 	}
 
 	public get multiplier(): number
 	{
 		const plain = this.augmenters.count - this.augmenters.boosted;
-		return 1 + plain * AUGMENTER_SHARE + this.augmenters.boosted * BOOSTED_SHARE;
+		return 1 + plain * ExtraPower.AUGMENTER_SHARE + this.augmenters.boosted * ExtraPower.BOOSTED_SHARE;
 	}
 
 	public get bonusPercent(): number
@@ -79,12 +74,12 @@ export class ExtraPower
 
 	public get sloopCost(): number
 	{
-		return this.augmenters.count * AUGMENTER_SLOOPS;
+		return this.augmenters.count * ExtraPower.AUGMENTER_SLOOPS;
 	}
 
 	public get matrixDemand(): number
 	{
-		return this.oneOffs ? this.augmenters.boosted * BOOSTED_MATRIX_RATE : 0;
+		return this.oneOffs ? this.augmenters.boosted * ExtraPower.BOOSTED_MATRIX_RATE : 0;
 	}
 
 	public bonus(generated: number): PowerDraw

@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {CrossOriginImageLoader} from '@src/Model/Map/CrossOriginImageLoader';
 import {FactorySiteGrid} from '@src/Model/Map/FactorySite/FactorySiteGrid';
 import {MapBackground} from '@src/Model/Map/MapBackground';
 
@@ -10,6 +11,12 @@ export class FactorySiteMaskLoader
 	private static readonly BLACK_LEVEL = 12;
 
 	private readonly cache = new Map<string, Promise<Uint8Array | null>>();
+
+	public constructor(
+		private readonly images: CrossOriginImageLoader,
+	)
+	{
+	}
 
 	public load(background: MapBackground, grid: FactorySiteGrid): Promise<Uint8Array | null>
 	{
@@ -23,21 +30,17 @@ export class FactorySiteMaskLoader
 	}
 
 	/** A mask that cannot be read only costs looks, so it falls back to none. */
-	private read(background: MapBackground, grid: FactorySiteGrid): Promise<Uint8Array | null>
+	private async read(background: MapBackground, grid: FactorySiteGrid): Promise<Uint8Array | null>
 	{
-		return new Promise(resolve => {
-			const image = new Image();
-			image.crossOrigin = 'anonymous';
-			image.onload = () => {
-				try {
-					resolve(this.sample(image, background, grid));
-				} catch {
-					resolve(null);
-				}
-			};
-			image.onerror = () => resolve(null);
-			image.src = background.overviewUrl;
-		});
+		const image = await this.images.load(background.overviewUrl);
+		if (image === null) {
+			return null;
+		}
+		try {
+			return this.sample(image, background, grid);
+		} catch {
+			return null;
+		}
 	}
 
 	private sample(image: HTMLImageElement, background: MapBackground, grid: FactorySiteGrid): Uint8Array

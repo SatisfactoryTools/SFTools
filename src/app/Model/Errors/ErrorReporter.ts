@@ -5,13 +5,13 @@ import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 
-/** A page stuck in an error loop must not flood the endpoint; the server groups repeats anyway. */
-const REPORTS_PER_PAGE_LOAD = 10;
-
 /** Sends caught errors to the API, which stores them and posts new ones to Discord. */
 @Injectable({providedIn: 'root'})
 export class ErrorReporter
 {
+
+	/** A page stuck in an error loop must not flood the endpoint; the server groups repeats anyway. */
+	private static readonly REPORTS_PER_PAGE_LOAD = 10;
 
 	/** Bypasses the interceptors: a failing report must not retry, refresh tokens or end up in the API call log. */
 	private readonly http: HttpClient;
@@ -35,7 +35,7 @@ export class ErrorReporter
 	 */
 	public report(message: string, details: string, build: string): Promise<boolean>
 	{
-		if (!env.production || !this.enabled() || !this.connectivity.online() || this.sent.has(message) || this.sent.size >= REPORTS_PER_PAGE_LOAD) {
+		if (!env.production || !this.enabled() || !this.connectivity.online() || this.sent.has(message) || this.sent.size >= ErrorReporter.REPORTS_PER_PAGE_LOAD) {
 			return Promise.resolve(false);
 		}
 		this.sent.add(message);

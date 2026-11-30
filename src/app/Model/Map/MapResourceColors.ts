@@ -28,14 +28,14 @@ export class MapResourceColors
 		Desc_NitrogenGas_C: '#b3c7d9',
 	};
 
-	public color(className: string, item: Item | undefined): string
+	public color(className: string, item: Item | null): string
 	{
 		const known = MapResourceColors.COLORS[className];
 		if (known !== undefined) {
 			return known;
 		}
 		// Mod resources: a fluid's colour is better than nothing.
-		if (item !== undefined && item.form !== ItemForm.Solid) {
+		if (item !== null && item.form !== ItemForm.Solid) {
 			const {r, g, b} = item.fluidColor;
 			return `rgb(${r}, ${g}, ${b})`;
 		}

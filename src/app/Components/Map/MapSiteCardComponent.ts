@@ -140,7 +140,7 @@ export class MapSiteCardComponent
 
 	public iconHash(use: FactorySiteResourceUse): string | null
 	{
-		return this.versionManager.activeVersionData()?.iconForClassName(use.className) ?? null;
+		return this.versionManager.activeIcon(use.className);
 	}
 
 	public detail(use: FactorySiteResourceUse): string

@@ -1,3 +1,5 @@
+import {ColorParser} from '@src/Model/ColorParser';
+
 /** Shared by the graph and the Settings previews, so both show the same fill. */
 export class NodeFillResolver
 {
@@ -7,14 +9,9 @@ export class NodeFillResolver
 
 	public static fill(accent: string, strength: number): string
 	{
-		const clean = accent.replace('#', '');
-		const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-		const channel = (offset: number): string => {
-			const value = parseInt(full.slice(offset, offset + 2), 16);
-			const scaled = Math.round(Math.max(0, Math.min(255, (Number.isNaN(value) ? 0 : value) * strength)));
-			return scaled.toString(16).padStart(2, '0');
-		};
-		return `#${channel(0)}${channel(2)}${channel(4)}`;
+		const rgb = ColorParser.rgb(accent) ?? {r: 0, g: 0, b: 0};
+		const channel = (value: number): string => Math.round(Math.max(0, Math.min(255, value * strength))).toString(16).padStart(2, '0');
+		return `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`;
 	}
 
 	/** Expects the #rrggbb form that fill() returns. */

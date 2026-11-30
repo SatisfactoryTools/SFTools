@@ -1,14 +1,14 @@
 import {Directive, ElementRef, HostListener, OnDestroy} from '@angular/core';
 
-const LONG_PRESS_MS = 500;
-const MOVE_TOLERANCE = 10;
-
 /** Android already turns a long press into a native contextmenu, which cancels the timer; touchend is cancelled either way so the synthesized click does not close the menu just opened. */
 @Directive({
 	selector: '[longPressContextMenu]',
 })
 export class LongPressContextMenuDirective implements OnDestroy
 {
+
+	private static readonly LONG_PRESS_MS = 500;
+	private static readonly MOVE_TOLERANCE = 10;
 
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private start: {x: number; y: number} | null = null;
@@ -48,14 +48,14 @@ export class LongPressContextMenuDirective implements OnDestroy
 				}));
 				this.dispatching = false;
 			}
-		}, LONG_PRESS_MS);
+		}, LongPressContextMenuDirective.LONG_PRESS_MS);
 	}
 
 	@HostListener('touchmove', ['$event'])
 	public onTouchMove(event: TouchEvent): void
 	{
 		const touch = event.touches[0];
-		if (this.start && touch && Math.hypot(touch.clientX - this.start.x, touch.clientY - this.start.y) > MOVE_TOLERANCE) {
+		if (this.start && touch && Math.hypot(touch.clientX - this.start.x, touch.clientY - this.start.y) > LongPressContextMenuDirective.MOVE_TOLERANCE) {
 			this.cancel();
 			this.start = null;
 		}

@@ -5,7 +5,6 @@
 final class SitemapRenderer
 {
 
-	private const DEFAULT_API_URL = 'https://api.new.satisfactorytools.com';
 	private const CANONICAL_ORIGIN = 'https://www.satisfactorytools.com';
 	private const CONNECT_TIMEOUT_MS = 1000;
 	private const TIMEOUT_MS = 5000;
@@ -41,8 +40,10 @@ final class SitemapRenderer
 	private function fetchPaths(): ?array
 	{
 		$configured = $_SERVER['SFTOOLS_API_URL'] ?? $_SERVER['REDIRECT_SFTOOLS_API_URL'] ?? getenv('SFTOOLS_API_URL');
-		$apiUrl = rtrim(is_string($configured) && $configured !== '' ? $configured : self::DEFAULT_API_URL, '/');
-		$url = $apiUrl . '/v1/meta/sitemap';
+		if (!is_string($configured) || $configured === '') {
+			return null;
+		}
+		$url = rtrim($configured, '/') . '/v1/meta/sitemap';
 
 		if (function_exists('curl_init')) {
 			$curl = curl_init($url);

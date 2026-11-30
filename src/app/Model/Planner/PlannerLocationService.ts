@@ -5,11 +5,11 @@ import {AuthService} from '@src/Model/Auth/AuthService';
 import {PlannerLocation} from '@src/Model/Planner/PlannerLocation';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.lastPlanner';
-
 @Injectable({providedIn: 'root'})
 export class PlannerLocationService
 {
+
+	private static readonly STORAGE_KEY = 'sftools.lastPlanner';
 
 	private readonly locationSignal = signal<PlannerLocation | null>(null);
 	public readonly location: Signal<PlannerLocation | null> = this.locationSignal.asReadonly();
@@ -42,24 +42,16 @@ export class PlannerLocationService
 	{
 		const location: PlannerLocation = {versionSlug, planId};
 		this.locationSignal.set(location);
-		this.storage.setItem(STORAGE_KEY, JSON.stringify(location));
+		this.storage.setJson(PlannerLocationService.STORAGE_KEY, location);
 	}
 
 	private load(): PlannerLocation | null
 	{
-		const raw = this.storage.getItem(STORAGE_KEY);
-		if (raw === null) {
+		const parsed = this.storage.getJson(PlannerLocationService.STORAGE_KEY) as PlannerLocation | null;
+		if (typeof parsed?.versionSlug !== 'string') {
 			return null;
 		}
-		try {
-			const parsed = JSON.parse(raw) as PlannerLocation;
-			if (typeof parsed?.versionSlug !== 'string') {
-				return null;
-			}
-			return {versionSlug: parsed.versionSlug, planId: typeof parsed.planId === 'string' ? parsed.planId : null};
-		} catch {
-			return null;
-		}
+		return {versionSlug: parsed.versionSlug, planId: typeof parsed.planId === 'string' ? parsed.planId : null};
 	}
 
 }

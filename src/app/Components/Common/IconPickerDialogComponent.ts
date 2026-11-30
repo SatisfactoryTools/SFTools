@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Output, ChangeDetectionStrategy, computed, HostListener} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy, computed} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -10,10 +10,9 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 	selector: 'icon-picker-dialog',
 	templateUrl: './IconPickerDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, GameIconComponent, HotkeyBlockDirective],
+	imports: [FormsModule, GameIconComponent, ModalComponent],
 	styles: [`
-		.icon-picker-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 1060; display: flex; align-items: center; justify-content: center; }
-		.icon-picker-dialog { width: min(560px, 92vw); max-height: 80vh; display: flex; flex-direction: column; }
+		.icon-picker-dialog { width: min(560px, calc(100vw - 2rem)); max-height: 80vh; display: flex; flex-direction: column; }
 		.icon-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; overflow-y: auto; }
 		.icon-picker-cell { display: flex; align-items: center; justify-content: center; padding: 4px; }
 	`],
@@ -24,13 +23,6 @@ export class IconPickerDialogComponent
 	@Output() public readonly pick = new EventEmitter<string>();
 	@Output() public readonly none = new EventEmitter<void>();
 	@Output() public readonly close = new EventEmitter<void>();
-
-	@HostListener('document:keydown.escape')
-	public onEscape(): void
-	{
-		this.close.emit();
-	}
-
 
 	public search = '';
 

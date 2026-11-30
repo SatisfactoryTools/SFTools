@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {Item} from '@src/Model/Data/Entities/Item';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {Folder} from '@src/Model/Planner/Folder';
+import {RawGraphReader} from '@src/Model/Planner/Graph/RawGraphReader';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PoolResourceStatus} from '@src/Model/Planner/Pool/PoolResourceStatus';
@@ -124,23 +125,9 @@ export class ResourcePoolService
 		return total;
 	}
 
-	/** Stored graphs are revived node instances or raw JSON straight from storage, hence the duck typing. */
 	private mineUsage(plan: Plan): Map<string, number>
 	{
-		const builds = this.subplanBuildCounter.totalBuildsOf(plan);
-		const usage = new Map<string, number>();
-		(plan.graph?.nodes ?? []).forEach(node => {
-			const raw = node as unknown as {type?: string; amount?: number; itemClassName?: string; item?: {className?: string}};
-			if (raw.type !== 'mine') {
-				return;
-			}
-			const className = raw.itemClassName ?? raw.item?.className;
-			if (className === undefined || typeof raw.amount !== 'number') {
-				return;
-			}
-			usage.set(className, (usage.get(className) ?? 0) + raw.amount * builds);
-		});
-		return usage;
+		return RawGraphReader.mineAmounts(plan.graph, this.subplanBuildCounter.totalBuildsOf(plan));
 	}
 
 }

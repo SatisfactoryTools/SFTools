@@ -1,153 +1,27 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCloud, faCodeCompare, faDesktop} from '@fortawesome/free-solid-svg-icons';
-import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {SettingsDiffRow} from '@src/Components/Settings/SettingsDiffRow';
-import {CalculatorTab} from '@src/Components/Planner/Panels/Calculator/CalculatorTab';
-import {CalculatorTabDefinitions} from '@src/Components/Planner/Panels/Calculator/CalculatorTabDefinitions';
-import {SettingsFieldLabel} from '@src/Components/Settings/SettingsFieldLabel';
-import {AccountSettings} from '@src/Model/Settings/AccountSettings';
-import {GraphSettings} from '@src/Model/Settings/GraphSettings';
+import {SettingsFieldLabels} from '@src/Components/Settings/SettingsFieldLabels';
 import {NodeColors} from '@src/Model/Settings/NodeColors';
-import {NumberSettings} from '@src/Model/Settings/NumberSettings';
-import {MapSettings} from '@src/Model/Settings/MapSettings';
-import {PlanDefaultsSettings} from '@src/Model/Settings/PlanDefaultsSettings';
-import {PlannerSettings} from '@src/Model/Settings/PlannerSettings';
+import {SettingsFieldLabel} from '@src/Components/Settings/SettingsFieldLabel';
 import {HotkeyCatalog} from '@src/Model/Hotkeys/HotkeyCatalog';
 import {HotkeyFormatter} from '@src/Model/Hotkeys/HotkeyFormatter';
 import {HotkeyOverrides} from '@src/Model/Hotkeys/HotkeyOverrides';
 import {SettingsConflictService} from '@src/Model/Settings/SettingsConflictService';
-
-const YES_NO = (value: unknown): string => value ? 'Yes' : 'No';
-const DECIMALS = (value: unknown): string => `${value} decimals`;
-const PERCENT = (value: unknown): string => `${Math.round(Number(value) * 100)}%`;
-const CHOICE = (labels: Record<string, string>) => (value: unknown): string => labels[String(value)] ?? String(value);
-
-// Typed as Record<keyof …> on purpose: adding a settings field without a
-// label here is a compile error, so the dialog can never silently skip one.
-const NUMBER_LABELS: Record<keyof NumberSettings, SettingsFieldLabel> = {
-	decimalSeparator: {label: 'Decimal separator', format: CHOICE({dot: 'Dot (1234.5)', comma: 'Comma (1234,5)'})},
-	itemAmountPrecision: {label: 'Decimal places for item amounts', format: DECIMALS},
-	clockSpeedPrecision: {label: 'Decimal places for clock speeds', format: DECIMALS},
-	machineCountPrecision: {label: 'Decimal places for machine counts', format: DECIMALS},
-	powerDisplay: {label: 'Power display', format: CHOICE({scaled: 'Bigger units (MW/GW/TW)', mw: 'Megawatts only'})},
-	showFluidUnit: {label: 'Show fluid m³ unit', format: YES_NO},
-};
-
-const GRAPH_LABELS: Record<Exclude<keyof GraphSettings, 'nodeAccentColors'>, SettingsFieldLabel> = {
-	sloopGlow: {label: 'Sloop glow', format: YES_NO},
-	simplifyWhenZoomedOut: {label: 'Simplify the graph when zoomed out', format: YES_NO},
-	showEdgeItemIcons: {label: 'Item icons on connections', format: YES_NO},
-	showEdgeLabelBoxes: {label: 'Box behind connection labels', format: YES_NO},
-	edgeColor: {label: 'Connection colour', format: value => String(value)},
-	edgeLabelBoxBorder: {label: 'Connection label box outline', format: value => value === null ? 'Same as connection' : String(value)},
-	edgeLabelBoxFill: {label: 'Connection label box fill', format: value => String(value)},
-	edgeWidth: {label: 'Connection line thickness', format: value => `${value} px`},
-	edgeArrowSize: {label: 'Connection arrow size', format: value => `${value} px`},
-	autoDoneConnections: {label: 'Mark connections done along with their nodes', format: YES_NO},
-	showNodeItemIcons: {label: 'Item icons on nodes', format: YES_NO},
-	showNodeBuildingIcons: {label: 'Building icons on nodes', format: YES_NO},
-	showSubplanItemIcons: {label: 'Input/output icons on subplans', format: YES_NO},
-	showSloopCornerIcon: {label: 'Sloop icon in node corner', format: YES_NO},
-	machineDisplay: {
-		label: 'Machine count display',
-		format: CHOICE({
-			'total-and-groups': 'Machine total and groups',
-			'decimal': 'Decimal machine count',
-			'percent': 'Total clock percentage',
-			'groups-only': 'Machine groups only',
-		}),
-	},
-	nodeScale: {label: 'Node size', format: PERCENT},
-	edgeScale: {label: 'Connection label size', format: PERCENT},
-	nodeFillAmount: {label: 'Node fill strength', format: PERCENT},
-};
-
-const PLANNER_LABELS: Record<keyof PlannerSettings, SettingsFieldLabel> = {
-	unmakeableItems: {
-		label: 'Items the plan cannot produce',
-		format: CHOICE({show: 'Show all', strike: 'Cross out', hide: 'Hide'}),
-	},
-	railSize: {
-		label: 'Action bar size',
-		format: CHOICE({tiny: 'Tiny', small: 'Small', normal: 'Normal', large: 'Large', huge: 'Huge'}),
-	},
-	tabBadges: {label: 'Counts on the production request tabs', format: YES_NO},
-	tabLabels: {
-		label: 'Production request tab labels',
-		format: CHOICE({auto: 'Fit to width', icons: 'Icons only', labels: 'Always labels'}),
-	},
-	groupTabs: {label: 'Less-used production request tabs under More', format: YES_NO},
-	moreTabs: {
-		label: 'Tabs listed under More',
-		format: value => (value as CalculatorTab[]).map(tab => CalculatorTabDefinitions.labelOf(tab)).join(', ') || 'None',
-	},
-	helpButtons: {label: 'Help buttons next to settings and tools', format: YES_NO},
-	modLabels: {label: 'Mod labels on recipes, items and buildings', format: YES_NO},
-	supporterHearts: {label: 'Hearts on plans shared by supporters', format: YES_NO},
-	shareLink: {label: 'What Share sends', format: CHOICE({snapshot: 'A snapshot', live: 'The plan itself', ask: 'Ask each time'})},
-	keepShareWindowOpen: {label: 'Keep the share window open', format: YES_NO},
-};
-
-const MAP_LABELS: Record<keyof MapSettings, SettingsFieldLabel> = {
-	coordinates: {label: 'Map coordinates', format: CHOICE({game: 'As in the game', engine: 'Engine units'})},
-	arachnophobia: {label: 'Arachnophobia mode', format: YES_NO},
-};
-
-const PLAN_DEFAULTS_LABELS: Record<keyof PlanDefaultsSettings, SettingsFieldLabel> = {
-	alternateRecipes: {label: 'Alternate recipes on by default', format: YES_NO},
-	conversionRecipes: {label: 'Resource conversion recipes on by default', format: YES_NO},
-	graphDirection: {label: 'Default graph direction', format: CHOICE({left: 'Left to right', down: 'Top to bottom', right: 'Right to left', up: 'Bottom to top'})},
-	graphEdgeShape: {label: 'Default connection shape', format: CHOICE({multisegment: 'With corners', straight: 'Straight'})},
-	graphNodeSpacing: {label: 'Default node spacing'},
-	graphLayerSpacing: {label: 'Default layer spacing'},
-	groupingMode: {
-		label: 'Default machine grouping',
-		format: CHOICE({
-			'underclock-last': 'Underclock the last machine',
-			'overclock-last': 'Overclock the last machine',
-			'clock-equally': 'Same clock for all',
-			'no-clocking': 'Whole machines only',
-		}),
-	},
-};
-
-const ACCOUNT_LABELS: Record<keyof AccountSettings, SettingsFieldLabel> = {
-	signInPrompts: {label: 'Sign-in reminders', format: YES_NO},
-	errorReports: {label: 'Send error reports', format: YES_NO},
-};
-
-const NODE_COLOR_LABELS: Record<keyof NodeColors, string> = {
-	recipe: 'Recipe colour',
-	generator: 'Generator colour',
-	augmenter: 'Alien power augmenter colour',
-	sink: 'Sink colour',
-	mine: 'Mine colour',
-	input: 'Input colour',
-	product: 'Product colour',
-	byproduct: 'Byproduct colour',
-	subplan: 'Subplan colour',
-};
+import {Plural} from '@src/Model/Plural';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
 
 @Component({
 	selector: 'settings-conflict-dialog',
 	templateUrl: './SettingsConflictDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, InfoNoteComponent, HotkeyBlockDirective],
+	imports: [FaIconComponent, InfoNoteComponent, ModalComponent],
 	styles: [`
-		.conflict-backdrop {
-			position: fixed;
-			inset: 0;
-			background: rgba(0, 0, 0, 0.6);
-			z-index: 1070;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			padding: 1rem;
-		}
 		.conflict-dialog {
-			width: min(680px, 100%);
+			width: min(680px, calc(100vw - 2rem));
 			max-height: 90vh;
 			display: flex;
 			flex-direction: column;
@@ -224,29 +98,25 @@ export class SettingsConflictDialogComponent
 		const {nodeAccentColors: localColors, ...localGraph} = local.graph;
 
 		return [
-			...this.diff('Numbers', remote.numbers, local.numbers, NUMBER_LABELS),
-			...this.diff('Graph', remoteGraph, localGraph, GRAPH_LABELS),
+			...this.diff('Numbers', remote.numbers, local.numbers, SettingsFieldLabels.NUMBERS),
+			...this.diff('Graph', remoteGraph, localGraph, SettingsFieldLabels.GRAPH),
 			...this.diffColors(remoteColors, localColors),
-			...this.diff('Planner', remote.planner, local.planner, PLANNER_LABELS),
-			...this.diff('Map', remote.map, local.map, MAP_LABELS),
-			...this.diff('Plan defaults', remote.planDefaults, local.planDefaults, PLAN_DEFAULTS_LABELS),
-			...this.diff('Account', remote.account, local.account, ACCOUNT_LABELS),
+			...this.diff('Planner', remote.planner, local.planner, SettingsFieldLabels.PLANNER),
+			...this.diff('Map', remote.map, local.map, SettingsFieldLabels.MAP),
+			...this.diff('Plan defaults', remote.planDefaults, local.planDefaults, SettingsFieldLabels.PLAN_DEFAULTS),
+			...this.diff('Account', remote.account, local.account, SettingsFieldLabels.ACCOUNT),
 			...this.diffHotkeys(remote.hotkeys, local.hotkeys),
 		];
 	}
 
+	public get settingCountLabel(): string
+	{
+		return Plural.count(this.rows.length, 'setting');
+	}
+
 	public get groups(): {name: string; rows: SettingsDiffRow[]}[]
 	{
-		const groups: {name: string; rows: SettingsDiffRow[]}[] = [];
-		this.rows.forEach(row => {
-			const group = groups.find(candidate => candidate.name === row.group);
-			if (group) {
-				group.rows.push(row);
-			} else {
-				groups.push({name: row.group, rows: [row]});
-			}
-		});
-		return groups;
+		return [...KeyedGroups.group(this.rows, row => row.group)].map(([name, rows]) => ({name, rows}));
 	}
 
 	public acceptRemote(): void
@@ -318,7 +188,7 @@ export class SettingsConflictDialogComponent
 			}
 			rows.push({
 				group: 'Graph colours',
-				label: NODE_COLOR_LABELS[key] ?? `${SettingsConflictDialogComponent.humanize(key)} colour`,
+				label: SettingsFieldLabels.NODE_COLORS[key] ?? `${SettingsConflictDialogComponent.humanize(key)} colour`,
 				remote: remoteValue,
 				local: localValue,
 				remoteColor: remoteValue,

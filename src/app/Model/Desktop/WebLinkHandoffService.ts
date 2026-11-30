@@ -3,12 +3,12 @@ import {AppLinks} from '@src/Model/Desktop/AppLinks';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {AppStorage} from '@src/Model/Storage/AppStorage';
 
-const STORAGE_KEY = 'sftools.openLinksInDesktop';
-const STAY_PARAM = 'web';
-
 @Injectable({providedIn: 'root'})
 export class WebLinkHandoffService
 {
+
+	private static readonly STORAGE_KEY = 'sftools.openLinksInDesktop';
+	private static readonly STAY_PARAM = 'web';
 
 	private readonly enabledSignal: WritableSignal<boolean>;
 	public readonly enabled: Signal<boolean>;
@@ -24,7 +24,7 @@ export class WebLinkHandoffService
 	)
 	{
 		this.available = desktop === null;
-		this.enabledSignal = signal(this.available && storage.getItem(STORAGE_KEY) === '1');
+		this.enabledSignal = signal(this.available && storage.getItem(WebLinkHandoffService.STORAGE_KEY) === '1');
 		this.enabled = this.enabledSignal.asReadonly();
 		this.pendingSignal = signal(this.initialHandoff());
 		this.pending = this.pendingSignal.asReadonly();
@@ -34,9 +34,9 @@ export class WebLinkHandoffService
 	{
 		this.enabledSignal.set(enabled);
 		if (enabled) {
-			this.storage.setItem(STORAGE_KEY, '1');
+			this.storage.setItem(WebLinkHandoffService.STORAGE_KEY, '1');
 		} else {
-			this.storage.removeItem(STORAGE_KEY);
+			this.storage.removeItem(WebLinkHandoffService.STORAGE_KEY);
 		}
 	}
 
@@ -57,7 +57,7 @@ export class WebLinkHandoffService
 	{
 		const {pathname, search, hash} = window.location;
 		const params = new URLSearchParams(search);
-		if (!this.enabledSignal() || params.has(STAY_PARAM) || !AppLinks.isHandoffPath(pathname)) {
+		if (!this.enabledSignal() || params.has(WebLinkHandoffService.STAY_PARAM) || !AppLinks.isHandoffPath(pathname)) {
 			return null;
 		}
 		return AppLinks.desktopUrl(pathname + search + hash);

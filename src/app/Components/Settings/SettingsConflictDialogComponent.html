@@ -1,5 +1,5 @@
 @if (conflictService.conflict()) {
-	<div class="conflict-backdrop" hotkeyBlock>
+	<app-modal [padded]="true" [closeOnBackdrop]="false" [closeOnEscape]="false" [isolateClicks]="false">
 		<div class="conflict-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="settings-conflict-title">
 			<div class="card-header d-flex align-items-center gap-2">
 				<fa-icon [icon]="faCodeCompare" class="text-info"></fa-icon>
@@ -8,7 +8,7 @@
 
 			<div class="conflict-body">
 				<info-note>
-					Your account and this device have different values for {{ rows.length }} {{ rows.length === 1 ? 'setting' : 'settings' }}.
+					Your account and this device have different values for {{ settingCountLabel }}.
 					Choose which set to keep. Plans and panel layout are not affected.
 				</info-note>
 
@@ -58,5 +58,5 @@
 				</button>
 			</div>
 		</div>
-	</div>
+	</app-modal>
 }

@@ -1,14 +1,18 @@
 import {computed, effect, Injectable, signal, untracked} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
-import {HttpErrorResponse} from '@angular/common/http';
+import {HttpErrorResponse, httpResource} from '@angular/common/http';
+import {env} from '@env/env';
+import {VersionFile} from '@src/Model/API/Schema/VersionFile';
+import {VersionFileCaching} from '@src/Model/API/VersionFileCaching';
+import {VersionResponseParser} from '@src/Model/API/VersionResponseParser';
 import {forkJoin, of} from 'rxjs';
 import {catchError, distinctUntilChanged, filter, skip} from 'rxjs/operators';
-import {ApiService} from '@src/Model/API/ApiService';
 import {Version} from '@src/Model/API/Schema/Version';
 import {WorldDataPayload} from '@src/Model/API/Schema/World/WorldDataPayload';
 import {VersionsApiService} from '@src/Model/API/VersionsApiService';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {Data} from '@src/Model/Data/Data';
+import {Item} from '@src/Model/Data/Entities/Item';
 import {DataTransformer} from '@src/Model/Data/DataTransformer';
 import {LocalCustomVersionsService} from '@src/Model/Data/LocalCustomVersionsService';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
@@ -17,8 +21,16 @@ import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 export class VersionManager
 {
 
+	private versionDataPathSignal = signal<string | null>(null);
+
+	public readonly versionsResource = httpResource<Version[]>(() => `${env.apiUrl}/v1/versions`, {parse: body => this.versionParser.parseVersionList(body)});
+	public readonly versionDataResource = httpResource<VersionFile>(() => {
+		const path = this.versionDataPathSignal();
+		return path ? {url: `${env.apiUrl}/${path}`, cache: VersionFileCaching.mode(path)} : undefined;
+	});
+
 	public constructor(
-		private readonly api: ApiService,
+		private readonly versionParser: VersionResponseParser,
 		private readonly versionsApi: VersionsApiService,
 		private readonly localStore: LocalCustomVersionsService,
 		private readonly transformer: DataTransformer,
@@ -28,11 +40,11 @@ export class VersionManager
 	{
 		// What failed while offline reloads by itself once the connection is back.
 		toObservable(connectivity.online).pipe(skip(1), filter(online => online)).subscribe(() => {
-			if (this.api.versionsResource.error() !== undefined) {
-				this.api.versionsResource.reload();
+			if (this.versionsResource.error() !== undefined) {
+				this.versionsResource.reload();
 			}
-			if (this.api.versionDataResource.error() !== undefined) {
-				this.api.versionDataResource.reload();
+			if (this.versionDataResource.error() !== undefined) {
+				this.versionDataResource.reload();
 			}
 		});
 
@@ -44,7 +56,7 @@ export class VersionManager
 				this.adoptLocalVersions();
 			} else {
 				this.loadLocalVersions();
-				this.api.versionsResource.reload();
+				this.versionsResource.reload();
 			}
 		});
 
@@ -54,11 +66,11 @@ export class VersionManager
 
 		// A failing fetch usually means the prunable file is gone or the dataPath went stale - re-materialize once per (version, path) and retry.
 		effect(() => {
-			if (this.api.versionDataResource.error() === undefined) {
+			if (this.versionDataResource.error() === undefined) {
 				return;
 			}
 			const versionId = untracked(this.activeVersionIdSignal);
-			const path = untracked(this.api.versionDataPath);
+			const path = untracked(this.versionDataPathSignal);
 			if (versionId === null || path === null || this.recoveryAttempts.has(`${versionId}:${path}`)) {
 				return;
 			}
@@ -67,9 +79,9 @@ export class VersionManager
 				next: location => {
 					this.dataPathOverridesSignal.update(overrides => new Map(overrides).set(versionId, location.dataPath));
 					if (location.dataPath === path) {
-						this.api.versionDataResource.reload();
+						this.versionDataResource.reload();
 					} else {
-						this.api.setVersionDataPath(location.dataPath);
+						this.versionDataPathSignal.set(location.dataPath);
 					}
 				},
 				// The version is gone entirely - leave the resource in its error state.
@@ -97,12 +109,9 @@ export class VersionManager
 	/** So a genuinely broken file cannot retry forever. */
 	private readonly recoveryAttempts = new Set<string>();
 
-	public get versionsResource() { return this.api.versionsResource; }
-	public get versionDataResource() { return this.api.versionDataResource; }
-
 	public versions = computed(() => {
 		// value() throws in the error state, which would abort the template trying to explain the failure.
-		const fetched = this.api.versionsResource.hasValue() ? this.api.versionsResource.value() : null;
+		const fetched = this.versionsResource.hasValue() ? this.versionsResource.value() : null;
 		const merged = [...fetched ?? []];
 		const ids = new Set(merged.map(v => v.id));
 		for (const version of [...this.localVersionsSignal(), ...this.createdVersionsSignal()]) {
@@ -117,7 +126,7 @@ export class VersionManager
 			: merged.map(v => overrides.has(v.id) ? {...v, dataPath: overrides.get(v.id)!} : v);
 	});
 
-	public ready = computed(() => !this.api.versionsResource.isLoading() && this.localVersionsLoadedSignal());
+	public ready = computed(() => !this.versionsResource.isLoading() && this.localVersionsLoadedSignal());
 
 	public activeVersion = computed(() => {
 		const slug = this.activeVersionSlugSignal();
@@ -128,7 +137,7 @@ export class VersionManager
 		return this.versions().find(v => this.urlSlug(v) === slug) ?? this.activeVersionResolvedSignal();
 	});
 	public activeVersionData = computed<Data | null>(() => {
-		const file = this.api.versionDataResource.hasValue() ? this.api.versionDataResource.value() : null;
+		const file = this.versionDataResource.hasValue() ? this.versionDataResource.value() : null;
 		return file ? this.transformer.transform(file, this.worldDataOf(this.activeVersion())?.limits ?? null) : null;
 	});
 
@@ -141,7 +150,7 @@ export class VersionManager
 		if (version.worldData !== null || !version.custom || version.baseVersion === null) {
 			return version.worldData;
 		}
-		return this.versions().find(candidate => candidate.id === version.baseVersion)?.worldData ?? null;
+		return this.findById(version.baseVersion)?.worldData ?? null;
 	}
 
 	public urlSlug(version: Version): string
@@ -164,6 +173,21 @@ export class VersionManager
 		return this.versions().find(v => this.urlSlug(v) === slugOrId) ?? null;
 	}
 
+	public findById(id: string): Version | null
+	{
+		return this.versions().find(v => v.id === id) ?? null;
+	}
+
+	public activeItem(className: string): Item | null
+	{
+		return this.activeVersionData()?.searchItemByClassName(className) ?? null;
+	}
+
+	public activeIcon(className: string): string | null
+	{
+		return this.activeVersionData()?.iconForClassName(className) ?? null;
+	}
+
 	public defaultPublicVersion(ficsmas: boolean): Version | null
 	{
 		const publics = this.versions().filter(v => !v.custom);
@@ -181,7 +205,7 @@ export class VersionManager
 		this.activeVersionSlugSignal.set(slugOrId);
 		this.activeVersionIdSignal.set(version?.id ?? null);
 		this.activeVersionResolvedSignal.set(version);
-		this.api.setVersionDataPath(version?.dataPath ?? null);
+		this.versionDataPathSignal.set(version?.dataPath ?? null);
 	}
 
 	public clearActiveVersion(): void
@@ -189,14 +213,14 @@ export class VersionManager
 		this.activeVersionSlugSignal.set(null);
 		this.activeVersionIdSignal.set(null);
 		this.activeVersionResolvedSignal.set(null);
-		this.api.setVersionDataPath(null);
+		this.versionDataPathSignal.set(null);
 	}
 
 	public registerCreatedVersion(version: Version): void
 	{
 		if (this.auth.isAuthenticated()) {
 			this.createdVersionsSignal.update(created => [...created.filter(v => v.id !== version.id), version]);
-			this.api.versionsResource.reload();
+			this.versionsResource.reload();
 			return;
 		}
 		this.localStore.add(version.id);
@@ -210,9 +234,9 @@ export class VersionManager
 		this.localStore.remove(version.id);
 		if (this.auth.isAuthenticated()) {
 			this.versionsApi.unlinkVersion(version.id).subscribe({
-				next: () => this.api.versionsResource.reload(),
+				next: () => this.versionsResource.reload(),
 				// Refreshing puts it back if the server never got the call - no message needed.
-				error: () => this.api.versionsResource.reload(),
+				error: () => this.versionsResource.reload(),
 			});
 		}
 	}
@@ -242,16 +266,16 @@ export class VersionManager
 	{
 		const ids = this.localStore.list().slice(0, 200);
 		if (ids.length === 0) {
-			this.api.versionsResource.reload();
+			this.versionsResource.reload();
 			return;
 		}
 		this.versionsApi.linkVersions(ids).subscribe({
 			next: result => {
 				[...result.linked, ...result.notFound].forEach(id => this.localStore.remove(id));
-				this.api.versionsResource.reload();
+				this.versionsResource.reload();
 			},
 			// Linking is idempotent, so it just retries on the next login.
-			error: () => this.api.versionsResource.reload(),
+			error: () => this.versionsResource.reload(),
 		});
 	}
 

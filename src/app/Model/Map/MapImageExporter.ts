@@ -1,5 +1,7 @@
 import {Injectable} from '@angular/core';
 import {faIndustry, faUser} from '@fortawesome/free-solid-svg-icons';
+import {ColorParser} from '@src/Model/ColorParser';
+import {CrossOriginImageLoader} from '@src/Model/Map/CrossOriginImageLoader';
 import {MapAreaOutline} from '@src/Model/Map/MapAreaOutline';
 import {MapBackground} from '@src/Model/Map/MapBackground';
 import {MapExportOptions} from '@src/Model/Map/MapExportOptions';
@@ -23,6 +25,12 @@ export class MapImageExporter
 	private static readonly TILE_BATCH = 32;
 
 	private readonly shapes = new MapMarkerShapes();
+
+	public constructor(
+		private readonly images: CrossOriginImageLoader,
+	)
+	{
+	}
 
 	public async export(
 		background: MapBackground,
@@ -60,7 +68,7 @@ export class MapImageExporter
 			await this.drawTiles(context, background, options.bounds, scale);
 		}
 		if (heatmap !== null) {
-			const image = await this.load(heatmap.url);
+			const image = await this.images.load(heatmap.url);
 			if (image !== null) {
 				const [left, top] = project(heatmap.minX, heatmap.minY);
 				const [right, bottom] = project(heatmap.maxX, heatmap.maxY);
@@ -112,18 +120,13 @@ export class MapImageExporter
 				tilesToDraw.push([tx, ty]);
 			}
 		}
-		for (let start = 0; start < tilesToDraw.length; start += MapImageExporter.TILE_BATCH) {
-			await Promise.all(tilesToDraw.slice(start, start + MapImageExporter.TILE_BATCH).map(([tx, ty]) => {
-				const url = background.tileUrlTemplate.replace('{z}', `${zoom}`).replace('{x}', `${tx}`).replace('{y}', `${ty}`);
-				return this.load(url).then(image => {
-					if (image !== null) {
-						const size = tileWorld * scale;
-						// Half a pixel of overlap hides the seams that rounding leaves between tiles.
-						context.drawImage(image, (tx * tileWorld - x0) * scale, (ty * tileWorld - y0) * scale, size + 0.5, size + 0.5);
-					}
-				});
-			}));
-		}
+		const size = tileWorld * scale;
+		await this.drawBatched(
+			tilesToDraw,
+			([tx, ty]) => background.tileUrlTemplate.replace('{z}', `${zoom}`).replace('{x}', `${tx}`).replace('{y}', `${ty}`),
+			// Half a pixel of overlap hides the seams that rounding leaves between tiles.
+			([tx, ty], image) => context.drawImage(image, (tx * tileWorld - x0) * scale, (ty * tileWorld - y0) * scale, size + 0.5, size + 0.5),
+		);
 	}
 
 	private async drawPhoto(
@@ -138,7 +141,7 @@ export class MapImageExporter
 		const [x0, y0, x1, y1] = bounds;
 		const [minX, minY] = background.imageToWorld(x0, y0);
 		const [maxX, maxY] = background.imageToWorld(x1, y1);
-		const cmPerPixel = (background.world.maxX - background.world.minX) / background.size / scale;
+		const cmPerPixel = background.cmPerImagePixel() / scale;
 		const tiles = photo.tiles(photo.levelFor(cmPerPixel), minX, minY, maxX, maxY);
 		// The edge tiles are black past the world's border.
 		const [borderLeft, borderTop] = project(photo.world.minX, photo.world.minY);
@@ -147,15 +150,11 @@ export class MapImageExporter
 		context.beginPath();
 		context.rect(borderLeft, borderTop, borderRight - borderLeft, borderBottom - borderTop);
 		context.clip();
-		for (let start = 0; start < tiles.length; start += MapImageExporter.TILE_BATCH) {
-			await Promise.all(tiles.slice(start, start + MapImageExporter.TILE_BATCH).map(tile => this.load(tile.url).then(image => {
-				if (image !== null) {
-					const [left, top] = project(tile.minX, tile.minY);
-					const [right, bottom] = project(tile.maxX, tile.maxY);
-					context.drawImage(image, left, top, right - left + 0.5, bottom - top + 0.5);
-				}
-			})));
-		}
+		await this.drawBatched(tiles, tile => tile.url, (tile, image) => {
+			const [left, top] = project(tile.minX, tile.minY);
+			const [right, bottom] = project(tile.maxX, tile.maxY);
+			context.drawImage(image, left, top, right - left + 0.5, bottom - top + 0.5);
+		});
 		context.restore();
 	}
 
@@ -174,7 +173,7 @@ export class MapImageExporter
 			}
 		});
 		context.closePath();
-		context.fillStyle = this.alpha(area.color, area.primary ? 0.12 : 0.08);
+		context.fillStyle = ColorParser.rgba(area.color, area.primary ? 0.12 : 0.08);
 		context.fill();
 		context.setLineDash(area.primary ? [] : [6 * unit, 5 * unit]);
 		context.lineWidth = 2 * unit;
@@ -257,23 +256,16 @@ export class MapImageExporter
 		context.fillText(label, x + radius + 4 * unit, y);
 	}
 
-	private alpha(color: string, alpha: number): string
+	private async drawBatched<T>(tiles: ReadonlyArray<T>, url: (tile: T) => string, draw: (tile: T, image: HTMLImageElement) => void): Promise<void>
 	{
-		const hex = color.replace('#', '');
-		const value = parseInt(hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex, 16);
-		return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
-	}
-
-	/** Tiles come from the API's domain: without CORS the canvas could not be read back. */
-	private load(url: string): Promise<HTMLImageElement | null>
-	{
-		return new Promise(resolve => {
-			const image = new Image();
-			image.crossOrigin = 'anonymous';
-			image.onload = () => resolve(image);
-			image.onerror = () => resolve(null);
-			image.src = url;
-		});
+		for (let start = 0; start < tiles.length; start += MapImageExporter.TILE_BATCH) {
+			await Promise.all(tiles.slice(start, start + MapImageExporter.TILE_BATCH).map(async tile => {
+				const image = await this.images.load(url(tile));
+				if (image !== null) {
+					draw(tile, image);
+				}
+			}));
+		}
 	}
 
 }

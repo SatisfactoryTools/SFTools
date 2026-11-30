@@ -11,7 +11,7 @@ export interface FolderOverview
 
 	readonly plans: FolderPlanRow[];
 
-	readonly fixedSummary: string;
+	readonly fixedSummary: string | null;
 
 	readonly resourcesMode: FolderGroupMode;
 

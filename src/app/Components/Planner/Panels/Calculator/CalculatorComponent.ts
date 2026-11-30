@@ -3,10 +3,10 @@ import {DatePipe, NgTemplateOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
-import {SupporterBadgeComponent} from '@src/Components/Supporters/SupporterBadgeComponent';
+import {ReadOnlyPlanBannerComponent} from '@src/Components/Planner/Panels/Calculator/ReadOnlyPlanBannerComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {CalculatorTabsMode} from '@src/Components/Planner/Panels/Calculator/CalculatorTabsMode';
-import {faCopy, faDownload, faEllipsis, faFileImport, faIndustry, faLock, faPlay, faRotateLeft, faShareNodes, faSitemap, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faCopy, faEllipsis, faFileImport, faIndustry, faLock, faPlay, faRotateLeft, faShareNodes, faSitemap, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {CalculationModeOption} from '@src/Components/Planner/Panels/Calculator/CalculationModeOption';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {HelpTopicId} from '@src/Model/Help/HelpTopicId';
@@ -30,7 +30,6 @@ import {CalculatorResourcesTabComponent} from '@src/Components/Planner/Panels/Ca
 import {CalculatorSinkTabComponent} from '@src/Components/Planner/Panels/Calculator/Tabs/Sink/CalculatorSinkTabComponent';
 import {CalculatorSloopsTabComponent} from '@src/Components/Planner/Panels/Calculator/Tabs/Sloops/CalculatorSloopsTabComponent';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
-import {CalculatorTabHotkeys} from '@src/Components/Planner/Panels/Calculator/CalculatorTabHotkeys';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {NotificationService} from '@src/Model/NotificationService';
 import {CalculationMode} from '@src/Model/Planner/CalculationMode';
@@ -52,12 +51,16 @@ import {ActivePlanLinkManager} from '@src/Model/PlanLinks/ActivePlanLinkManager'
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 import {CalculatorQuickStartComponent} from '@src/Components/Planner/Panels/Calculator/CalculatorQuickStartComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {Plural} from '@src/Model/Plural';
+import {PluralPipe} from '@src/Components/Common/PluralPipe';
+import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 
 @Component({
 	selector: 'planner-calculator',
 	templateUrl: './CalculatorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [CalculatorQuickStartComponent, 
+	imports: [
+		CalculatorQuickStartComponent,
 		BsDropdownModule,
 		DatePipe,
 		NgTemplateOutlet,
@@ -77,7 +80,9 @@ import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService'
 		InfoNoteComponent,
 		LoadFromSaveDialogComponent,
 		AppTooltipDirective,
-		SupporterBadgeComponent,
+		ReadOnlyPlanBannerComponent,
+		PluralPipe,
+		PluralWordPipe,
 	],
 	styles: [`
 		.req-controls {
@@ -187,7 +192,6 @@ export class CalculatorComponent implements OnDestroy
 	public readonly tabsMode: Signal<CalculatorTabsMode> = this.tabsModeSignal.asReadonly();
 
 	public readonly faCopy = faCopy;
-	public readonly faDownload = faDownload;
 	public readonly faFileImport = faFileImport;
 	public readonly faLock = faLock;
 	public readonly faSliders = faSliders;
@@ -447,23 +451,9 @@ export class CalculatorComponent implements OnDestroy
 		this.tabsModeSignal.set('icons');
 	}
 
-	private static readonly TAB_HELP_TOPICS: Record<CalculatorTab, HelpTopicId> = {
-		request: 'request.production',
-		resources: 'request.resources',
-		recipes: 'request.recipes',
-		machines: 'request.machines',
-		input: 'request.input',
-		byproducts: 'request.byproducts',
-		power: 'request.power',
-		sink: 'request.sink',
-		sloops: 'request.sloops',
-		overclocking: 'request.overclocking',
-		optimisation: 'request.optimisation',
-	};
-
 	public activeTabHelpTopic(): HelpTopicId
 	{
-		return CalculatorComponent.TAB_HELP_TOPICS[this.activeTab()];
+		return this.activeTabDefinition.helpTopic;
 	}
 
 	public get activeTabDefinition(): CalculatorTabDefinition
@@ -503,10 +493,7 @@ export class CalculatorComponent implements OnDestroy
 
 	public setMode(mode: CalculationMode): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (settings) {
-			this.planManager.updateActiveSettings({...settings, calculationMode: mode});
-		}
+		this.planManager.patchActiveSettings({calculationMode: mode});
 	}
 
 	public calculate(): void
@@ -647,7 +634,7 @@ export class CalculatorComponent implements OnDestroy
 	/** The name is repeated even when the tab shows it: the tooltip is what carries the tab's hotkey. */
 	public tabTooltip(tab: CalculatorTabDefinition, locks: boolean): string
 	{
-		const parts: string[] = [tab.label + this.hotkeys.suffix(CalculatorTabHotkeys.actionFor(tab.id))];
+		const parts: string[] = [tab.label + this.hotkeys.suffix(tab.hotkey)];
 		if (locks && this.isLockedTab(tab.id)) {
 			parts.push(this.fixedTabTooltip(tab.id));
 		}
@@ -693,7 +680,7 @@ export class CalculatorComponent implements OnDestroy
 		if (this.groupMode(group) === 'default') {
 			const count = this.innerPlans().length;
 			if (count > 0 && !await this.confirmDialog.ask({
-				message: `Apply the folder's ${this.groupLabel(group)} settings to the ${count} plan${count === 1 ? '' : 's'} inside "${folder.name}"? `
+				message: `Apply the folder's ${this.groupLabel(group)} settings to the ${Plural.count(count, 'plan')} inside "${folder.name}"? `
 					+ `Their own ${this.groupLabel(group)} settings are replaced.`,
 				confirmLabel: 'Apply',
 			})) {

@@ -1,3 +1,5 @@
+import {ColorParser} from '@src/Model/ColorParser';
+
 export class EdgeColorResolver
 {
 
@@ -13,14 +15,9 @@ export class EdgeColorResolver
 		if (color.toLowerCase() === EdgeColorResolver.DEFAULT_COLOR) {
 			return EdgeColorResolver.DEFAULT_HOVER;
 		}
-		const clean = color.replace('#', '');
-		const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-		const channel = (offset: number): string => {
-			const value = parseInt(full.slice(offset, offset + 2), 16);
-			const base = Number.isNaN(value) ? 0 : value;
-			return Math.round(base + (255 - base) * EdgeColorResolver.HOVER_LIGHTEN).toString(16).padStart(2, '0');
-		};
-		return `#${channel(0)}${channel(2)}${channel(4)}`;
+		const rgb = ColorParser.rgb(color) ?? {r: 0, g: 0, b: 0};
+		const channel = (base: number): string => Math.round(base + (255 - base) * EdgeColorResolver.HOVER_LIGHTEN).toString(16).padStart(2, '0');
+		return `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`;
 	}
 
 }

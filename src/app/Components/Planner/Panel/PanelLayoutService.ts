@@ -12,21 +12,20 @@ import {RailMetrics} from '@src/Components/Planner/Panel/RailMetrics';
 import {RailSizes} from '@src/Components/Planner/Panel/RailSizes';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 
-const MIN_SIZE = 100;
-const DOCK_ZONE = 56;
-const OCCUPIED_DOCK_ZONE = 100;
-const FLOAT_WIDTH = 300;
-const FLOAT_HEIGHT = 340;
-const FLOAT_MIN_WIDTH = 220;
-const FLOAT_MIN_HEIGHT = 140;
-const TAB_BAR_HEIGHT = 36;
-
-export const STATUS_BAR_HEIGHT = 32;
-export const MOBILE_NAV_HEIGHT = 56;
-
 @Injectable()
 export class PanelLayoutService implements OnDestroy
 {
+
+	private static readonly MIN_SIZE = 100;
+	private static readonly DOCK_ZONE = 56;
+	private static readonly OCCUPIED_DOCK_ZONE = 100;
+	private static readonly FLOAT_WIDTH = 300;
+	private static readonly FLOAT_HEIGHT = 340;
+	private static readonly FLOAT_MIN_WIDTH = 220;
+	private static readonly FLOAT_MIN_HEIGHT = 140;
+	private static readonly TAB_BAR_HEIGHT = 36;
+	public static readonly STATUS_BAR_HEIGHT = 32;
+	public static readonly MOBILE_NAV_HEIGHT = 56;
 
 	private readonly registeredSignal = signal<PanelDefinition[]>([]);
 	public readonly registered = this.registeredSignal.asReadonly();
@@ -79,14 +78,14 @@ export class PanelLayoutService implements OnDestroy
 
 	public readonly canvasInsets = computed<CanvasInsets>(() => {
 		if (this.mobileSignal()) {
-			return {left: 0, right: 0, top: 0, bottom: MOBILE_NAV_HEIGHT};
+			return {left: 0, right: 0, top: 0, bottom: PanelLayoutService.MOBILE_NAV_HEIGHT};
 		}
 		const sizes = this.sizes();
 		return {
 			left: this.railWidth() + (this.activeLeft() !== null ? sizes.left : 0),
 			right: this.activeRight() !== null ? sizes.right : 0,
 			top: this.activeTop() !== null ? sizes.top : 0,
-			bottom: STATUS_BAR_HEIGHT,
+			bottom: PanelLayoutService.STATUS_BAR_HEIGHT,
 		};
 	});
 
@@ -392,8 +391,8 @@ export class PanelLayoutService implements OnDestroy
 			const maxHeight = this.availableHeight === Infinity ? Infinity : this.availableHeight - g.y;
 			return {
 				...g,
-				width: Math.max(FLOAT_MIN_WIDTH, Math.min(width, maxWidth)),
-				height: Math.max(FLOAT_MIN_HEIGHT, Math.min(height, maxHeight)),
+				width: Math.max(PanelLayoutService.FLOAT_MIN_WIDTH, Math.min(width, maxWidth)),
+				height: Math.max(PanelLayoutService.FLOAT_MIN_HEIGHT, Math.min(height, maxHeight)),
 			};
 		}));
 	}
@@ -424,7 +423,7 @@ export class PanelLayoutService implements OnDestroy
 			const g = groups[i];
 			if (g.id === excludeGroupId) continue;
 			if (contentX >= g.x && contentX <= g.x + g.width
-				&& contentY >= g.y && contentY <= g.y + TAB_BAR_HEIGHT) {
+				&& contentY >= g.y && contentY <= g.y + PanelLayoutService.TAB_BAR_HEIGHT) {
 				this.mergePreviewSignal.set(g.id);
 				this.dockPreviewSignal.set(null);
 				return;
@@ -433,9 +432,9 @@ export class PanelLayoutService implements OnDestroy
 		this.mergePreviewSignal.set(null);
 
 		// An occupied side gets a wider edge strip (merges in as a tab) but never the whole panel, so floating windows can hover over docked panels without snapping.
-		const leftZone = this.activeDockedPanel('left') !== null ? OCCUPIED_DOCK_ZONE : DOCK_ZONE;
-		const rightZone = this.activeDockedPanel('right') !== null ? OCCUPIED_DOCK_ZONE : DOCK_ZONE;
-		const topZone = this.activeDockedPanel('top') !== null ? OCCUPIED_DOCK_ZONE : DOCK_ZONE;
+		const leftZone = this.activeDockedPanel('left') !== null ? PanelLayoutService.OCCUPIED_DOCK_ZONE : PanelLayoutService.DOCK_ZONE;
+		const rightZone = this.activeDockedPanel('right') !== null ? PanelLayoutService.OCCUPIED_DOCK_ZONE : PanelLayoutService.DOCK_ZONE;
+		const topZone = this.activeDockedPanel('top') !== null ? PanelLayoutService.OCCUPIED_DOCK_ZONE : PanelLayoutService.DOCK_ZONE;
 
 		let preview: PanelSide | null = null;
 		if (contentX < leftZone) {
@@ -484,16 +483,16 @@ export class PanelLayoutService implements OnDestroy
 	{
 		this.sizesSignal.update(sizes => {
 			if (side === 'top') {
-				return {...sizes, top: Math.max(MIN_SIZE, Math.min(size, this.availableHeight))};
+				return {...sizes, top: Math.max(PanelLayoutService.MIN_SIZE, Math.min(size, this.availableHeight))};
 			}
 
 			const other: PanelSide = side === 'left' ? 'right' : 'left';
 			const otherOpen = this.hasDocked(other);
 			const maxForSide = otherOpen
-				? Math.max(MIN_SIZE, this.availableWidth - sizes[other])
+				? Math.max(PanelLayoutService.MIN_SIZE, this.availableWidth - sizes[other])
 				: this.availableWidth;
 
-			return {...sizes, [side]: Math.max(MIN_SIZE, Math.min(size, maxForSide))};
+			return {...sizes, [side]: Math.max(PanelLayoutService.MIN_SIZE, Math.min(size, maxForSide))};
 		});
 	}
 
@@ -524,24 +523,24 @@ export class PanelLayoutService implements OnDestroy
 		this.sizesSignal.update(sizes => {
 			let {left, right, top} = sizes;
 
-			top   = Math.max(MIN_SIZE, Math.min(top,   height));
-			left  = Math.max(MIN_SIZE, Math.min(left,  width));
-			right = Math.max(MIN_SIZE, Math.min(right, width));
+			top   = Math.max(PanelLayoutService.MIN_SIZE, Math.min(top,   height));
+			left  = Math.max(PanelLayoutService.MIN_SIZE, Math.min(left,  width));
+			right = Math.max(PanelLayoutService.MIN_SIZE, Math.min(right, width));
 
 			const leftOpen  = this.hasDocked('left');
 			const rightOpen = this.hasDocked('right');
 			if (leftOpen && rightOpen && left + right > width) {
 				const ratio = width / (left + right);
-				left  = Math.max(MIN_SIZE, Math.floor(left  * ratio));
-				right = Math.max(MIN_SIZE, Math.floor(right * ratio));
+				left  = Math.max(PanelLayoutService.MIN_SIZE, Math.floor(left  * ratio));
+				right = Math.max(PanelLayoutService.MIN_SIZE, Math.floor(right * ratio));
 			}
 
 			return {left, right, top};
 		});
 
 		this.floatingGroupsSignal.update(groups => groups.map(g => {
-			const groupWidth = Math.max(FLOAT_MIN_WIDTH, Math.min(g.width, width));
-			const groupHeight = Math.max(FLOAT_MIN_HEIGHT, Math.min(g.height, height));
+			const groupWidth = Math.max(PanelLayoutService.FLOAT_MIN_WIDTH, Math.min(g.width, width));
+			const groupHeight = Math.max(PanelLayoutService.FLOAT_MIN_HEIGHT, Math.min(g.height, height));
 			const position = this.clampGroupPosition(g.x, g.y, groupWidth, groupHeight);
 			return position.x === g.x && position.y === g.y && groupWidth === g.width && groupHeight === g.height
 				? g
@@ -560,8 +559,8 @@ export class PanelLayoutService implements OnDestroy
 			const ratio = this.availableWidth / (sizes.left + sizes.right);
 			return {
 				...sizes,
-				left:  Math.max(MIN_SIZE, Math.floor(sizes.left  * ratio)),
-				right: Math.max(MIN_SIZE, Math.floor(sizes.right * ratio)),
+				left:  Math.max(PanelLayoutService.MIN_SIZE, Math.floor(sizes.left  * ratio)),
+				right: Math.max(PanelLayoutService.MIN_SIZE, Math.floor(sizes.right * ratio)),
 			};
 		});
 	}
@@ -604,8 +603,8 @@ export class PanelLayoutService implements OnDestroy
 	private createGroupWith(id: string, position: {x: number; y: number}): void
 	{
 		const definition = this.panelById(id);
-		const width = definition?.defaultFloatWidth ?? FLOAT_WIDTH;
-		const height = definition?.defaultFloatHeight ?? FLOAT_HEIGHT;
+		const width = definition?.defaultFloatWidth ?? PanelLayoutService.FLOAT_WIDTH;
+		const height = definition?.defaultFloatHeight ?? PanelLayoutService.FLOAT_HEIGHT;
 		const clamped = this.clampGroupPosition(position.x, position.y, width, height);
 		this.groupCounter++;
 		this.floatingGroupsSignal.update(groups => [...groups, {

@@ -1,8 +1,6 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {NumberSettings} from '@src/Model/Settings/NumberSettings';
-import {DecimalSeparator} from '@src/Model/Settings/DecimalSeparator';
-import {PowerDisplay} from '@src/Model/Settings/PowerDisplay';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
@@ -32,34 +30,16 @@ export class SettingsNumbersComponent
 		return this.settings.numbers();
 	}
 
-	public setDecimalSeparator(value: DecimalSeparator): void
+	public set<K extends keyof NumberSettings>(key: K, value: NumberSettings[K]): void
 	{
-		this.settings.updateNumbers({decimalSeparator: value});
+		const patch: Partial<NumberSettings> = {};
+		patch[key] = value;
+		this.settings.updateNumbers(patch);
 	}
 
-	public setItemAmountPrecision(value: number): void
+	public setPrecision(key: 'itemAmountPrecision' | 'clockSpeedPrecision' | 'machineCountPrecision', value: number, max: number): void
 	{
-		this.settings.updateNumbers({itemAmountPrecision: this.clamp(value, 0, 6)});
-	}
-
-	public setClockSpeedPrecision(value: number): void
-	{
-		this.settings.updateNumbers({clockSpeedPrecision: this.clamp(value, 0, 4)});
-	}
-
-	public setMachineCountPrecision(value: number): void
-	{
-		this.settings.updateNumbers({machineCountPrecision: this.clamp(value, 0, 6)});
-	}
-
-	public setPowerDisplay(value: PowerDisplay): void
-	{
-		this.settings.updateNumbers({powerDisplay: value});
-	}
-
-	public setShowFluidUnit(value: boolean): void
-	{
-		this.settings.updateNumbers({showFluidUnit: value});
+		this.set(key, this.clamp(value, 0, max));
 	}
 
 	private clamp(value: number, min: number, max: number): number

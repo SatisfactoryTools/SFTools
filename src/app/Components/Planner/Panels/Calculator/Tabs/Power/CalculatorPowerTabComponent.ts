@@ -85,19 +85,15 @@ export class CalculatorPowerTabComponent
 
 	public toggleProducePowerForFactory(): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			producePowerForFactory: this.producePowerForFactory ? undefined : true,
 		});
 	}
 
 	public setExcessPowerPercent(value: number): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings || !isFinite(value)) return;
-		this.planManager.updateActiveSettings({...settings, excessPowerPercent: value});
+		if (!isFinite(value)) return;
+		this.planManager.patchActiveSettings({excessPowerPercent: value});
 	}
 
 	public get geothermalBuilding(): Building | null
@@ -211,7 +207,7 @@ export class CalculatorPowerTabComponent
 
 	public get matrixItem(): Item | null
 	{
-		return this.versionManager.activeVersionData()?.searchItemByClassName(SpecialClasses.AlienPowerMatrixItem) ?? null;
+		return this.versionManager.activeItem(SpecialClasses.AlienPowerMatrixItem);
 	}
 
 	public get totalFlatText(): string
@@ -274,18 +270,13 @@ export class CalculatorPowerTabComponent
 
 	private persistGeysers(geysers: GeothermalGenerators): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
 		const used = geysers.impure + geysers.normal + geysers.pure > 0;
-		this.planManager.updateActiveSettings({...settings, geothermalGenerators: used ? geysers : undefined});
+		this.planManager.patchActiveSettings({geothermalGenerators: used ? geysers : undefined});
 	}
 
 	private persistAugmenters(augmenters: {count: number; boosted: number}): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			alienPowerAugmenters: augmenters.count > 0 ? augmenters : undefined,
 		});
 	}
@@ -326,17 +317,13 @@ export class CalculatorPowerTabComponent
 
 	private persistForGenerator(generator: Building, enabled: Set<string>): void
 	{
-		const settings = this.planManager.activeSettings();
-		if (!settings) return;
-
 		const fuels: Record<string, string[]> = {...this.enabledFuels()};
 		if (enabled.size > 0) {
 			fuels[generator.className] = [...enabled].sort();
 		} else {
 			delete fuels[generator.className];
 		}
-		this.planManager.updateActiveSettings({
-			...settings,
+		this.planManager.patchActiveSettings({
 			enabledFuels: Object.keys(fuels).length > 0 ? fuels : undefined,
 		});
 	}

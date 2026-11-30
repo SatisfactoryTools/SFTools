@@ -17,6 +17,7 @@ import {HelpManager} from '@src/Model/Help/HelpManager';
 import {HelpTopicCoverage} from '@src/Model/Help/HelpTopicCoverage';
 import {NotificationService} from '@src/Model/NotificationService';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	templateUrl: './HelpEditorComponent.html',
@@ -166,8 +167,7 @@ export class HelpEditorComponent
 
 	private fail(error: unknown, fallback: string): void
 	{
-		const message = (error as {error?: {error?: string}})?.error?.error;
-		this.notifications.show(message !== undefined && message !== '' ? message : fallback);
+		this.notifications.show(ApiErrorMessage.of(error, fallback));
 	}
 
 }
