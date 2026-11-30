@@ -1,0 +1,20 @@
+@if (feature.link; as link) {
+	<a [class]="'feature feature-' + variant" [routerLink]="link">
+		<ng-container *ngTemplateOutlet="body"/>
+	</a>
+} @else {
+	<div [class]="'feature feature-' + variant">
+		<ng-container *ngTemplateOutlet="body"/>
+	</div>
+}
+
+<ng-template #body>
+	<span class="feature-icon"><fa-icon [icon]="feature.icon"></fa-icon></span>
+	<div>
+		<div class="feature-title">{{ feature.title }}</div>
+		<p class="feature-text">{{ feature.text }}</p>
+		@if (feature.link !== null && linkLabel !== null) {
+			<span class="feature-link">{{ linkLabel }}</span>
+		}
+	</div>
+</ng-template>

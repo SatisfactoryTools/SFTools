@@ -1,0 +1,125 @@
+<info-note>Optional. Your world's node counts become the default resource limits.</info-note>
+
+<div class="row g-2 align-items-end">
+	<div class="col-6 col-md-3">
+		<label class="form-label small mb-1">Seed</label>
+		<input
+			type="number"
+			class="form-control form-control-sm bg-dark text-light border-secondary"
+			[class.is-invalid]="!world.seedValid"
+			[(ngModel)]="world.seed"
+			step="1"
+		/>
+	</div>
+	<div class="col-6 col-md-3">
+		<label class="form-label small mb-1">Mode</label>
+		<select class="form-select form-select-sm bg-dark text-light border-secondary" [(ngModel)]="world.mode">
+			@for (option of world.modeOptions; track option.value) {
+				<option [ngValue]="option.value">{{ option.label }}</option>
+			}
+		</select>
+	</div>
+	<div class="col-6 col-md-3">
+		<label class="form-label small mb-1">Purity</label>
+		<select class="form-select form-select-sm bg-dark text-light border-secondary" [(ngModel)]="world.purity">
+			@for (option of world.purityOptions; track option.value) {
+				<option [ngValue]="option.value">{{ option.label }}</option>
+			}
+		</select>
+	</div>
+	<div class="col-6 col-md-3">
+		<button type="button" class="btn btn-sm btn-outline-primary w-100" [disabled]="world.loading || !world.seedValid" (click)="world.load(base)">
+			@if (world.loading) {
+				<span class="spinner-border spinner-border-sm me-1" role="status"></span>Loading…
+			} @else {
+				Load node counts
+			}
+		</button>
+	</div>
+</div>
+@if (!world.seedValid) {
+	<div class="small text-danger">Seed must be a whole number between −2147483648 and 2147483647.</div>
+}
+@if (world.error; as message) {
+	<div class="alert alert-danger py-2 px-3 mb-0" role="alert">{{ message }}</div>
+}
+
+@if (world.rows.length > 0) {
+	<div class="form-check mt-1 mb-0">
+		<input class="form-check-input" type="checkbox" id="world-customise" [(ngModel)]="world.customise"/>
+		<label class="form-check-label" for="world-customise">Edit node counts and limits by hand</label>
+	</div>
+
+	<div class="table-responsive">
+		<table class="table table-sm mb-0">
+			<thead>
+				<tr class="small">
+					<th class="fw-normal text-secondary">Resource</th>
+					<th class="fw-normal text-secondary" title="impure / normal / pure">Nodes</th>
+					<th class="fw-normal text-secondary" title="cores · impure / normal / pure satellites">Wells</th>
+					<th class="fw-normal text-secondary text-end">Limit</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (row of world.rows; track row.className) {
+					<tr>
+						<td class="text-nowrap align-middle">
+							<game-icon [hash]="row.iconHash" [size]="18" [alt]="row.name"></game-icon>
+							{{ row.name }}
+						</td>
+						<td class="text-nowrap align-middle">
+							@if (!row.hasNodes) {
+								-
+							} @else if (world.customise) {
+								<span class="d-inline-flex align-items-center gap-1">
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.impure" (ngModelChange)="world.onCountChange(row)"/>
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.normal" (ngModelChange)="world.onCountChange(row)"/>
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.pure" (ngModelChange)="world.onCountChange(row)"/>
+								</span>
+							} @else {
+								{{ world.countsText(row.nodes) }}
+							}
+						</td>
+						<td class="text-nowrap align-middle">
+							@if (!row.hasWells) {
+								-
+							} @else if (world.customise) {
+								<span class="d-inline-flex align-items-center gap-1">
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 56px;" [(ngModel)]="row.cores" (ngModelChange)="world.onCountChange(row)" title="Well cores"/>
+									<span class="text-secondary">·</span>
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.impure" (ngModelChange)="world.onCountChange(row)"/>
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.normal" (ngModelChange)="world.onCountChange(row)"/>
+									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.pure" (ngModelChange)="world.onCountChange(row)"/>
+								</span>
+							} @else {
+								{{ row.cores }} cores · {{ world.countsText(row.satellites) }}
+							}
+						</td>
+						<td class="text-nowrap align-middle text-end">
+							@if (world.customise) {
+								<div class="d-inline-flex flex-column align-items-end">
+									<div class="input-group input-group-sm" style="width: 160px;">
+										<input type="number" min="0" step="any" class="form-control form-control-sm bg-dark text-light border-secondary text-end" [(ngModel)]="row.limit" (ngModelChange)="world.onLimitChange()"/>
+										<span class="input-group-text bg-dark text-secondary border-secondary">/min</span>
+									</div>
+									@if (!world.limitMatches(row)) {
+										<span class="small text-secondary opacity-50">does not match the node counts</span>
+									}
+								</div>
+							} @else {
+								{{ formatter.amount(row.limit) }}/min
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+
+	<info-note>
+		Limits use the best extractor at 250% on each node, with up to one belt or pipe per node. Water is unlimited.
+		@if (world.geyserSummary; as geysers) {
+			Geysers (impure / normal / pure): {{ geysers }}. They are not part of the limits.
+		}
+	</info-note>
+}

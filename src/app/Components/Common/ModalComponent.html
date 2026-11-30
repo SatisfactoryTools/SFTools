@@ -1,0 +1,12 @@
+<div
+	class="modal-backdrop-shell"
+	hotkeyBlock
+	[class.padded]="padded"
+	[class.sheet-on-phone]="sheetOnPhone"
+	[style.z-index]="zIndex"
+	(click)="onBackdropClick($event)"
+>
+	<div class="modal-content-shell" (click)="onContentClick($event)">
+		<ng-content/>
+	</div>
+</div>

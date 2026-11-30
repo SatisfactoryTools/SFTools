@@ -1,0 +1,45 @@
+<div class="card">
+	<div class="card-header py-1 px-2 fw-semibold">{{ heading }}</div>
+	<ng-content></ng-content>
+	<table class="table table-dark table-sm align-middle mb-0 table-stack">
+		<thead>
+			<tr>
+				<th>{{ nounLabel }}</th>
+				<th style="width: 260px;">Clock speed</th>
+				<th style="width: 36px;"></th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows; track $index; let i = $index) {
+				<tr>
+					<td class="stack-full">
+						<item-picker
+							[options]="optionsFor(row)"
+							[value]="row.className"
+							[placeholder]="'- select ' + noun + ' -'"
+							(valueChange)="onClassChange(row, $event)"
+						></item-picker>
+					</td>
+					<td class="stack-grow">
+						<clock-speed-input
+							[value]="row.clockSpeed"
+							(valueChange)="onClockChange(row, $event)"
+						></clock-speed-input>
+					</td>
+					<td>
+						<button
+							class="btn btn-sm btn-outline-danger px-2"
+							type="button"
+							(click)="removeRow(i)"
+						><fa-icon [icon]="faXmark"></fa-icon></button>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+	<div class="card-footer p-2">
+		<button class="btn btn-sm btn-outline-success w-100" type="button" (click)="addRow()">
+			+ Add {{ noun }}
+		</button>
+	</div>
+</div>

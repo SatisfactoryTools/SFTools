@@ -1,0 +1,62 @@
+@if (version.custom) {
+	<div class="version-card custom">
+		<a class="version-link stretched-link version-main" [routerLink]="plannerLink">
+			<ng-container *ngTemplateOutlet="name"/>
+			<div class="tags">
+				<span class="tag tag-custom">Custom</span>
+				<ng-container *ngTemplateOutlet="tagList"/>
+			</div>
+		</a>
+		<ng-container *ngTemplateOutlet="meta"/>
+		@if (removable) {
+			<button type="button" class="btn btn-sm btn-outline-danger border-0 py-0 px-1 remove-btn" title="Remove from my versions" (click)="remove()">
+				<fa-icon [icon]="faXmark"></fa-icon>
+			</button>
+		}
+	</div>
+} @else {
+	<a
+		class="version-card"
+		[class.experimental]="version.experimental"
+		[class.featured]="featured"
+		[routerLink]="plannerLink"
+	>
+		<div class="version-main">
+			<ng-container *ngTemplateOutlet="name"/>
+			@if (versionManager.gameVersionRange(version); as range) {
+				<div class="game-range">Game versions {{ range }}</div>
+			}
+			<div class="tags">
+				<ng-container *ngTemplateOutlet="tagList"/>
+			</div>
+		</div>
+		<ng-container *ngTemplateOutlet="meta"/>
+	</a>
+}
+
+<ng-template #name>
+	<div class="version-name">
+		<span>{{ version.name }}</span>
+		@if (lastVisited) {
+			<span class="last-opened">Last opened</span>
+		}
+	</div>
+</ng-template>
+
+<ng-template #tagList>
+	@for (tag of tags; track tag.label) {
+		<span [class]="'tag tag-' + tag.tone">{{ tag.label }}</span>
+	}
+</ng-template>
+
+<ng-template #meta>
+	@if (planCountLabel; as plans) {
+		<span class="plan-meta">
+			<span class="count"><fa-icon [icon]="faDiagramProject"></fa-icon>{{ plans }}</span>
+			@if (lastEditedLabel; as edited) {
+				<span class="edited">{{ edited }}</span>
+			}
+		</span>
+	}
+	<fa-icon [icon]="faArrowRight" class="version-arrow"></fa-icon>
+</ng-template>

@@ -1,0 +1,13 @@
+<div class="d-flex align-items-center gap-2 mb-1">
+	@if (supporter) {
+		<supporter-badge/>
+	}
+	<span class="fw-semibold">{{ name }}</span>
+	<span class="badge bg-secondary">{{ badge }}</span>
+</div>
+<info-note class="mb-3"><ng-content/></info-note>
+<button
+	class="btn btn-sm btn-primary"
+	type="button"
+	(click)="add.emit()"
+><fa-icon [icon]="faDownload"></fa-icon> Add to my plans</button>
