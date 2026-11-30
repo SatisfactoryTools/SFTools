@@ -10,6 +10,8 @@ export class MapLayerState
 		private readonly layers: ReadonlySet<string>,
 		private readonly hidden: ReadonlySet<string>,
 		public readonly symbols: boolean = false,
+		/** The drawn map instead of the photo one. */
+		public readonly drawn: boolean = false,
 	)
 	{
 	}
@@ -56,7 +58,7 @@ export class MapLayerState
 		} else {
 			layers.delete(id);
 		}
-		return new MapLayerState(layers, this.hidden, this.symbols);
+		return new MapLayerState(layers, this.hidden, this.symbols, this.drawn);
 	}
 
 	public withShown(categories: ReadonlyArray<string>, shown: boolean): MapLayerState
@@ -69,12 +71,17 @@ export class MapLayerState
 				hidden.add(category);
 			}
 		}
-		return new MapLayerState(this.layers, hidden, this.symbols);
+		return new MapLayerState(this.layers, hidden, this.symbols, this.drawn);
 	}
 
 	public withSymbols(symbols: boolean): MapLayerState
 	{
-		return new MapLayerState(this.layers, this.hidden, symbols);
+		return new MapLayerState(this.layers, this.hidden, symbols, this.drawn);
+	}
+
+	public withDrawn(drawn: boolean): MapLayerState
+	{
+		return new MapLayerState(this.layers, this.hidden, this.symbols, drawn);
 	}
 
 	public equals(other: MapLayerState): boolean
@@ -84,7 +91,7 @@ export class MapLayerState
 
 	private key(): string
 	{
-		return [...this.layers].sort().join(',') + '|' + [...this.hidden].sort().join(',') + '|' + this.symbols;
+		return [...this.layers].sort().join(',') + '|' + [...this.hidden].sort().join(',') + '|' + this.symbols + '|' + this.drawn;
 	}
 
 }

@@ -181,6 +181,10 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 				left: 10px;
 				align-items: stretch;
 			}
+			/* Stretched across the bottom edge, it leaves the photo's credit a line of its own below. */
+			.map-plan-dock.above-credit {
+				bottom: 24px;
+			}
 			map-site-card {
 				width: auto;
 			}
@@ -293,6 +297,8 @@ export class WorldMapComponent implements OnDestroy
 	});
 
 	private readonly sitesShown = computed(() => this.location.layers().isLayerOn('sites'));
+
+	public readonly photo = computed(() => this.location.layers().drawn ? null : this.backgrounds.photo());
 
 	public readonly heatmap = computed(() => this.sitesShown() ? this.sites.result()?.overlay ?? null : null);
 
@@ -805,7 +811,7 @@ export class WorldMapComponent implements OnDestroy
 		}
 		this.exportingSignal.set(true);
 		try {
-			const blob = await this.exporter.export(background, {bounds, width: options.width}, this.markers.visibleMarkers(), this.areaOutlines(), this.pins(), this.heatmap());
+			const blob = await this.exporter.export(background, this.photo(), {bounds, width: options.width}, this.markers.visibleMarkers(), this.areaOutlines(), this.pins(), this.heatmap());
 			const name = this.targetName() ?? (this.games.activeGame()?.sessionName || 'Map');
 			await this.downloader.download(blob, this.downloader.safeName(`${name} map`, 'png', 'Map'));
 		} catch (error) {

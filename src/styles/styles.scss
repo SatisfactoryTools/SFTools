@@ -456,6 +456,29 @@ circle.pg-port-adsorbed {
 	outline: 1px solid transparent;
 }
 
+// The photo's credit, dark like the other map controls.
+.leaflet-container .leaflet-control-attribution {
+	padding: 1px 6px;
+	background: rgba(20, 24, 36, 0.85);
+	color: var(--bs-secondary-color);
+	font-size: 0.6875rem;
+
+	a {
+		color: var(--bs-link-color);
+	}
+}
+
+// The photo's tiles sit inside each Leaflet tile, framed to the world's border.
+.map-photo-frame {
+	position: absolute;
+	overflow: hidden;
+
+	img {
+		position: absolute;
+		outline: 1px solid transparent;
+	}
+}
+
 .leaflet-bar {
 	border: 1px solid #34475a !important;
 	box-shadow: none !important;

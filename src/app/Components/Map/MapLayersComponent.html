@@ -8,6 +8,21 @@
 		<fa-icon [icon]="faXmark"></fa-icon>
 	</button>
 </div>
+@if (photo) {
+	<div class="background-bar d-flex align-items-center gap-2 ps-3 pe-2 py-1">
+		<span class="flex-grow-1 small text-body-secondary">
+			@if (state.drawn) {
+				Background
+			} @else {
+				Photo by <a [href]="photo.creditUrl" target="_blank" rel="noopener">{{ photo.credit }}</a>
+			}
+		</span>
+		<div class="btn-group btn-group-sm" role="group" aria-label="Background">
+			<button type="button" class="btn btn-outline-secondary" [class.active]="!state.drawn" [attr.aria-pressed]="!state.drawn" (click)="setDrawn(false)">Photo</button>
+			<button type="button" class="btn btn-outline-secondary" [class.active]="state.drawn" [attr.aria-pressed]="state.drawn" (click)="setDrawn(true)">Drawn</button>
+		</div>
+	</div>
+}
 <div class="layers-body">
 	@for (layer of layers; track layer.id) {
 		<section class="layer" [class.layer-off]="!state.isLayerOn(layer.id)">

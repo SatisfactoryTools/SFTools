@@ -10,6 +10,7 @@ import {MapLayer} from '@src/Model/Map/MapLayer';
 import {MapLayerCatalog} from '@src/Model/Map/MapLayerCatalog';
 import {MapCategoryPurity} from '@src/Model/Map/MapCategoryPurity';
 import {MapLayerState} from '@src/Model/Map/MapLayerState';
+import {MapPhoto} from '@src/Model/Map/MapPhoto';
 import {MapPurity} from '@src/Model/Map/MapPurity';
 
 @Component({
@@ -26,7 +27,7 @@ import {MapPurity} from '@src/Model/Map/MapPurity';
 			background: var(--bs-body-bg);
 			border: 1px solid #34475a;
 		}
-		.layers-header {
+		.layers-header, .background-bar {
 			flex: none;
 			border-bottom: 1px solid #34475a;
 		}
@@ -192,6 +193,8 @@ export class MapLayersComponent implements OnChanges
 
 	@Input({required: true}) public layers: MapLayer[] = [];
 	@Input({required: true}) public state!: MapLayerState;
+	/** Null when the version has no photo map, or the browser cannot show it. */
+	@Input() public photo: MapPhoto | null = null;
 	@Output() public readonly stateChange = new EventEmitter<MapLayerState>();
 	@Output() public readonly closed = new EventEmitter<void>();
 	/** An unfolded list whose markers are not loaded yet. */
@@ -212,6 +215,13 @@ export class MapLayersComponent implements OnChanges
 	public setIds(ids: ReadonlyArray<string>, shown: boolean): void
 	{
 		this.stateChange.emit(this.state.withShown(ids, shown));
+	}
+
+	public setDrawn(drawn: boolean): void
+	{
+		if (drawn !== this.state.drawn) {
+			this.stateChange.emit(this.state.withDrawn(drawn));
+		}
 	}
 
 	public setSymbols(symbols: boolean): void

@@ -30,6 +30,8 @@ export class MapLayerCodec
 
 	private static readonly SYMBOLS = 'symbols';
 
+	private static readonly DRAWN = 'drawn';
+
 	// Links store positions in this list: only ever append to it.
 	private static readonly ENTRIES: ReadonlyArray<string> = [
 		...MapLayerCodec.LAYERS.map(layer => `layer:${layer}`),
@@ -45,6 +47,7 @@ export class MapLayerCodec
 		'layer:clusters',
 		'layer:usedOnly',
 		'layer:spotLinks',
+		MapLayerCodec.DRAWN,
 	];
 
 	public encode(state: MapLayerState, defaults: MapLayerState = MapLayerState.default()): string | null
@@ -95,6 +98,9 @@ export class MapLayerCodec
 		if (entry.startsWith('layer:')) {
 			return state.isLayerOn(entry.slice('layer:'.length) as MapLayerId);
 		}
+		if (entry === MapLayerCodec.DRAWN) {
+			return state.drawn;
+		}
 		return entry === MapLayerCodec.SYMBOLS ? state.symbols : state.isShown(entry);
 	}
 
@@ -106,6 +112,9 @@ export class MapLayerCodec
 		}
 		if (entry === MapLayerCodec.SYMBOLS) {
 			return state.withSymbols(!state.symbols);
+		}
+		if (entry === MapLayerCodec.DRAWN) {
+			return state.withDrawn(!state.drawn);
 		}
 		return state.withShown([entry], !state.isShown(entry));
 	}

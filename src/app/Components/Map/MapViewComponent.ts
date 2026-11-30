@@ -4,6 +4,7 @@ import type * as Leaflet from 'leaflet';
 import {MapCanvasIcons} from '@src/Components/Map/MapCanvasIcons';
 import {MapMarkerIcons} from '@src/Components/Map/MapMarkerIcons';
 import {MapMarkerPopup} from '@src/Components/Map/MapMarkerPopup';
+import {MapPhotoLayer} from '@src/Components/Map/MapPhotoLayer';
 import {LeafletLoader} from '@src/Model/Map/LeafletLoader';
 import {MapAreaOutline} from '@src/Model/Map/MapAreaOutline';
 import {MapBackground} from '@src/Model/Map/MapBackground';
@@ -12,6 +13,7 @@ import {MapDistanceFormatter} from '@src/Model/Map/MapDistanceFormatter';
 import {MapImageOverlay} from '@src/Model/Map/MapImageOverlay';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkToggle} from '@src/Model/Map/MapMarkToggle';
+import {MapPhoto} from '@src/Model/Map/MapPhoto';
 import {MapPin} from '@src/Model/Map/MapPin';
 import {MapSiteFocus} from '@src/Model/Map/MapSiteFocus';
 import {MapView} from '@src/Model/Map/MapView';
@@ -61,6 +63,8 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	private static readonly DUPLICATE_DISTANCE = 6;
 
 	@Input({required: true}) public background!: MapBackground;
+	/** Drawn instead of the background's tiles; the background still sets the map's coordinates. */
+	@Input() public photo: MapPhoto | null = null;
 	@Input() public view: MapView | null = null;
 	@Input() public markers: MapMarker[] = [];
 	@Input() public symbols = false;
@@ -98,7 +102,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 
 	private leaflet: typeof Leaflet | null = null;
 	private map: Leaflet.Map | null = null;
-	private tiles: Leaflet.TileLayer | null = null;
+	private tiles: Leaflet.GridLayer | null = null;
 	private resizeObserver: ResizeObserver | null = null;
 	private nodeLayer: Leaflet.LayerGroup | null = null;
 	// Thousands of collectibles: one canvas draws them far faster than one DOM element each.
@@ -168,6 +172,9 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 				this.renderHighlight();
 			});
 		} else {
+			if (changes['photo']) {
+				this.zone.runOutsideAngular(() => this.applyBackground());
+			}
 			if (changes['view'] && this.view !== null && !this.view.equals(this.currentView())) {
 				this.zone.runOutsideAngular(() => this.applyView(this.view!));
 			}
@@ -236,12 +243,14 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		const leaflet = this.leaflet!;
 		this.map = leaflet.map(this.canvas.nativeElement, {
 			crs: leaflet.CRS.Simple,
-			attributionControl: false,
 			zoomSnap: 0.25,
 			zoomDelta: 0.5,
 			wheelPxPerZoomLevel: 120,
 			maxBoundsViscosity: 0.8,
 		});
+		// Only the photo's credit goes there; the plan dock covers the bottom right.
+		this.map.attributionControl.setPrefix(false);
+		this.map.attributionControl.setPosition('bottomleft');
 		this.applyBackground();
 		this.addFitButton();
 		this.nodeLayer = leaflet.layerGroup().addTo(this.map);
@@ -751,18 +760,37 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		this.tiles?.remove();
 
 		const bounds = this.imageBounds();
-		this.tiles = leaflet.tileLayer(this.background.tileUrlTemplate, {
-			tileSize: this.background.tileSize,
-			minZoom: this.background.minZoom - 4,
-			maxNativeZoom: this.background.maxZoom,
-			maxZoom: this.background.maxZoom + MapViewComponent.EXTRA_ZOOM,
-			noWrap: true,
-			bounds,
-			className: 'map-tiles',
-		}).addTo(map);
-		map.setMaxZoom(this.background.maxZoom + MapViewComponent.EXTRA_ZOOM);
+		const maxZoom = this.maxZoom();
+		this.tiles = this.photo !== null
+			? new MapPhotoLayer(leaflet, this.background, this.photo).create(
+				leaflet.latLngBounds(this.worldToLatLng(this.photo.world.minX, this.photo.world.minY), this.worldToLatLng(this.photo.world.maxX, this.photo.world.maxY)),
+				maxZoom,
+				this.background.minZoom - 4,
+			)
+			: leaflet.tileLayer(this.background.tileUrlTemplate, {
+				tileSize: this.background.tileSize,
+				minZoom: this.background.minZoom - 4,
+				maxNativeZoom: this.background.maxZoom,
+				maxZoom,
+				noWrap: true,
+				bounds,
+				className: 'map-tiles',
+			});
+		this.tiles.addTo(map);
+		map.setMaxZoom(maxZoom);
 		// Panning may leave the image only partly: half a map of slack keeps the edges reachable without losing the map.
 		map.setMaxBounds(bounds.pad(0.5));
+	}
+
+	/** The photo goes far deeper than the drawn tiles: one zoom past its own deepest tiles. */
+	private maxZoom(): number
+	{
+		if (this.photo === null) {
+			return this.background.maxZoom + MapViewComponent.EXTRA_ZOOM;
+		}
+		const cmPerImagePixel = (this.background.world.maxX - this.background.world.minX) / this.background.size;
+		const photoZoom = this.background.maxZoom + Math.log2(cmPerImagePixel / this.photo.finestCmPerPixel());
+		return Math.max(this.background.maxZoom + MapViewComponent.EXTRA_ZOOM, Math.ceil(photoZoom * 4) / 4 + 1);
 	}
 
 	private showInitialView(): void

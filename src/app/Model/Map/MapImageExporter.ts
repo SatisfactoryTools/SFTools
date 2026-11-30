@@ -6,6 +6,7 @@ import {MapExportOptions} from '@src/Model/Map/MapExportOptions';
 import {MapImageOverlay} from '@src/Model/Map/MapImageOverlay';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkerShapes} from '@src/Model/Map/MapMarkerShapes';
+import {MapPhoto} from '@src/Model/Map/MapPhoto';
 import {MapPin} from '@src/Model/Map/MapPin';
 
 /** Draws the map on a canvas of its own: Leaflet's tiles, DOM markers and canvas layers cannot be captured as one picture. */
@@ -25,6 +26,7 @@ export class MapImageExporter
 
 	public async export(
 		background: MapBackground,
+		photo: MapPhoto | null,
 		options: MapExportOptions,
 		markers: ReadonlyArray<MapMarker>,
 		areas: ReadonlyArray<MapAreaOutline>,
@@ -52,7 +54,11 @@ export class MapImageExporter
 			return [(px - x0) * scale, (py - y0) * scale];
 		};
 
-		await this.drawTiles(context, background, options.bounds, scale);
+		if (photo !== null) {
+			await this.drawPhoto(context, background, photo, options.bounds, scale, project);
+		} else {
+			await this.drawTiles(context, background, options.bounds, scale);
+		}
 		if (heatmap !== null) {
 			const image = await this.load(heatmap.url);
 			if (image !== null) {
@@ -118,6 +124,39 @@ export class MapImageExporter
 				});
 			}));
 		}
+	}
+
+	private async drawPhoto(
+		context: CanvasRenderingContext2D,
+		background: MapBackground,
+		photo: MapPhoto,
+		bounds: readonly [number, number, number, number],
+		scale: number,
+		project: (x: number, y: number) => [number, number],
+	): Promise<void>
+	{
+		const [x0, y0, x1, y1] = bounds;
+		const [minX, minY] = background.imageToWorld(x0, y0);
+		const [maxX, maxY] = background.imageToWorld(x1, y1);
+		const cmPerPixel = (background.world.maxX - background.world.minX) / background.size / scale;
+		const tiles = photo.tiles(photo.levelFor(cmPerPixel), minX, minY, maxX, maxY);
+		// The edge tiles are black past the world's border.
+		const [borderLeft, borderTop] = project(photo.world.minX, photo.world.minY);
+		const [borderRight, borderBottom] = project(photo.world.maxX, photo.world.maxY);
+		context.save();
+		context.beginPath();
+		context.rect(borderLeft, borderTop, borderRight - borderLeft, borderBottom - borderTop);
+		context.clip();
+		for (let start = 0; start < tiles.length; start += MapImageExporter.TILE_BATCH) {
+			await Promise.all(tiles.slice(start, start + MapImageExporter.TILE_BATCH).map(tile => this.load(tile.url).then(image => {
+				if (image !== null) {
+					const [left, top] = project(tile.minX, tile.minY);
+					const [right, bottom] = project(tile.maxX, tile.maxY);
+					context.drawImage(image, left, top, right - left + 0.5, bottom - top + 0.5);
+				}
+			})));
+		}
+		context.restore();
 	}
 
 	private drawArea(context: CanvasRenderingContext2D, area: MapAreaOutline, project: (x: number, y: number) => [number, number], unit: number): void

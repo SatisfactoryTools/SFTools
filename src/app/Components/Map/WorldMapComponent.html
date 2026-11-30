@@ -4,6 +4,7 @@
 			[background]="backgrounds.background()!"
 			[view]="location.view()"
 			[markers]="markers.visibleMarkers()"
+			[photo]="photo()"
 			[symbols]="location.layers().symbols"
 			[clusters]="location.layers().isLayerOn('clusters')"
 			[coordinates]="coordinates()"
@@ -73,6 +74,7 @@
 						class="shadow"
 						[layers]="layers()"
 						[state]="location.layers()"
+						[photo]="backgrounds.photo()"
 						(stateChange)="onLayersChange($event)"
 						(closed)="closeSidePanel()"
 						(listWanted)="markers.requestCollectibles()"
@@ -93,7 +95,7 @@
 		}
 
 		@if (!busyDrawing()) {
-			<div class="map-plan-dock">
+			<div class="map-plan-dock" [class.above-credit]="photo() !== null">
 				@switch (planPanel()) {
 					@case ('area') {
 						<map-area class="shadow" (redraw)="startDrawing()" (closed)="closePlanPanel()"/>

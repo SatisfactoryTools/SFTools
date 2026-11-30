@@ -19,6 +19,7 @@ export class Data
 	public readonly resources: string[];
 	public readonly worldLimits: Record<string, number> | null;
 	public readonly mapId: string | null;
+	public readonly mapPhotoId: string | null;
 	public readonly worldNodesPath: string | null;
 	public readonly collectiblesPath: string | null;
 	public readonly mods: readonly VersionModMetadata[];
@@ -43,6 +44,7 @@ export class Data
 	{
 		this.worldLimits = metadata?.world?.limits ?? fallbackWorldLimits;
 		this.mapId = metadata?.map ?? null;
+		this.mapPhotoId = metadata?.mapPhoto ?? null;
 		this.worldNodesPath = metadata?.worldNodes ?? null;
 		this.collectiblesPath = metadata?.collectibles ?? null;
 		this.mods = metadata?.mods ?? [];
