@@ -316,7 +316,7 @@ export class HelpContentComponent implements HelpLinkResolver, OnDestroy
 
 	public panelLabel(panelId: string): string | null
 	{
-		return this.panelLayout?.registered().find(panel => panel.id === panelId)?.label ?? null;
+		return this.panelLayout?.labelOf(panelId) ?? null;
 	}
 
 	private plannerLink(): string[] | null

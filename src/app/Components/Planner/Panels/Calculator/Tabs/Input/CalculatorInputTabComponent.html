@@ -1,16 +1,29 @@
 <div class="p-2 d-flex flex-column gap-2">
 	<info-note>Items you already have, for example from another factory. The plan uses up to this amount, or as much as it wants with ∞.</info-note>
-	@if (!weightsEnabled()) {
-		<info-note kind="warning">
-			Input weights are turned off in the Optimisation tab. Every input is free and the weights below are ignored.
-		</info-note>
-	}
+	<div class="d-flex align-items-center gap-2">
+		<div class="form-check mb-0" [tooltip]="weightsLock() ?? 'Count the cost of each unit taken from an input. When off, every input is free.'" container="body" placement="top">
+			<input
+				class="form-check-input"
+				type="checkbox"
+				id="input-weights-enabled"
+				[checked]="weightsEnabled()"
+				[disabled]="weightsLock() !== null"
+				(change)="setWeightsEnabled($any($event.target).checked)"
+			/>
+			<label class="form-check-label" for="input-weights-enabled">Input weights</label>
+		</div>
+		@if (weightsLock() !== null) {
+			<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
+		}
+	</div>
 	<table class="table table-dark table-sm align-middle mb-0 table-stack">
 		<thead>
 			<tr>
 				<th>Item</th>
 				<th style="width: 170px;">Amount</th>
-				<th style="width: 110px;">Weight</th>
+				@if (weightsEnabled()) {
+					<th style="width: 110px;">Weight</th>
+				}
 				<th style="width: 36px;"></th>
 			</tr>
 		</thead>
@@ -50,19 +63,20 @@
 							>∞</button>
 						</div>
 					</td>
-					<td class="stack-grow" data-label="Weight">
-						<input
-							type="number"
-							class="form-control form-control-sm bg-dark text-light border-secondary"
-							[class.text-secondary]="!weightsEnabled()"
-							[name]="'input-weight-' + i"
-							[(ngModel)]="row.weight"
-							(ngModelChange)="sync()"
-							[title]="'Default ' + defaultWeightFor(row.itemClassName) + (weightsEnabled() ? '' : '. Ignored while input weights are off.')"
-							min="0"
-							step="any"
-						>
-					</td>
+					@if (weightsEnabled()) {
+						<td class="stack-grow" data-label="Weight">
+							<input
+								type="number"
+								class="form-control form-control-sm bg-dark text-light border-secondary"
+								[name]="'input-weight-' + i"
+								[(ngModel)]="row.weight"
+								(ngModelChange)="sync()"
+								[title]="'Default ' + defaultWeightFor(row.itemClassName)"
+								min="0"
+								step="any"
+							>
+						</td>
+					}
 					<td>
 						<button
 							class="btn btn-sm btn-outline-danger px-2"
@@ -72,7 +86,7 @@
 					</td>
 				</tr>
 			} @empty {
-				<tr><td colspan="4" class="text-secondary fst-italic text-center">No inputs yet.</td></tr>
+				<tr><td [attr.colspan]="weightsEnabled() ? 4 : 3" class="text-secondary fst-italic text-center">No inputs yet.</td></tr>
 			}
 		</tbody>
 	</table>

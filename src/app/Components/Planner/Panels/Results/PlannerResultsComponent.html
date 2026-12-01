@@ -1,0 +1,67 @@
+<div class="results-tabs-wrap" #tabsWrap>
+	@if (menuMode()) {
+		<div class="btn-group w-100" dropdown container="body" placement="bottom left">
+			<button class="btn btn-sm panel-tab-select dropdown-toggle text-start d-flex align-items-center gap-2" type="button" dropdownToggle>
+				<fa-icon [icon]="activeDefinition().icon" [fixedWidth]="true" class="tab-select-icon"></fa-icon>
+				<span class="flex-grow-1">{{ activeDefinition().label }}</span>
+			</button>
+			<div *dropdownMenu class="dropdown-menu" style="min-width: 200px;">
+				@for (tab of tabs; track tab.id) {
+					<button class="dropdown-item d-flex align-items-center gap-2" [class.active]="tabState.activeTab() === tab.id" type="button" (click)="setTab(tab.id)">
+						<fa-icon [icon]="tab.icon" [fixedWidth]="true"></fa-icon>
+						<span class="flex-grow-1">{{ tab.label }}</span>
+					</button>
+				}
+			</div>
+		</div>
+	} @else {
+		<ng-container *ngTemplateOutlet="strip; context: {$implicit: null}"/>
+	}
+
+	<!-- Invisible copies of the icon strip (no tab active / every tab active with its name) that decide when to switch to the dropdown. -->
+	<div class="tab-measure" #measureWrap aria-hidden="true">
+		<ng-container *ngTemplateOutlet="strip; context: {$implicit: 'plain'}"/>
+	</div>
+	<div class="tab-measure" #measureWrap aria-hidden="true">
+		<ng-container *ngTemplateOutlet="strip; context: {$implicit: 'active'}"/>
+	</div>
+</div>
+
+<ng-template #strip let-measuring>
+	<ul class="nav nav-tabs panel-tabs icons results-tabs">
+		@for (tab of tabs; track tab.id) {
+			<li class="nav-item">
+				@if (measuring === 'plain') {
+					<span class="nav-link"><fa-icon [icon]="tab.icon"></fa-icon></span>
+				} @else if (measuring === 'active') {
+					<span class="nav-link active"><fa-icon [icon]="tab.icon"></fa-icon><span>{{ tab.label }}</span></span>
+				} @else {
+					<button
+						class="nav-link"
+						type="button"
+						[class.active]="tabState.activeTab() === tab.id"
+						[attr.aria-label]="tab.label"
+						[tooltip]="tooltipOf(tab)"
+						container="body" placement="bottom"
+						(click)="setTab(tab.id)"
+					><fa-icon [icon]="tab.icon"></fa-icon>@if (tabState.activeTab() === tab.id) {<span>{{ tab.label }}</span>}</button>
+				}
+			</li>
+		}
+	</ul>
+</ng-template>
+
+@switch (tabState.activeTab()) {
+	@case ('power') {
+		<planner-power/>
+	}
+	@case ('items') {
+		<planner-items/>
+	}
+	@case ('build-cost') {
+		<planner-build-cost/>
+	}
+	@default {
+		<planner-overview/>
+	}
+}

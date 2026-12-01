@@ -16,21 +16,17 @@ import {SettingOption} from '@src/Components/Settings/SettingOption';
 import {SettingOptions} from '@src/Components/Settings/SettingOptions';
 import {faTableColumns} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
+import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreComponent';
 
 @Component({
 	selector: 'settings-planner',
 	templateUrl: './SettingsPlannerComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, SettingResetButtonComponent, SettingsSectionComponent],
+	imports: [FaIconComponent, FormsModule, SettingResetButtonComponent, SettingsSectionComponent, SettingsMoreComponent],
 	styles: [`
-		.more-tabs {
-			margin: 0.5rem 0 0 1.5em;
-			max-width: 480px;
-		}
-		.more-tabs:disabled {
-			opacity: 0.5;
-		}
 		.more-tabs-grid {
+			max-width: 480px;
 			display: grid;
 			grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 			column-gap: 1rem;
@@ -41,6 +37,8 @@ export class SettingsPlannerComponent
 {
 
 	public readonly sectionIcon = faTableColumns;
+
+	public readonly moreTabsFields: readonly SettingsFieldRef[] = [{category: 'planner', field: 'moreTabs'}];
 
 	public readonly unmakeableItemsOptions: SettingOption<UnmakeableItemsDisplay>[] = [
 		{
@@ -88,9 +86,9 @@ export class SettingsPlannerComponent
 	];
 
 	public readonly tabLabelsOptions: SettingOption<TabLabelsMode>[] = [
-		{value: 'auto', label: 'Fit to width', description: 'Text labels when the whole row fits. Otherwise icons, with a label only on the active tab. A dropdown on narrow panels.'},
-		{value: 'icons', label: 'Icons only', description: 'Icons, with a label only on the active tab. A dropdown on narrow panels.'},
-		{value: 'labels', label: 'Always labels', description: 'A text label on every tab, on more rows when needed. A dropdown on panels too narrow even for icons.'},
+		{value: 'auto', label: 'Fit to width', description: 'Labels when they fit, icons when they don\'t.'},
+		{value: 'icons', label: 'Icons only', description: 'Icons, with a label only on the open tab.'},
+		{value: 'labels', label: 'Always labels', description: 'A label on every tab, on more rows when needed.'},
 	];
 
 	public get tabLabelsDescription(): string

@@ -39,7 +39,7 @@
 			</div>
 		</div>
 	}
-	@if (activePanel?.helpTopic; as topic) {
+	@if (layout.helpTopicOf(activePanel); as topic) {
 		<help-button #helpEl class="tab-help" [topic]="topic" placement="bottom"/>
 	}
 	<div class="fw-grab"></div>

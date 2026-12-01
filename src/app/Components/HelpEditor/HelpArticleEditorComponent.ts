@@ -294,7 +294,7 @@ export class HelpArticleEditorComponent
 
 	public insertPanelLink(): void
 	{
-		this.insert('[', '](panel:overview)', 'the Overview panel');
+		this.insert('[', '](panel:overview)', 'the Results panel');
 	}
 
 	public insertHotkey(): void

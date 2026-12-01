@@ -5,8 +5,9 @@ import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {ReadOnlyPlanBannerComponent} from '@src/Components/Planner/Panels/Calculator/ReadOnlyPlanBannerComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
+import {TabStripWidth} from '@src/Components/Planner/Panel/TabStripWidth';
 import {CalculatorTabsMode} from '@src/Components/Planner/Panels/Calculator/CalculatorTabsMode';
-import {faCopy, faEllipsis, faFileImport, faIndustry, faLock, faPlay, faRotateLeft, faShareNodes, faSitemap, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faCopy, faEllipsis, faFileImport, faLink, faPlay, faRotate, faRotateLeft, faShareNodes, faSitemap, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {CalculationModeOption} from '@src/Components/Planner/Panels/Calculator/CalculationModeOption';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {HelpTopicId} from '@src/Model/Help/HelpTopicId';
@@ -38,8 +39,6 @@ import {FolderGroupMode} from '@src/Model/Planner/FolderGroupMode';
 import {Plan} from '@src/Model/Planner/Plan';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
-import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
-import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
 import {PlanSettings} from '@src/Model/Planner/PlanSettings';
@@ -103,39 +102,6 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 		.calc-tabs-wrap {
 			padding: 8px 10px 0;
 		}
-		.calc-tabs {
-			--bs-nav-tabs-border-color: #6a7d91;
-			--bs-nav-tabs-link-active-bg: #4a5d71;
-			--bs-nav-tabs-link-active-color: #fff;
-			--bs-nav-tabs-link-active-border-color: #6a7d91 #6a7d91 #4a5d71;
-			--bs-nav-tabs-link-hover-border-color: #6a7d91 #6a7d91 transparent;
-			gap: 2px;
-		}
-		.calc-tabs .nav-link {
-			display: inline-flex;
-			align-items: center;
-			gap: 6px;
-			padding: 5px 12px;
-			background: rgba(255, 255, 255, 0.04);
-			border-color: #34495e #34495e transparent;
-			color: #c5d0db;
-			cursor: pointer;
-			white-space: nowrap;
-		}
-		.calc-tabs .nav-link:hover {
-			background: rgba(255, 255, 255, 0.08);
-			color: #fff;
-		}
-		.calc-tabs .nav-link.active {
-			font-weight: 600;
-			box-shadow: inset 0 2px 0 var(--bs-primary);
-		}
-		.calc-tabs .nav-link.active fa-icon {
-			color: var(--bs-primary);
-		}
-		.calc-tabs.icons .nav-link {
-			padding: 5px 8px;
-		}
 		/* Natural-width copies of the strip, measured to pick the mode. */
 		.calc-tabs.tab-measure {
 			position: absolute;
@@ -154,7 +120,7 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 			color: #dfe6ee;
 		}
 		.nav-link.active .tab-badge,
-		.calc-tab-select .tab-badge {
+		.panel-tab-select .tab-badge {
 			background: rgba(var(--bs-primary-rgb), 0.35);
 			color: #fff;
 		}
@@ -162,22 +128,6 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 			margin-top: 6px;
 			padding-top: 8px;
 			border-top: 1px solid rgba(255, 255, 255, 0.08);
-		}
-		.calc-tab-select {
-			background: #4a5d71;
-			border-color: #6a7d91;
-			color: #fff;
-			font-weight: 600;
-			padding: 0.45rem 0.75rem;
-		}
-		.calc-tab-select:hover,
-		.calc-tab-select:focus {
-			background: #33526f;
-			border-color: #7a90a8;
-			color: #fff;
-		}
-		.calc-tab-select .tab-select-icon {
-			color: var(--bs-primary);
 		}
 	`],
 })
@@ -188,17 +138,20 @@ export class CalculatorComponent implements OnDestroy
 	private tabsWrapElement: HTMLElement | null = null;
 	private measureFullElement: HTMLElement | null = null;
 	private measureIconsElement: HTMLElement | null = null;
+	private measureFullActiveElement: HTMLElement | null = null;
+	private measureIconsActiveElement: HTMLElement | null = null;
+	private readonly stripWidth = new TabStripWidth();
 	private readonly tabsModeSignal = signal<CalculatorTabsMode>('full');
 	public readonly tabsMode: Signal<CalculatorTabsMode> = this.tabsModeSignal.asReadonly();
 
 	public readonly faCopy = faCopy;
 	public readonly faFileImport = faFileImport;
-	public readonly faLock = faLock;
+	public readonly faLink = faLink;
 	public readonly faSliders = faSliders;
 	public readonly faPlay = faPlay;
 	public readonly faRotateLeft = faRotateLeft;
 	public readonly faSitemap = faSitemap;
-	public readonly faIndustry = faIndustry;
+	public readonly faRotate = faRotate;
 	public readonly faShareNodes = faShareNodes;
 	public readonly faXmark = faXmark;
 	public readonly faEllipsis = faEllipsis;
@@ -227,14 +180,10 @@ export class CalculatorComponent implements OnDestroy
 	public readonly activeFolder: Signal<Folder | null>;
 	public readonly mode: Signal<CalculationMode>;
 	public readonly graphDirty: Signal<boolean>;
+	public readonly automaticIdle: Signal<boolean>;
 	public readonly buttonLabel: Signal<string>;
 	public readonly calculateHint: Signal<string>;
 	public readonly hasGraph: Signal<boolean>;
-
-	public readonly mapAvailable: Signal<boolean> = computed(() => {
-		const data = this.versionManager.activeVersionData();
-		return data !== null && data.mapId !== null && data.worldNodesPath !== null;
-	});
 
 	public readonly folderHasCustomSettings: Signal<boolean>;
 
@@ -285,8 +234,6 @@ export class CalculatorComponent implements OnDestroy
 		private readonly badgeResolver: CalculatorTabBadgeResolver,
 		private readonly versionManager: VersionManager,
 		private readonly settingsManager: SettingsManager,
-		private readonly panelLayout: PanelLayoutService,
-		private readonly mapPanelRequests: MapPanelRequests,
 	)
 	{
 		this.activeTab = tabState.activeTab;
@@ -357,6 +304,7 @@ export class CalculatorComponent implements OnDestroy
 		this.graphDirty = planManager.activePlanGraphDirty;
 		// Plans saved before calculation modes existed have no mode - treat them as automatic.
 		this.mode = computed(() => this.planManager.activeSettings()?.calculationMode ?? 'automatic');
+		this.automaticIdle = computed(() => this.mode() === 'automatic' && !this.graphDirty() && !this.actions.isCalculating());
 		this.modeLabel = computed(() =>
 			this.modeOptions.find(option => option.mode === this.mode())?.label ?? 'Automatic');
 		this.buttonLabel = computed(() => {
@@ -408,6 +356,20 @@ export class CalculatorComponent implements OnDestroy
 		this.observeTabs();
 	}
 
+	@ViewChild('measureFullActive')
+	private set measureFullActive(element: ElementRef<HTMLElement> | undefined)
+	{
+		this.measureFullActiveElement = element?.nativeElement ?? null;
+		this.observeTabs();
+	}
+
+	@ViewChild('measureIconsActive')
+	private set measureIconsActive(element: ElementRef<HTMLElement> | undefined)
+	{
+		this.measureIconsActiveElement = element?.nativeElement ?? null;
+		this.observeTabs();
+	}
+
 	public ngOnDestroy(): void
 	{
 		this.tabsResizeObserver?.disconnect();
@@ -417,7 +379,7 @@ export class CalculatorComponent implements OnDestroy
 	{
 		this.tabsResizeObserver?.disconnect();
 		this.tabsResizeObserver = null;
-		const elements = [this.tabsWrapElement, this.measureFullElement, this.measureIconsElement];
+		const elements = [this.tabsWrapElement, this.measureFullElement, this.measureIconsElement, this.measureFullActiveElement, this.measureIconsActiveElement];
 		if (elements.some(element => element === null) || typeof ResizeObserver === 'undefined') {
 			return;
 		}
@@ -432,7 +394,9 @@ export class CalculatorComponent implements OnDestroy
 		const wrap = this.tabsWrapElement;
 		const full = this.measureFullElement;
 		const icons = this.measureIconsElement;
-		if (!wrap || !full || !icons) {
+		const fullActive = this.measureFullActiveElement;
+		const iconsActive = this.measureIconsActiveElement;
+		if (!wrap || !full || !icons || !fullActive || !iconsActive) {
 			return;
 		}
 		// A couple of pixels of slack keep sub-pixel rounding from wrapping the last tab.
@@ -440,11 +404,11 @@ export class CalculatorComponent implements OnDestroy
 		const available = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
 		const preference = this.settingsManager.planner().tabLabels;
 		// When not even the icon strip fits, every preference ends in the dropdown.
-		if (icons.scrollWidth > available) {
+		if (this.stripWidth.widest(icons, iconsActive) > available) {
 			this.tabsModeSignal.set('menu');
 			return;
 		}
-		if (preference === 'labels' || (preference === 'auto' && full.scrollWidth <= available)) {
+		if (preference === 'labels' || (preference === 'auto' && this.stripWidth.widest(full, fullActive) <= available)) {
 			this.tabsModeSignal.set('full');
 			return;
 		}
@@ -478,12 +442,6 @@ export class CalculatorComponent implements OnDestroy
 		if (share !== null) {
 			this.activeShare.addToMyPlans(share.share);
 		}
-	}
-
-	public openFactorySites(): void
-	{
-		this.mapPanelRequests.request('sites');
-		this.panelLayout.focusPanel('map');
 	}
 
 	public relayout(): void
@@ -659,7 +617,7 @@ export class CalculatorComponent implements OnDestroy
 			return '';
 		}
 		const pool = tab === 'resources' && folder.resourcePool ? ' (shared pool)' : '';
-		return `Locked by folder "${folder.name}"${pool}`;
+		return `Set by folder "${folder.name}"${pool}`;
 	}
 
 	public groupMode(group: SettingsGroup): FolderGroupMode

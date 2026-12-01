@@ -81,6 +81,19 @@ export class CalculatorRecipesTabComponent
 		return this.filterAndRank(this.machineRecipes().filter(recipe => !recipe.alternate));
 	}
 
+	public get disabledStandardCount(): number
+	{
+		// Conversion recipes have their own switch in the card header, so they do not count as hidden changes.
+		const conversions = new Set(this.conversionRecipes.map(recipe => recipe.className));
+		return this.machineRecipes().filter(recipe => !recipe.alternate && !conversions.has(recipe.className) && !this.isEnabled(recipe)).length;
+	}
+
+	/** Usually all on, so the list starts closed unless some are off or a search is looking through it. */
+	public get standardOpenByDefault(): boolean
+	{
+		return this.disabledStandardCount > 0 || this.matcher.normalize(this.filter) !== '';
+	}
+
 	public get conversionRecipes(): Recipe[]
 	{
 		const data = this.data();

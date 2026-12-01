@@ -82,7 +82,7 @@ export class SettingsGroups
 			return null;
 		}
 		const labels = folder.fixedGroups.map(group => group === 'resources' && folder.resourcePool ? 'Resources (shared pool)' : SettingsGroups.labelOf(group));
-		return `Fixed for every plan inside: ${labels.join(', ')}.`;
+		return `Set by this folder for every plan inside: ${labels.join(', ')}.`;
 	}
 
 	private static copy(target: PlanSettings, source: PlanSettings, keys: readonly (keyof PlanSettings)[]): PlanSettings

@@ -13,11 +13,6 @@ DirectoryIndex index.php index.html
 	SetEnv SFTOOLS_API_URL https://api.new.satisfactorytools.com
 </IfModule>
 
-# The beta host is marked noindex so it does not compete with the real site; moot after the move.
-<IfModule mod_setenvif.c>
-	SetEnvIf Host ^new\. SFTOOLS_BETA_HOST
-</IfModule>
-
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 
@@ -41,8 +36,6 @@ DirectoryIndex index.php index.html
 # index.html must always be revalidated, otherwise a cached copy keeps pointing at hashed bundles a
 # later deploy has replaced (blank page). The hashed bundles never change.
 <IfModule mod_headers.c>
-	Header set X-Robots-Tag "noindex, nofollow" env=SFTOOLS_BETA_HOST
-
 	# blob: + wasm-unsafe-eval: the solver runs HiGHS (WebAssembly) in a worker built from a blob.
 	# Images may come from any https host: provider avatars (Discord, GitHub, Google, Steam).
 	Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://analytics.greeny.dev; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.new.satisfactorytools.com https://analytics.greeny.dev blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

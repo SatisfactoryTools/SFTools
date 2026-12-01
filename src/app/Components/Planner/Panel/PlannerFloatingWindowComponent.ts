@@ -1,4 +1,4 @@
-import {AfterViewChecked, AfterViewInit, Component, ElementRef, Input, OnDestroy, Signal, ViewChild, ChangeDetectionStrategy, signal, untracked} from '@angular/core';
+import {AfterViewChecked, AfterViewInit, Component, ElementRef, Input, OnDestroy, ViewChild, ChangeDetectionStrategy, signal, untracked} from '@angular/core';
 import {NgComponentOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
@@ -8,6 +8,7 @@ import {FloatingGroup} from '@src/Components/Planner/Panel/FloatingGroup';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
+import {TabArrangement} from '@src/Components/Planner/Panel/TabArrangement';
 import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeasurer';
 
 @Component({
@@ -162,8 +163,7 @@ export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewC
 	private readonly measurer = new TabOverflowMeasurer();
 	private resizeObserver: ResizeObserver | null = null;
 
-	private readonly visibleTabCountSignal = signal(Number.MAX_SAFE_INTEGER);
-	public readonly visibleTabCount: Signal<number> = this.visibleTabCountSignal.asReadonly();
+	private readonly measuredSignal = signal<{widths: number[]; available: number}>({widths: [], available: Infinity});
 
 	public constructor(public readonly layout: PanelLayoutService)
 	{
@@ -201,12 +201,26 @@ export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewC
 
 	public get visibleTabs(): PanelDefinition[]
 	{
-		return this.tabs.slice(0, this.visibleTabCount());
+		const arrangement = this.arrangement;
+		return arrangement.order.slice(0, arrangement.count).map(index => this.tabs[index]);
 	}
 
 	public get overflowTabs(): PanelDefinition[]
 	{
-		return this.tabs.slice(this.visibleTabCount());
+		const arrangement = this.arrangement;
+		return arrangement.order.slice(arrangement.count).map(index => this.tabs[index]);
+	}
+
+	private get arrangement(): TabArrangement
+	{
+		const tabs = this.tabs;
+		const measured = this.measuredSignal();
+		// Tabs changed since the last measurement: show them all until the next one.
+		if (measured.widths.length !== tabs.length) {
+			return {order: tabs.map((_, index) => index), count: tabs.length};
+		}
+		const activeId = this.activePanel?.id;
+		return this.measurer.arrange(measured.available, measured.widths, PlannerFloatingWindowComponent.OVERFLOW_BUTTON_WIDTH, tabs.findIndex(tab => tab.id === activeId));
 	}
 
 	public get overflowHasActive(): boolean
@@ -214,10 +228,9 @@ export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewC
 		return this.overflowTabs.some(tab => tab.id === this.group.activeTabId);
 	}
 
-	/** Moves the picked tab to the front so the selection is always visible. */
+	/** The bar draws the active tab first while it would not fit, so picking one needs no reordering. */
 	public selectOverflowTab(panelId: string): void
 	{
-		this.layout.moveFloatingTabToFront(this.group.id, panelId);
 		this.layout.selectFloatingTab(this.group.id, panelId);
 	}
 
@@ -229,9 +242,9 @@ export class PlannerFloatingWindowComponent implements AfterViewInit, AfterViewC
 		const widths = Array.from(measure.children).map(child => child.getBoundingClientRect().width);
 		// The help button takes a fixed slice of the bar, so only the rest is for tabs.
 		const available = bar.clientWidth - (this.helpRef?.nativeElement.offsetWidth ?? 0);
-		const count = this.measurer.fit(available, widths, PlannerFloatingWindowComponent.OVERFLOW_BUTTON_WIDTH);
-		if (count !== this.visibleTabCountSignal()) {
-			this.visibleTabCountSignal.set(count);
+		const previous = this.measuredSignal();
+		if (previous.available !== available || previous.widths.length !== widths.length || previous.widths.some((width, index) => width !== widths[index])) {
+			this.measuredSignal.set({widths, available});
 		}
 	}
 

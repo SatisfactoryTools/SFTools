@@ -1,6 +1,6 @@
 <div class="p-2 d-flex flex-column gap-2">
 
-	<info-note>The calculation keeps the total cost of the enabled goals as low as possible.</info-note>
+	<info-note>The calculation keeps the total cost of the enabled goals as low as possible. Raw resource and input weights are set next to the resources and inputs themselves.</info-note>
 
 	@if (noneEnabled) {
 		<info-note kind="warning">
@@ -16,36 +16,20 @@
 		<table class="table table-dark table-sm align-middle mb-0 table-stack">
 			<tbody>
 				<tr>
-					<td class="stack-full" style="width: 170px;">
-						<div class="form-check mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="opt-resources"
-								[checked]="resourcesEnabled"
-								(change)="toggleResources()"
-							/>
-							<label class="form-check-label fw-semibold" for="opt-resources">Raw resources</label>
-						</div>
+					<td class="stack-full fw-semibold" style="width: 170px;"><span class="goal-name" [class.text-secondary]="!resourcesEnabled">Raw resources</span></td>
+					<td class="text-secondary stack-grow">
+						Cost of each unit mined.
+						<span class="d-block" [class.text-light]="resourcesEnabled">{{ resourcesSummary }}</span>
 					</td>
-					<td class="text-secondary stack-grow">Cost of each unit mined. Set for each resource in the Resources tab.</td>
-					<td style="width: 100px;"></td>
+					<td style="width: 100px;"><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('resources')">Change</button></td>
 				</tr>
 				<tr>
-					<td class="stack-full">
-						<div class="form-check mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="opt-inputs"
-								[checked]="inputsEnabled"
-								(change)="toggleInputs()"
-							/>
-							<label class="form-check-label fw-semibold" for="opt-inputs">Input weights</label>
-						</div>
+					<td class="stack-full fw-semibold"><span class="goal-name" [class.text-secondary]="!inputsEnabled">Input weights</span></td>
+					<td class="text-secondary stack-grow">
+						Cost of each unit taken from an input.
+						<span class="d-block" [class.text-light]="inputsEnabled">{{ inputsSummary }}</span>
 					</td>
-					<td class="text-secondary stack-grow">Cost of each unit taken from an input. Set for each input in the Input tab. When off, every input is free.</td>
-					<td></td>
+					<td><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('input')">Change</button></td>
 				</tr>
 				<tr>
 					<td class="stack-full">

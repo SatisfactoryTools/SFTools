@@ -1,4 +1,4 @@
-<settings-section [resetCategories]="['numbers']" helpTopic="settings.numbers" title="Numbers" [icon]="sectionIcon">
+<settings-section [resetCategories]="['numbers']" helpTopic="settings.numbers" title="Numbers" [icon]="sectionIcon" description="How amounts, power and clock speeds are written everywhere in the tools.">
 		<div class="subsection-title">Format</div>
 		<div class="row g-3">
 			<div class="col-12 col-lg-6">
@@ -41,36 +41,6 @@
 				/>
 			</div>
 
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="clock-precision">Decimal places for clock speeds</label><setting-reset-button category="numbers" field="clockSpeedPrecision"/>
-				<input
-					id="clock-precision"
-					type="number"
-					min="0"
-					max="4"
-					step="1"
-					class="form-control text-start"
-					[ngModel]="numbers.clockSpeedPrecision"
-					(ngModelChange)="setPrecision('clockSpeedPrecision', $event, 4)"
-				/>
-				<div class="form-text">The game allows at most 4.</div>
-			</div>
-
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="machine-precision">Decimal places for machine counts</label><setting-reset-button category="numbers" field="machineCountPrecision"/>
-				<input
-					id="machine-precision"
-					type="number"
-					min="0"
-					max="6"
-					step="1"
-					class="form-control text-start"
-					[ngModel]="numbers.machineCountPrecision"
-					(ngModelChange)="setPrecision('machineCountPrecision', $event, 6)"
-				/>
-				<div class="form-text">Only used when the graph shows machine counts as decimals (see Graph).</div>
-			</div>
-
 			<div class="col-12">
 				<div class="form-check">
 					<input
@@ -86,6 +56,39 @@
 				</div>
 			</div>
 		</div>
+		<settings-more label="Decimal places for clock speeds and machine counts" [fields]="precisionFields">
+			<div class="row g-3">
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="clock-precision">Decimal places for clock speeds</label><setting-reset-button category="numbers" field="clockSpeedPrecision"/>
+					<input
+						id="clock-precision"
+						type="number"
+						min="0"
+						max="4"
+						step="1"
+						class="form-control text-start"
+						[ngModel]="numbers.clockSpeedPrecision"
+						(ngModelChange)="setPrecision('clockSpeedPrecision', $event, 4)"
+					/>
+					<div class="form-text">The game allows at most 4.</div>
+				</div>
+
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="machine-precision">Decimal places for machine counts</label><setting-reset-button category="numbers" field="machineCountPrecision"/>
+					<input
+						id="machine-precision"
+						type="number"
+						min="0"
+						max="6"
+						step="1"
+						class="form-control text-start"
+						[ngModel]="numbers.machineCountPrecision"
+						(ngModelChange)="setPrecision('machineCountPrecision', $event, 6)"
+					/>
+					<div class="form-text">Used when the graph shows machine counts as decimals.</div>
+				</div>
+			</div>
+		</settings-more>
 
 		<div class="subsection-title">Preview</div>
 		<div class="row g-2">

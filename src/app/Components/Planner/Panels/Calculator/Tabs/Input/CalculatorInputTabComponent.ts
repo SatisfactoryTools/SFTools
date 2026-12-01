@@ -3,7 +3,7 @@ import {toObservable} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faLink, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
@@ -11,11 +11,13 @@ import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
 import {ItemForm} from '@src/Model/API/Schema/Data/Parts/ItemForm';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {MakeableItemsResolver} from '@src/Model/Planner/MakeableItemsResolver';
+import {OptimisationGoals} from '@src/Model/Planner/OptimisationGoals';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanInput} from '@src/Model/Planner/PlanInput';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
 import {ResourceWeightResolver} from '@src/Model/Planner/ResourceWeightResolver';
+import {SettingsGroupLocks} from '@src/Model/Planner/SettingsGroupLocks';
 
 @Component({
 	selector: 'calculator-input-tab',
@@ -30,11 +32,14 @@ export class CalculatorInputTabComponent implements OnDestroy
 	public static readonly FLUID_WEIGHT = 0.01;
 
 	public readonly faXmark = faXmark;
+	public readonly faLink = faLink;
 
 	public rows: PlanInput[] = [];
 
-	public readonly weightsEnabled: Signal<boolean> = computed(() =>
-		this.planManager.activeSettings()?.optimisation?.inputs ?? true);
+	public readonly weightsEnabled: Signal<boolean>;
+
+	/** The goal switch belongs to the optimisation group, which a folder or parent plan can lock. */
+	public readonly weightsLock: Signal<string | null> = computed(() => this.groupLocks.reasonOf('optimisation'));
 
 	private readonly resourceWeights: Signal<Record<string, number>> = computed(() => {
 		const settings = this.planManager.activeSettings();
@@ -47,6 +52,8 @@ export class CalculatorInputTabComponent implements OnDestroy
 	private readonly subscription = new Subscription();
 
 	public constructor(
+		private readonly goals: OptimisationGoals,
+		private readonly groupLocks: SettingsGroupLocks,
 		private readonly planManager: PlanManager,
 		private readonly versionManager: VersionManager,
 		private readonly makeableItems: MakeableItemsResolver,
@@ -54,6 +61,7 @@ export class CalculatorInputTabComponent implements OnDestroy
 		private readonly weightResolver: ResourceWeightResolver,
 	)
 	{
+		this.weightsEnabled = goals.inputs;
 		const initial = this.planManager.activePlan();
 		if (initial) {
 			this.loadedPlanId = initial.id;
@@ -127,6 +135,11 @@ export class CalculatorInputTabComponent implements OnDestroy
 			this.loadedInputs = JSON.stringify(this.rows);
 			this.planManager.setInputs(plan.id, this.rows);
 		}
+	}
+
+	public setWeightsEnabled(enabled: boolean): void
+	{
+		this.goals.update({inputs: enabled});
 	}
 
 	public ngOnDestroy(): void

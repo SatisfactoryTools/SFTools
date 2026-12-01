@@ -1,6 +1,7 @@
-import {Component, computed, signal, ChangeDetectionStrategy, Signal} from '@angular/core';
+import {AfterViewInit, Component, computed, ElementRef, OnDestroy, signal, ChangeDetectionStrategy, Signal, untracked, ViewChild} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faBolt, faDiagramProject, faIndustry, faLayerGroup, faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
+import {faBolt, faCaretUp, faChartSimple, faDiagramProject, faIndustry, faLayerGroup, faMapLocationDot, faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
@@ -12,6 +13,8 @@ import {SubplanBuildCounter} from '@src/Model/Planner/SubplanBuildCounter';
 import {PowerBreakdown} from '@src/Model/Planner/Breakdown/PowerBreakdown';
 import {GraphWarningEntry} from '@src/Model/Planner/Graph/GraphWarningEntry';
 import {GraphWarningKind} from '@src/Model/Planner/Graph/GraphWarningKind';
+import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
+import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PowerDraw} from '@src/Model/Planner/PowerDraw';
 import {PoolResourceStatus} from '@src/Model/Planner/Pool/PoolResourceStatus';
@@ -19,6 +22,8 @@ import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 import {VersionManager} from '@src/Model/Data/VersionManager';
+import {StatusBarLayout} from '@src/Components/Planner/StatusBar/StatusBarLayout';
+import {StatusBarStatsMode} from '@src/Components/Planner/StatusBar/StatusBarStatsMode';
 import {WarningKindFilter} from '@src/Components/Planner/StatusBar/WarningKindFilter';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 
@@ -26,7 +31,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 	selector: 'planner-status-bar',
 	templateUrl: './PlannerStatusBarComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, FaIconComponent, BsDropdownModule, GameIconComponent, AppTooltipDirective],
+	imports: [ModLabelComponent, FaIconComponent, BsDropdownModule, GameIconComponent, AppTooltipDirective, NgTemplateOutlet],
 	styles: [`
 		:host {
 			display: flex;
@@ -44,13 +49,59 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			user-select: none;
 			container-type: inline-size;
 		}
+		.stats {
+			display: inline-flex;
+			align-items: center;
+			gap: 16px;
+			flex-shrink: 0;
+		}
 		.stat { white-space: nowrap; flex-shrink: 0; }
 		.stat b { color: #dfe5ec; font-weight: 600; }
-		.stat-icon { display: none; opacity: 0.8; }
-		.stat .abbr { display: none; }
-		.stat .range { margin-left: 4px; font-size: 0.8em; color: #6f8599; }
-		.stat b.production { color: #7bc98a; }
-		.stat b.deficit { color: #e0b56a; }
+		.stat-icon { opacity: 0.8; margin-right: 4px; }
+		.range { margin-left: 4px; font-size: 0.8em; color: #6f8599; }
+		b.production { color: #7bc98a; }
+		b.deficit { color: #e0b56a; }
+		.summary-toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid #34475a;
+			padding: 1px 8px;
+			color: #9fb0c0;
+			white-space: nowrap;
+		}
+		.summary-toggle b { color: #dfe5ec; font-weight: 600; }
+		.summary-toggle:hover { background: rgba(255, 255, 255, 0.1); color: #dfe5ec; }
+		.summary-toggle .caret { font-size: 0.75em; opacity: 0.7; }
+		/* Rendered into the body (container="body"), so addressed by class only. */
+		.summary-menu { padding: 0; min-width: 240px; }
+		.summary-head {
+			padding: 6px 10px;
+			font-weight: 600;
+			color: #dfe5ec;
+			border-bottom: 1px solid #34475a;
+		}
+		.summary-table { width: 100%; margin: 4px 0; }
+		.summary-table th, .summary-table td { padding: 3px 10px; white-space: nowrap; }
+		.summary-table th { font-weight: 400; color: #9fb0c0; }
+		.summary-table td { text-align: right; }
+		.summary-table b { color: #dfe5ec; font-weight: 600; }
+		.measure {
+			position: absolute;
+			top: -9999px;
+			left: 0;
+			display: inline-flex;
+			align-items: center;
+			gap: 16px;
+			width: max-content;
+			visibility: hidden;
+			pointer-events: none;
+		}
+		.right-measure { gap: 14px; }
+		.state-wrap { display: inline-flex; min-width: 0; }
+		.state-wrap.no-text .state-text { display: none; }
+		.state-wrap.no-text .dot { margin-right: 0; }
 		.right {
 			margin-left: auto;
 			display: inline-flex;
@@ -75,21 +126,6 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			margin-right: 5px;
 			vertical-align: middle;
 		}
-		@container (max-width: 760px) {
-			.stat .range { display: none; }
-		}
-		@container (max-width: 600px) {
-			:host { gap: 12px; padding: 0 12px; }
-			.stat .lbl { display: none; }
-			.stat .abbr { display: inline; }
-			.stat-icon { display: inline-block; margin-right: 4px; }
-		}
-		@container (max-width: 420px) {
-			:host { gap: 10px; }
-			.state-text { display: none; }
-			.state .dot { margin-right: 0; }
-			.stat.zero { display: none; }
-		}
 		.state-solved { color: #7bc98a; }
 		.state-solved .dot { background: #4f9d69; }
 		.state-modified { color: #e0b56a; }
@@ -113,6 +149,17 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			cursor: pointer;
 		}
 		.warnings-toggle:hover { background: rgba(224, 181, 106, 0.2); color: #f0cd8b; }
+		.spot-toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			background: rgba(93, 156, 236, 0.12);
+			border: 1px solid rgba(93, 156, 236, 0.35);
+			padding: 1px 10px;
+			color: #a9c8ef;
+			white-space: nowrap;
+		}
+		.spot-toggle:hover { background: rgba(93, 156, 236, 0.2); color: #cfe0f6; }
 
 		/* Rendered into the body (container="body"), so everything is addressed by class - no :host descendants. */
 		.warnings-menu {
@@ -253,13 +300,48 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 		}
 	`],
 })
-export class PlannerStatusBarComponent
+export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 {
+
+	/** Fullest first; the bar shows the first one that fits. */
+	private static readonly LAYOUTS: readonly StatusBarLayout[] = [
+		{stats: 'full', spotLabel: true, stateText: true},
+		{stats: 'compact', spotLabel: true, stateText: true},
+		{stats: 'compact', spotLabel: false, stateText: true},
+		{stats: 'compact', spotLabel: false, stateText: false},
+		{stats: 'summary', spotLabel: false, stateText: false},
+		{stats: 'menu', spotLabel: false, stateText: false},
+	];
+	private static readonly GAP = 16;
+
+	public readonly faCaretUp = faCaretUp;
+	public readonly faChartSimple = faChartSimple;
+
+	private readonly layoutSignal = signal<StatusBarLayout>(PlannerStatusBarComponent.LAYOUTS[0]);
+	public readonly statsMode: Signal<StatusBarStatsMode> = computed(() => this.layoutSignal().stats);
+	public readonly spotLabel: Signal<boolean> = computed(() => this.layoutSignal().spotLabel);
+	public readonly stateText: Signal<boolean> = computed(() => this.layoutSignal().stateText);
+
+	@ViewChild('measureFull') private measureFull?: ElementRef<HTMLElement>;
+	@ViewChild('measureCompact') private measureCompact?: ElementRef<HTMLElement>;
+	@ViewChild('measureSummary') private measureSummary?: ElementRef<HTMLElement>;
+	@ViewChild('measureMenu') private measureMenu?: ElementRef<HTMLElement>;
+	@ViewChild('measureRightFull') private measureRightFull?: ElementRef<HTMLElement>;
+	@ViewChild('measureRightIcon') private measureRightIcon?: ElementRef<HTMLElement>;
+	@ViewChild('measureRightMin') private measureRightMin?: ElementRef<HTMLElement>;
+
+	private resizeObserver: ResizeObserver | null = null;
 
 	public readonly faTriangleExclamation = faTriangleExclamation;
 	public readonly faBolt = faBolt;
 	public readonly faIndustry = faIndustry;
 	public readonly faLayerGroup = faLayerGroup;
+	public readonly faMapLocationDot = faMapLocationDot;
+
+	public readonly mapAvailable = computed(() => {
+		const data = this.versionManager.activeVersionData();
+		return data !== null && data.mapId !== null && data.worldNodesPath !== null;
+	});
 	public readonly faDiagramProject = faDiagramProject;
 
 	private readonly power: Signal<PowerBreakdown> = computed(() =>
@@ -392,10 +474,71 @@ export class PlannerStatusBarComponent
 		public readonly rateFormatter: RateFormatter,
 		private readonly versionManager: VersionManager,
 		private readonly subplanBuildCounter: SubplanBuildCounter,
+		private readonly mapPanelRequests: MapPanelRequests,
+		private readonly panelLayout: PanelLayoutService,
+		private readonly host: ElementRef<HTMLElement>,
 	)
 	{
 		this.graphDirty = planManager.activePlanGraphDirty;
 		this.warningEntries = plannerGraph.warningEntries;
+	}
+
+	public ngAfterViewInit(): void
+	{
+		if (typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		// Firefox has fired this while a computed was mid-evaluation, where the signal write throws NG0600.
+		this.resizeObserver = new ResizeObserver(() => untracked(() => this.updateLayout()));
+		this.resizeObserver.observe(this.host.nativeElement);
+		this.measureElements().forEach(element => this.resizeObserver?.observe(element));
+		this.updateLayout();
+	}
+
+	public ngOnDestroy(): void
+	{
+		this.resizeObserver?.disconnect();
+	}
+
+	public readonly buildingsTooltip = computed(() => this.builtBuildings() > 0
+		? `Buildings, ${this.rateFormatter.amount(this.builtBuildings())} marked as done`
+		: 'Buildings');
+
+	private measureElements(): HTMLElement[]
+	{
+		return [this.measureFull, this.measureCompact, this.measureSummary, this.measureMenu, this.measureRightFull, this.measureRightIcon, this.measureRightMin]
+			.filter((ref): ref is ElementRef<HTMLElement> => ref !== undefined)
+			.map(ref => ref.nativeElement);
+	}
+
+	private updateLayout(): void
+	{
+		const host = this.host.nativeElement;
+		const style = getComputedStyle(host);
+		// A couple of pixels of slack keep sub-pixel rounding from clipping the last item.
+		const available = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
+		const width = (ref: ElementRef<HTMLElement> | undefined): number => ref?.nativeElement.scrollWidth ?? 0;
+		const stats: Record<StatusBarStatsMode, number> = {
+			full: width(this.measureFull),
+			compact: width(this.measureCompact),
+			summary: width(this.measureSummary),
+			menu: width(this.measureMenu),
+		};
+		const right = (layout: StatusBarLayout): number => width(
+			layout.spotLabel ? this.measureRightFull : layout.stateText ? this.measureRightIcon : this.measureRightMin,
+		);
+		const layouts = PlannerStatusBarComponent.LAYOUTS;
+		const fitting = layouts.find(layout => stats[layout.stats] + PlannerStatusBarComponent.GAP + right(layout) <= available);
+		const next = fitting ?? layouts[layouts.length - 1];
+		if (next !== this.layoutSignal()) {
+			this.layoutSignal.set(next);
+		}
+	}
+
+	public openFactorySites(): void
+	{
+		this.mapPanelRequests.request('sites');
+		this.panelLayout.focusPanel('map');
 	}
 
 	public focusWarning(entry: GraphWarningEntry): void

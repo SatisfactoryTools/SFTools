@@ -1,5 +1,5 @@
-<settings-section [resetCategories]="['graph']" helpTopic="settings.graph" title="Graph" [icon]="sectionIcon">
-		<div class="subsection-title">Icons</div>
+<settings-section [resetCategories]="['graph']" helpTopic="settings.graph" title="Graph" [icon]="sectionIcon" description="How the production graph looks to you. Direction, connection shape and spacing are saved with each plan; their defaults are under Plan defaults.">
+		<div class="subsection-title">Show on the graph</div>
 		<div class="row g-2">
 			@for (item of iconToggles; track item.key) {
 				<div class="col-12 col-lg-6">
@@ -15,133 +15,64 @@
 					</div>
 				</div>
 			}
+			<div class="col-12 col-lg-6">
+				<div class="form-check">
+					<input
+						id="sloopGlow"
+						type="checkbox"
+						class="form-check-input"
+						[ngModel]="graph.sloopGlow"
+						(ngModelChange)="set('sloopGlow', $event)"
+					/>
+					<label class="form-check-label" for="sloopGlow">Glow around nodes with somersloops</label><setting-reset-button category="graph" field="sloopGlow"/>
+				</div>
+			</div>
+			<div class="col-12 col-lg-6">
+				<div class="form-check">
+					<input
+						id="simplifyWhenZoomedOut"
+						type="checkbox"
+						class="form-check-input"
+						[ngModel]="graph.simplifyWhenZoomedOut"
+						(ngModelChange)="set('simplifyWhenZoomedOut', $event)"
+					/>
+					<label class="form-check-label" for="simplifyWhenZoomedOut">Simplify the graph when zoomed out</label><setting-reset-button category="graph" field="simplifyWhenZoomedOut"/>
+					<div class="form-text">Bigger names and icons when the normal text gets too small to read.</div>
+				</div>
+			</div>
 		</div>
 
-		<div class="subsection-title">Connections</div>
-		<div class="form-check">
-			<input
-				id="showEdgeLabelBoxes"
-				type="checkbox"
-				class="form-check-input"
-				[ngModel]="graph.showEdgeLabelBoxes"
-				(ngModelChange)="set('showEdgeLabelBoxes', $event)"
-			/>
-			<label class="form-check-label" for="showEdgeLabelBoxes">Box behind connection labels</label><setting-reset-button category="graph" field="showEdgeLabelBoxes"/>
-		</div>
-		@if (graph.showEdgeLabelBoxes) {
-			<div class="row g-3 mt-0 mb-2">
-				<div class="col-12 col-sm-6 col-xl-3">
-					<label class="form-label" for="edge-label-box-border">Box outline</label><setting-reset-button category="graph" field="edgeLabelBoxBorder"/>
-					<input
-						id="edge-label-box-border"
-						type="color"
-						class="form-control form-control-color w-100"
-						[ngModel]="labelBoxBorder"
-						(ngModelChange)="setLabelBoxBorder($event)"
-					/>
-					<div class="form-text">Same as the connection colour until you change it.</div>
-				</div>
-				<div class="col-12 col-sm-6 col-xl-3">
-					<label class="form-label" for="edge-label-box-fill">Box fill</label><setting-reset-button category="graph" field="edgeLabelBoxFill"/>
-					<input
-						id="edge-label-box-fill"
-						type="color"
-						class="form-control form-control-color w-100"
-						[ngModel]="graph.edgeLabelBoxFill"
-						(ngModelChange)="set('edgeLabelBoxFill', $event)"
-					/>
-					<div class="form-text">Light fills get dark text.</div>
-				</div>
-				<div class="col-12 col-sm-6 col-xl-3">
-					<div class="form-label">Preview</div>
-					<div class="label-box-preview">
-						<span class="label-box-pill" [style.background]="graph.edgeLabelBoxFill" [style.border-color]="labelBoxBorder" [class.dark-text]="labelBoxDarkText">
-							<span class="fw-bold">Iron Plate</span>
-							<span class="small">20/min</span>
-						</span>
-					</div>
-				</div>
-			</div>
-		}
-		<div class="form-check">
-			<input
-				id="autoDoneConnections"
-				type="checkbox"
-				class="form-check-input"
-				[ngModel]="graph.autoDoneConnections"
-				(ngModelChange)="set('autoDoneConnections', $event)"
-			/>
-			<label class="form-check-label" for="autoDoneConnections">Mark connections as done together with their nodes</label><setting-reset-button category="graph" field="autoDoneConnections"/>
-			<div class="form-text">When both nodes of a connection are done, the connection is done too. Turn this off to mark connections on their own.</div>
-		</div>
-		<div class="row g-3 mt-0 mb-2">
-			<div class="col-12 col-sm-6 col-xl-3">
-				<label class="form-label" for="edge-color">Colour</label><setting-reset-button category="graph" field="edgeColor"/>
-				<input
-					id="edge-color"
-					type="color"
-					class="form-control form-control-color w-100"
-					[ngModel]="graph.edgeColor"
-					(ngModelChange)="set('edgeColor', $event)"
-				/>
-			</div>
-			<div class="col-12 col-sm-6 col-xl-3">
-				<label class="form-label" for="edge-width">Line thickness</label><setting-reset-button category="graph" field="edgeWidth"/>
+		<div class="subsection-title">Size</div>
+		<div class="row g-3 mb-2">
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="node-scale">Node size</label><setting-reset-button category="graph" field="nodeScale"/>
 				<select
-					id="edge-width"
+					id="node-scale"
 					class="form-select"
-					[ngModel]="graph.edgeWidth"
-					(ngModelChange)="setEdgeWidth($event)"
+					[ngModel]="graph.nodeScale"
+					(ngModelChange)="setNodeScale($event)"
 				>
-					@for (option of edgeWidthOptions; track option.value) {
+					@for (option of scaleOptions; track option.value) {
 						<option [ngValue]="option.value">{{ option.label }}</option>
 					}
 				</select>
 			</div>
-			<div class="col-12 col-sm-6 col-xl-3">
-				<label class="form-label" for="edge-arrow-size">Arrow size</label><setting-reset-button category="graph" field="edgeArrowSize"/>
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="edge-scale">Connection label size</label><setting-reset-button category="graph" field="edgeScale"/>
 				<select
-					id="edge-arrow-size"
+					id="edge-scale"
 					class="form-select"
-					[ngModel]="graph.edgeArrowSize"
-					(ngModelChange)="setEdgeArrowSize($event)"
+					[ngModel]="graph.edgeScale"
+					(ngModelChange)="setEdgeScale($event)"
 				>
-					@for (option of edgeArrowSizeOptions; track option.value) {
+					@for (option of scaleOptions; track option.value) {
 						<option [ngValue]="option.value">{{ option.label }}</option>
 					}
 				</select>
-			</div>
-			<div class="col-12 col-sm-6 col-xl-3">
-				<div class="form-label">Preview</div>
-				<svg class="edge-preview" viewBox="0 0 200 38" aria-hidden="true">
-					<line x1="8" y1="19" [attr.x2]="192 - graph.edgeArrowSize" y2="19" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
-					<path [attr.d]="edgeArrowPath" [attr.fill]="graph.edgeColor" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
-				</svg>
+				<div class="form-text">The item name, rate and icon on each connection.</div>
 			</div>
 		</div>
-
-		<div class="subsection-title">Effects</div>
-		<div class="form-check">
-			<input
-				id="sloopGlow"
-				type="checkbox"
-				class="form-check-input"
-				[ngModel]="graph.sloopGlow"
-				(ngModelChange)="set('sloopGlow', $event)"
-			/>
-			<label class="form-check-label" for="sloopGlow">Glow around nodes with somersloops</label><setting-reset-button category="graph" field="sloopGlow"/>
-		</div>
-		<div class="form-check">
-			<input
-				id="simplifyWhenZoomedOut"
-				type="checkbox"
-				class="form-check-input"
-				[ngModel]="graph.simplifyWhenZoomedOut"
-				(ngModelChange)="set('simplifyWhenZoomedOut', $event)"
-			/>
-			<label class="form-check-label" for="simplifyWhenZoomedOut">Simplify the graph when zoomed out</label><setting-reset-button category="graph" field="simplifyWhenZoomedOut"/>
-			<div class="form-text">Bigger names and icons when the normal text gets too small to read.</div>
-		</div>
+		<div class="form-text">Bigger nodes can overlap until you press Rearrange in the planner.</div>
 
 		<div class="subsection-title">Recipe nodes</div>
 		<div class="row g-3">
@@ -173,40 +104,7 @@
 			</div>
 		</div>
 
-		<div class="subsection-title">Size</div>
-		<div class="row g-3 mb-2">
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="node-scale">Node scale</label><setting-reset-button category="graph" field="nodeScale"/>
-				<select
-					id="node-scale"
-					class="form-select"
-					[ngModel]="graph.nodeScale"
-					(ngModelChange)="setNodeScale($event)"
-				>
-					@for (option of scaleOptions; track option.value) {
-						<option [ngValue]="option.value">{{ option.label }}</option>
-					}
-				</select>
-			</div>
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="edge-scale">Connection label size</label><setting-reset-button category="graph" field="edgeScale"/>
-				<select
-					id="edge-scale"
-					class="form-select"
-					[ngModel]="graph.edgeScale"
-					(ngModelChange)="setEdgeScale($event)"
-				>
-					@for (option of scaleOptions; track option.value) {
-						<option [ngValue]="option.value">{{ option.label }}</option>
-					}
-				</select>
-				<div class="form-text">The item name, rate and icon boxes on the connections.</div>
-			</div>
-		</div>
-		<info-note>Existing graphs keep their layout until you press Rearrange in the planner. Until then, bigger nodes may overlap.</info-note>
-
 		<div class="subsection-title">Node colours</div>
-		<div class="small mb-2">Pick a preset, then change single colours if you want.</div>
 		<div class="preset-list mb-3">
 			@for (preset of presets; track preset.id) {
 				<button type="button" class="preset" [class.active]="isActivePreset(preset)" [tooltip]="preset.description" container="body" placement="top" (click)="applyPreset(preset)">
@@ -219,42 +117,149 @@
 				</button>
 			}
 		</div>
-		<div class="mb-3" style="max-width: 480px;">
-			<label class="form-label d-flex justify-content-between" for="node-fill-strength">
-				<span>Node fill strength</span>
-				<span class="d-flex align-items-center">
-					{{ graph.nodeFillAmount * 100 | number: '1.0-0' }}%
-					<setting-reset-button category="graph" field="nodeFillAmount"/>
-				</span>
-			</label>
+		<settings-more label="Fill strength and single colours" [fields]="nodeColorFields">
+			<div class="mb-3" style="max-width: 480px;">
+				<label class="form-label d-flex justify-content-between" for="node-fill-strength">
+					<span>Node fill strength</span>
+					<span class="d-flex align-items-center">
+						{{ graph.nodeFillAmount * 100 | number: '1.0-0' }}%
+						<setting-reset-button category="graph" field="nodeFillAmount"/>
+					</span>
+				</label>
+				<input
+					id="node-fill-strength"
+					type="range"
+					class="form-range"
+					min="0.1"
+					max="1"
+					step="0.02"
+					[ngModel]="graph.nodeFillAmount"
+					(ngModelChange)="setNodeFillStrength($event)"
+				/>
+				<div class="form-text">Low values keep nodes dark with a coloured border. 100% fills them solid.</div>
+			</div>
+			<div class="row g-2">
+				@for (type of nodeTypes; track type.key) {
+					<div class="col-6 col-md-4 col-xl-3">
+						<label class="form-label small mb-1 d-flex align-items-center" [for]="'color-' + type.key">
+							<span>{{ type.label }}</span>
+							<setting-reset-button category="graph" field="nodeAccentColors" [key]="type.key"/>
+						</label>
+						<input
+							[id]="'color-' + type.key"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="graph.nodeAccentColors[type.key]"
+							(ngModelChange)="setNodeColor(type.key, $event)"
+						/>
+					</div>
+				}
+			</div>
+		</settings-more>
+		<div class="form-text mt-2">Colours for single machines are saved with each plan, in its Plan layout panel.</div>
+
+		<div class="subsection-title">Connections</div>
+		<div class="form-check">
 			<input
-				id="node-fill-strength"
-				type="range"
-				class="form-range"
-				min="0.1"
-				max="1"
-				step="0.02"
-				[ngModel]="graph.nodeFillAmount"
-				(ngModelChange)="setNodeFillStrength($event)"
+				id="showEdgeLabelBoxes"
+				type="checkbox"
+				class="form-check-input"
+				[ngModel]="graph.showEdgeLabelBoxes"
+				(ngModelChange)="set('showEdgeLabelBoxes', $event)"
 			/>
-			<div class="form-text">How much colour fills each node. Low values keep nodes dark with a coloured border. 100% fills them solid.</div>
+			<label class="form-check-label" for="showEdgeLabelBoxes">Box behind connection labels</label><setting-reset-button category="graph" field="showEdgeLabelBoxes"/>
 		</div>
-		<div class="row g-2">
-			@for (type of nodeTypes; track type.key) {
-				<div class="col-6 col-md-4 col-xl-3">
-					<label class="form-label small mb-1 d-flex align-items-center" [for]="'color-' + type.key">
-						<span>{{ type.label }}</span>
-						<setting-reset-button category="graph" field="nodeAccentColors" [key]="type.key"/>
-					</label>
-					<input
-						[id]="'color-' + type.key"
-						type="color"
-						class="form-control form-control-color w-100"
-						[ngModel]="graph.nodeAccentColors[type.key]"
-						(ngModelChange)="setNodeColor(type.key, $event)"
-					/>
+		<div class="form-check">
+			<input
+				id="autoDoneConnections"
+				type="checkbox"
+				class="form-check-input"
+				[ngModel]="graph.autoDoneConnections"
+				(ngModelChange)="set('autoDoneConnections', $event)"
+			/>
+			<label class="form-check-label" for="autoDoneConnections">Mark connections as done together with their nodes</label><setting-reset-button category="graph" field="autoDoneConnections"/>
+			<div class="form-text">Turn off to mark connections as done on their own.</div>
+		</div>
+		<settings-more label="Line and label box style" [fields]="connectionStyleFields">
+			@if (graph.showEdgeLabelBoxes) {
+				<div class="row g-3 mt-0 mb-2">
+					<div class="col-12 col-sm-6 col-xl-3">
+						<label class="form-label" for="edge-label-box-border">Box outline</label><setting-reset-button category="graph" field="edgeLabelBoxBorder"/>
+						<input
+							id="edge-label-box-border"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="labelBoxBorder"
+							(ngModelChange)="setLabelBoxBorder($event)"
+						/>
+						<div class="form-text">Same as the connection colour until you change it.</div>
+					</div>
+					<div class="col-12 col-sm-6 col-xl-3">
+						<label class="form-label" for="edge-label-box-fill">Box fill</label><setting-reset-button category="graph" field="edgeLabelBoxFill"/>
+						<input
+							id="edge-label-box-fill"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="graph.edgeLabelBoxFill"
+							(ngModelChange)="set('edgeLabelBoxFill', $event)"
+						/>
+						<div class="form-text">Light fills get dark text.</div>
+					</div>
+					<div class="col-12 col-sm-6 col-xl-3">
+						<div class="form-label">Preview</div>
+						<div class="label-box-preview">
+							<span class="label-box-pill" [style.background]="graph.edgeLabelBoxFill" [style.border-color]="labelBoxBorder" [class.dark-text]="labelBoxDarkText">
+								<span class="fw-bold">Iron Plate</span>
+								<span class="small">20/min</span>
+							</span>
+						</div>
+					</div>
 				</div>
 			}
-		</div>
-		<info-note class="mt-3">Colours per machine are set for each plan in the Planner settings panel.</info-note>
+			<div class="row g-3 mt-0 mb-2">
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-color">Colour</label><setting-reset-button category="graph" field="edgeColor"/>
+					<input
+						id="edge-color"
+						type="color"
+						class="form-control form-control-color w-100"
+						[ngModel]="graph.edgeColor"
+						(ngModelChange)="set('edgeColor', $event)"
+					/>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-width">Line thickness</label><setting-reset-button category="graph" field="edgeWidth"/>
+					<select
+						id="edge-width"
+						class="form-select"
+						[ngModel]="graph.edgeWidth"
+						(ngModelChange)="setEdgeWidth($event)"
+					>
+						@for (option of edgeWidthOptions; track option.value) {
+							<option [ngValue]="option.value">{{ option.label }}</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-arrow-size">Arrow size</label><setting-reset-button category="graph" field="edgeArrowSize"/>
+					<select
+						id="edge-arrow-size"
+						class="form-select"
+						[ngModel]="graph.edgeArrowSize"
+						(ngModelChange)="setEdgeArrowSize($event)"
+					>
+						@for (option of edgeArrowSizeOptions; track option.value) {
+							<option [ngValue]="option.value">{{ option.label }}</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<div class="form-label">Preview</div>
+					<svg class="edge-preview" viewBox="0 0 200 38" aria-hidden="true">
+						<line x1="8" y1="19" [attr.x2]="192 - graph.edgeArrowSize" y2="19" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
+						<path [attr.d]="edgeArrowPath" [attr.fill]="graph.edgeColor" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
+					</svg>
+				</div>
+			</div>
+		</settings-more>
 </settings-section>

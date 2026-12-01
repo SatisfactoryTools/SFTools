@@ -124,7 +124,7 @@ jobs:
 
             -   name: Check link previews
                 continue-on-error: true
-                run: curl -fsS -A Discordbot "https://new.satisfactorytools.com/help?v=${GITHUB_SHA:0:7}" | grep -q 'og:title" content="Help'
+                run: curl -fsS -A Discordbot "https://www.satisfactorytools.com/help?v=${GITHUB_SHA:0:7}" | grep -q 'og:title" content="Help'
 
     desktop:
         needs: build

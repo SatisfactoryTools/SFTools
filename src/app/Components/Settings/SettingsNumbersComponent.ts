@@ -6,17 +6,24 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 import {SettingResetButtonComponent} from '@src/Components/Settings/SettingResetButtonComponent';
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
 import {faHashtag} from '@fortawesome/free-solid-svg-icons';
+import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
+import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreComponent';
 
 @Component({
 	selector: 'settings-numbers',
 	templateUrl: './SettingsNumbersComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [SettingResetButtonComponent, FormsModule, SettingsSectionComponent],
+	imports: [SettingResetButtonComponent, FormsModule, SettingsSectionComponent, SettingsMoreComponent],
 })
 export class SettingsNumbersComponent
 {
 
 	public readonly sectionIcon = faHashtag;
+
+	public readonly precisionFields: readonly SettingsFieldRef[] = [
+		{category: 'numbers', field: 'clockSpeedPrecision'},
+		{category: 'numbers', field: 'machineCountPrecision'},
+	];
 
 	public constructor(
 		private readonly settings: SettingsManager,

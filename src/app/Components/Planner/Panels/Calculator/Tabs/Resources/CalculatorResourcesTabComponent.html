@@ -1,13 +1,27 @@
 <div class="p-2 d-flex flex-column gap-2">
 	<div class="d-flex align-items-center gap-2 flex-wrap">
-		<span class="text-nowrap" id="resource-weight-mode-label">Resource weights</span>
+		<div class="form-check mb-0" [tooltip]="weightsLock() ?? 'Count the cost of each unit mined. The calculation keeps the total cost as low as possible.'" container="body" placement="top">
+			<input
+				class="form-check-input"
+				type="checkbox"
+				id="resource-weights-enabled"
+				[checked]="weightsEnabled()"
+				[disabled]="weightsLock() !== null"
+				(change)="setWeightsEnabled($any($event.target).checked)"
+			/>
+			<label class="form-check-label text-nowrap" for="resource-weights-enabled">Resource weights</label>
+		</div>
+		@if (weightsLock() !== null) {
+			<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
+		}
 		<!-- container="body": the panel's overflow container would clip the menu. -->
-		<div class="btn-group" dropdown container="body" placement="bottom left">
+		<div class="btn-group" dropdown container="body" placement="bottom left" [isDisabled]="!weightsEnabled()">
 			<button
 				id="resource-weight-mode"
 				type="button"
 				class="btn btn-sm btn-outline-secondary dropdown-toggle"
-				aria-labelledby="resource-weight-mode-label resource-weight-mode"
+				aria-label="Resource weight mode"
+				[disabled]="!weightsEnabled()"
 				dropdownToggle
 			>{{ modeLabel }}</button>
 			<div *dropdownMenu class="dropdown-menu" style="width: 360px; max-width: calc(100vw - 32px);" role="menu">
@@ -26,11 +40,6 @@
 			</div>
 		</div>
 	</div>
-	@if (!weightsEnabled()) {
-		<info-note kind="warning">
-			Raw resource weights are turned off in the Optimisation tab. The weights below are ignored.
-		</info-note>
-	}
 
 	@if (poolStatus(); as statuses) {
 		<table class="table table-dark table-sm align-middle mb-0 table-stack">
@@ -39,7 +48,9 @@
 					<th>Raw resource</th>
 					<th class="text-end" style="width: 120px;">Folder limit</th>
 					<th class="text-end" style="width: 120px;">This plan</th>
-					<th class="text-end" style="width: 90px;">Weight</th>
+					@if (weightsEnabled()) {
+						<th class="text-end" style="width: 90px;">Weight</th>
+					}
 					<th style="width: 34%;">Share of the pool</th>
 				</tr>
 			</thead>
@@ -54,7 +65,9 @@
 						</td>
 						<td class="text-end text-nowrap" data-label="Folder limit"><item-rate [amount]="status.limit" [item]="status.item"></item-rate></td>
 						<td class="text-end text-nowrap" data-label="This plan" [class.text-danger]="status.overUse"><item-rate [amount]="status.usedByPlan" [item]="status.item"></item-rate></td>
-						<td class="text-end text-nowrap" data-label="Weight" [class.text-secondary]="!weightsEnabled()">{{ weightText(status.item.className) }}</td>
+						@if (weightsEnabled()) {
+							<td class="text-end text-nowrap" data-label="Weight">{{ weightText(status.item.className) }}</td>
+						}
 						<td class="stack-full">
 							@if (status.disabled) {
 								<small class="text-secondary">switched off by the folder</small>
@@ -143,7 +156,9 @@
 					<th style="width: 32px;"></th>
 					<th>Raw resource</th>
 					<th style="width: 260px;">Limit</th>
-					<th style="width: 120px;">Weight</th>
+					@if (weightsEnabled()) {
+						<th style="width: 120px;">Weight</th>
+					}
 					@if (folderUsage() !== null) {
 						<th class="text-end" style="width: 140px;">Used by plans</th>
 					}
@@ -201,24 +216,25 @@
 								>∞</button>
 							</div>
 						</td>
-						<td class="weight-cell" data-label="Weight">
-							@if (manual) {
-								<input
-									type="number"
-									class="form-control form-control-sm bg-dark text-light border-secondary"
-									style="min-width: 90px;"
-									[class.text-secondary]="!weightsEnabled()"
-									[name]="'weight-' + row.className"
-									[(ngModel)]="row.weight"
-									(ngModelChange)="sync()"
-									[disabled]="!row.enabled"
-									min="0"
-									step="any"
-								>
-							} @else {
-								<span class="text-nowrap" [class.text-secondary]="!weightsEnabled()">{{ weightText(row.className) }}</span>
-							}
-						</td>
+						@if (weightsEnabled()) {
+							<td class="weight-cell" data-label="Weight">
+								@if (manual) {
+									<input
+										type="number"
+										class="form-control form-control-sm bg-dark text-light border-secondary"
+										style="min-width: 90px;"
+										[name]="'weight-' + row.className"
+										[(ngModel)]="row.weight"
+										(ngModelChange)="sync()"
+										[disabled]="!row.enabled"
+										min="0"
+										step="any"
+									>
+								} @else {
+									<span class="text-nowrap">{{ weightText(row.className) }}</span>
+								}
+							</td>
+						}
 						@if (folderUsage() !== null) {
 							<td class="text-end text-nowrap" data-label="Used by plans" [class.text-danger]="folderOverUse(row)"><item-rate [amount]="folderUsageOf(row)" [item]="item(row.className)"></item-rate></td>
 						}

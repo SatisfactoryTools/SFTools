@@ -17,6 +17,9 @@
 		<div class="mob-zoom">
 			<planner-zoom-controls></planner-zoom-controls>
 		</div>
+		<div class="mob-sign-in">
+			<sign-in-prompt-card/>
+		</div>
 	}
 
 	<div class="mob-nav-wrap">
@@ -83,6 +86,10 @@
 
 	<div [style]="zoomStyle">
 		<planner-zoom-controls></planner-zoom-controls>
+	</div>
+
+	<div [style]="signInStyle">
+		<sign-in-prompt-card/>
 	</div>
 
 	@for (group of layout.floatingGroups(); track group.id; let i = $index) {

@@ -119,6 +119,12 @@ export class CalculatorPowerTabComponent
 		return this.availableGeysers !== null;
 	}
 
+	/** Rarely used, so the card starts closed unless this plan already has geysers in it. */
+	public get geothermalUsed(): boolean
+	{
+		return this.geothermalPower.average > 0;
+	}
+
 	public get geothermalPower(): PowerDraw
 	{
 		return this.currentExtraPower.geothermalPower;

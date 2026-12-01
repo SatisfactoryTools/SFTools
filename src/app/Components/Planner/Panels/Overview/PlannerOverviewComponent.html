@@ -3,6 +3,10 @@
 	@if (!isFolderView() && !hasPlan()) {
 		<info-note>Select a plan or folder to see its overview.</info-note>
 	} @else {
+		<div class="d-flex justify-content-end gap-1 mb-2">
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="Expand all" container="body" placement="bottom" aria-label="Expand all" [disabled]="allCardsOpen()" (click)="setAllCards(true)"><fa-icon [icon]="faAnglesDown"></fa-icon></button>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="Collapse all" container="body" placement="bottom" aria-label="Collapse all" [disabled]="allCardsClosed()" (click)="setAllCards(false)"><fa-icon [icon]="faAnglesUp"></fa-icon></button>
+		</div>
 		@if (folderOverview(); as fo) {
 			<div class="text-secondary mb-2">
 				{{ fo.plans.length | plural: 'plan' }} in this folder (subfolders included)@if (outdatedPlanCount() > 0) {, <span class="text-warning">{{ outdatedPlanCount() | plural: 'needs' : 'need' }} recalculation</span>}@if (manualPlanCount() > 0) {, {{ manualPlanCount() }} manual or edited by hand}.
@@ -16,8 +20,8 @@
 			<div class="row g-2">
 				@for (card of cards; track card.id) {
 					<div class="overview-col">
-						<collapsible-card class="h-100" [title]="card.title" [open]="foldState.isOpen(card.id)" (toggle)="foldState.toggle(card.id)">
-							@if (card.id === 'recipes' && foldState.isOpen('recipes')) {
+						<collapsible-card class="h-100" [title]="card.title" [open]="isCardOpen(card)" (toggle)="foldState.toggle(card.id, card.defaultOpen)">
+							@if (card.id === 'recipes' && isCardOpen(card)) {
 								<div card-actions class="btn-group btn-group-sm" role="group">
 									<button
 										type="button"
@@ -36,7 +40,11 @@
 								</div>
 							}
 
-							@if (foldState.isOpen(card.id)) {
+							@if (card.details; as details) {
+								<button card-actions type="button" class="btn btn-sm btn-link py-0 px-1 text-decoration-none" (click)="openDetails(details)">Details</button>
+							}
+
+							@if (isCardOpen(card)) {
 								<div class="card-body p-0">
 									@switch (card.id) {
 
@@ -82,22 +90,26 @@
 														}
 													} @else if (poolStatus(); as statuses) {
 														@for (status of statuses; track status.item.className) {
-															<tr [class.resource-off]="status.disabled" [class.has-limit-bar]="!!poolFraction(status)">
-																<td>
-																	<span class="d-inline-flex align-items-center gap-1" [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)">
-																		<game-icon [hash]="status.item.icon" [size]="18" [alt]="status.item.name"></game-icon>
-																		{{ status.item.name }}<mod-label class="ms-1" [mod]="status.item.mod"/>
-																	</span>
-																</td>
-																<td class="text-end">
-																	<span class="text-nowrap" [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)" [class.text-danger]="status.overUse">{{ rateFormatter.rate(status.usedByPlan, status.item) }}</span>&ngsp;
-																	<span class="text-secondary text-nowrap">/ {{ status.disabled ? 'off' : status.available === null ? '∞' : rateFormatter.rate(status.available, status.item) }}</span>
+															<tr class="pool-row" [class.resource-off]="status.disabled">
+																<td colspan="2">
+																	<div class="pool-head">
+																		<span class="pool-name" [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)">
+																			<game-icon [hash]="status.item.icon" [size]="18" [alt]="status.item.name"></game-icon>
+																			<span class="text-truncate">{{ status.item.name }}</span><mod-label class="ms-1" [mod]="status.item.mod"/>
+																		</span>
+																		<span class="pool-amount">
+																			<span [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)" [class.text-danger]="status.overUse">{{ rateFormatter.rate(status.usedByPlan, status.item) }}</span>
+																			<span class="text-secondary">/ {{ status.disabled ? 'off' : status.available === null ? '∞' : rateFormatter.rate(status.available, status.item) }}</span>
+																		</span>
+																	</div>
 																	@if (status.limit !== null && !status.disabled) {
-																		<small class="text-secondary d-block text-wrap">pool {{ rateFormatter.rate(status.limit, status.item) }}, others {{ rateFormatter.rate(status.usedByOthers, status.item) }}</small>
-																	}
-																	@if (poolFraction(status); as fraction) {
-																		<div class="limit-bar">
-																			<div [style.width.%]="fraction * 100" [class]="status.overUse ? 'bg-danger' : 'bg-info'"></div>
+																		<div class="pool-bar" [tooltip]="poolTooltip(status)" container="body" placement="top">
+																			<div class="pool-others" [style.width.%]="poolShare(status.usedByOthers, status.limit) * 100"></div>
+																			<div [class]="status.overUse ? 'bg-danger' : 'bg-info'" [style.width.%]="poolShare(status.usedByPlan, status.limit) * 100"></div>
+																		</div>
+																		<div class="pool-caption">
+																			<span>others {{ rateFormatter.rate(status.usedByOthers, status.item) }}</span>
+																			<span>pool {{ rateFormatter.rate(status.limit, status.item) }}</span>
 																		</div>
 																	}
 																</td>

@@ -36,7 +36,10 @@ final class SitemapRenderer
 		echo "</urlset>\n";
 	}
 
-	/** @return list<string>|null */
+	/**
+	 * The API rejects requests without an allowlisted origin, so this identifies as the site, like the browser does.
+	 * @return list<string>|null
+	 */
 	private function fetchPaths(): ?array
 	{
 		$configured = $_SERVER['SFTOOLS_API_URL'] ?? $_SERVER['REDIRECT_SFTOOLS_API_URL'] ?? getenv('SFTOOLS_API_URL');
@@ -51,12 +54,12 @@ final class SitemapRenderer
 				CURLOPT_RETURNTRANSFER => true,
 				CURLOPT_CONNECTTIMEOUT_MS => self::CONNECT_TIMEOUT_MS,
 				CURLOPT_TIMEOUT_MS => self::TIMEOUT_MS,
-				CURLOPT_HTTPHEADER => ['Accept: application/json'],
+				CURLOPT_HTTPHEADER => ['Accept: application/json', 'Origin: ' . self::CANONICAL_ORIGIN],
 			]);
 			$body = curl_exec($curl);
 			$status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 		} else {
-			$context = stream_context_create(['http' => ['timeout' => self::TIMEOUT_MS / 1000, 'ignore_errors' => true]]);
+			$context = stream_context_create(['http' => ['timeout' => self::TIMEOUT_MS / 1000, 'ignore_errors' => true, 'header' => 'Origin: ' . self::CANONICAL_ORIGIN]]);
 			$body = @file_get_contents($url, false, $context);
 			$status = isset($http_response_header[0]) && preg_match('~^HTTP/\S+\s+(\d+)~', $http_response_header[0], $match) === 1 ? (int) $match[1] : 0;
 		}

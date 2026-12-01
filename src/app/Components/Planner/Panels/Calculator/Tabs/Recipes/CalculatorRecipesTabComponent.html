@@ -56,7 +56,13 @@
 			}
 		</collapsible-card>
 
-		<collapsible-card title="Standard recipes" [open]="foldState.isOpen('standard')" (toggle)="foldState.toggle('standard')">
+		<collapsible-card [open]="foldState.isOpen('standard', standardOpenByDefault)" (toggle)="foldState.toggle('standard', standardOpenByDefault)">
+			<ng-container card-title>
+				<span class="text-truncate">Standard recipes</span>
+				@if (!foldState.isOpen('standard', standardOpenByDefault)) {
+					<span class="text-secondary fw-normal text-nowrap">· {{ disabledStandardCount === 0 ? 'all on' : disabledStandardCount + ' off' }}</span>
+				}
+			</ng-container>
 			@if (conversionRecipes.length > 0) {
 				<button
 					card-actions
@@ -70,7 +76,7 @@
 			}
 			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(standardRecipes, true)">All</button>
 			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(standardRecipes, false)">None</button>
-			@if (foldState.isOpen('standard')) {
+			@if (foldState.isOpen('standard', standardOpenByDefault)) {
 			<div class="card-body p-2">
 				@for (recipe of standardRecipes; track recipe.className) {
 					<div class="form-check">

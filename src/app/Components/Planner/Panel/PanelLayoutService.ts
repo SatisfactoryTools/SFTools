@@ -4,12 +4,14 @@ import {Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged, filter, skip} from 'rxjs/operators';
 import {CanvasInsets} from '@src/Components/Planner/Panel/CanvasInsets';
 import {FloatingGroup} from '@src/Components/Planner/Panel/FloatingGroup';
+import {PanelAlias} from '@src/Components/Planner/Panel/PanelAlias';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {PanelLayoutState} from '@src/Components/Planner/Panel/PanelLayoutState';
 import {PanelRuntimeState} from '@src/Components/Planner/Panel/PanelRuntimeState';
 import {PanelSide} from '@src/Components/Planner/Panel/PanelSide';
 import {RailMetrics} from '@src/Components/Planner/Panel/RailMetrics';
 import {RailSizes} from '@src/Components/Planner/Panel/RailSizes';
+import {HelpTopicId} from '@src/Model/Help/HelpTopicId';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 
 @Injectable()
@@ -29,6 +31,8 @@ export class PanelLayoutService implements OnDestroy
 
 	private readonly registeredSignal = signal<PanelDefinition[]>([]);
 	public readonly registered = this.registeredSignal.asReadonly();
+
+	private readonly aliases = new Map<string, PanelAlias>();
 
 	// Autosave starts only once the remembered layout is applied, so the default layout never overwrites the saved one.
 	private readonly restoredSignal = signal(false);
@@ -182,6 +186,40 @@ export class PanelLayoutService implements OnDestroy
 		}
 	}
 
+	public registerAlias(alias: PanelAlias): void
+	{
+		this.aliases.set(alias.id, alias);
+	}
+
+	/** True for a panel or an alias of one, i.e. anything focusPanel can open. */
+	public knows(id: string): boolean
+	{
+		return this.aliases.has(id) || this.panelById(id) !== null;
+	}
+
+	public labelOf(id: string): string | null
+	{
+		const alias = this.aliases.get(id);
+		if (alias !== undefined) {
+			return `${alias.label} (${this.panelById(alias.panelId)?.label ?? ''})`;
+		}
+		return this.panelById(id)?.label ?? null;
+	}
+
+	/** Panels with tabs of their own point help at the tab in view. */
+	public helpTopicOf(panel: PanelDefinition | null): HelpTopicId | null
+	{
+		if (panel === null) {
+			return null;
+		}
+		for (const alias of this.aliases.values()) {
+			if (alias.panelId === panel.id && alias.isActive()) {
+				return alias.helpTopic;
+			}
+		}
+		return panel.helpTopic ?? null;
+	}
+
 	public isOpen(id: string): boolean
 	{
 		return this.statesSignal().get(id)?.open ?? false;
@@ -212,6 +250,12 @@ export class PanelLayoutService implements OnDestroy
 
 	public focusPanel(id: string): void
 	{
+		const alias = this.aliases.get(id);
+		if (alias !== undefined) {
+			alias.activate();
+			this.focusPanel(alias.panelId);
+			return;
+		}
 		if (this.mobileSignal() && id !== 'plans') {
 			this.setMobilePanel(id);
 			return;
@@ -327,14 +371,6 @@ export class PanelLayoutService implements OnDestroy
 		this.activeTabIdsSignal.update(active => ({...active, [side]: id}));
 	}
 
-	/** The first tab is always visible, so an overflow pick moves there. */
-	public moveTabToFront(side: PanelSide, id: string): void
-	{
-		this.sideTabsSignal.update(tabs => tabs[side].includes(id)
-			? {...tabs, [side]: [id, ...tabs[side].filter(t => t !== id)]}
-			: tabs);
-	}
-
 	public tabsFor(side: PanelSide): PanelDefinition[]
 	{
 		return this.defsFor(this.sideTabsSignal()[side]);
@@ -354,15 +390,6 @@ export class PanelLayoutService implements OnDestroy
 	{
 		this.floatingGroupsSignal.update(groups => groups.map(g =>
 			g.id === groupId && g.tabIds.includes(panelId) ? {...g, activeTabId: panelId} : g));
-	}
-
-	/** The first tab is always visible, so an overflow pick moves there. */
-	public moveFloatingTabToFront(groupId: string, panelId: string): void
-	{
-		this.floatingGroupsSignal.update(groups => groups.map(g =>
-			g.id === groupId && g.tabIds.includes(panelId)
-				? {...g, tabIds: [panelId, ...g.tabIds.filter(t => t !== panelId)]}
-				: g));
 	}
 
 	public bringToFront(groupId: string): void

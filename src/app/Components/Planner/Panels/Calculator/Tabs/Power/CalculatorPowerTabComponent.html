@@ -42,18 +42,18 @@
 	<info-note>Enabling a fuel also enables its generator.</info-note>
 
 	@for (generator of generators; track generator.className) {
-		<collapsible-card [open]="foldState.isOpen(sectionOf(generator))" (toggle)="foldState.toggle(sectionOf(generator))">
+		<collapsible-card [open]="foldState.isOpen(sectionOf(generator), false)" (toggle)="foldState.toggle(sectionOf(generator), false)">
 			<ng-container card-title>
 				<game-icon [hash]="generator.icon" [size]="20" [alt]="generator.name"></game-icon>
 				<span class="text-truncate">{{ generator.name }}</span><mod-label class="ms-1" [mod]="generator.mod"/>
 				<span class="text-secondary fw-normal text-nowrap">{{ powerText(generator) }}</span>
-				@if (!foldState.isOpen(sectionOf(generator))) {
+				@if (!foldState.isOpen(sectionOf(generator), false)) {
 					<span class="text-secondary fw-normal text-nowrap">· {{ enabledFuelCount(generator) }}/{{ generator.fuel.length }} fuels</span>
 				}
 			</ng-container>
 			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(generator, true)">All</button>
 			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(generator, false)">None</button>
-			@if (foldState.isOpen(sectionOf(generator))) {
+			@if (foldState.isOpen(sectionOf(generator), false)) {
 			<div class="card-body p-2">
 				@for (fuel of generator.fuel; track fuel.item.className) {
 					<div class="form-check">
@@ -79,11 +79,11 @@
 	}
 
 	@if (geothermalBuilding; as geothermal) {
-		<collapsible-card [open]="foldState.isOpen('geothermal')" (toggle)="foldState.toggle('geothermal')">
+		<collapsible-card [open]="foldState.isOpen('geothermal', geothermalUsed)" (toggle)="foldState.toggle('geothermal', geothermalUsed)">
 			<ng-container card-title>
 				<game-icon [hash]="geothermal.icon" [size]="20" [alt]="geothermal.name"></game-icon>
 				<span class="text-truncate">{{ geothermal.name }}</span>
-				@if (!foldState.isOpen('geothermal') && geothermalPower.average > 0) {
+				@if (!foldState.isOpen('geothermal', geothermalUsed) && geothermalPower.average > 0) {
 					<span class="text-secondary fw-normal">{{ rateFormatter.power(geothermalPower.average) }}</span>
 				}
 			</ng-container>
@@ -91,7 +91,7 @@
 				<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="useAllGeysers()">All</button>
 			}
 			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="clearGeysers()">None</button>
-			@if (foldState.isOpen('geothermal')) {
+			@if (foldState.isOpen('geothermal', geothermalUsed)) {
 			<div class="card-body p-2 d-flex flex-column gap-2">
 				@for (row of geyserRows; track row.key) {
 					<div class="d-flex align-items-center gap-2">
@@ -136,15 +136,15 @@
 	}
 
 	@if (augmenterBuilding; as augmenter) {
-		<collapsible-card [open]="foldState.isOpen('augmenters')" (toggle)="foldState.toggle('augmenters')">
+		<collapsible-card [open]="foldState.isOpen('augmenters', augmenterCount > 0)" (toggle)="foldState.toggle('augmenters', augmenterCount > 0)">
 			<ng-container card-title>
 				<game-icon [hash]="augmenter.icon" [size]="20" [alt]="augmenter.name"></game-icon>
 				<span class="text-truncate">{{ augmenter.name }}</span>
-				@if (!foldState.isOpen('augmenters') && augmenterCount > 0) {
+				@if (!foldState.isOpen('augmenters', augmenterCount > 0) && augmenterCount > 0) {
 					<span class="text-secondary fw-normal">{{ augmenterCount }}×</span>
 				}
 			</ng-container>
-			@if (foldState.isOpen('augmenters')) {
+			@if (foldState.isOpen('augmenters', augmenterCount > 0)) {
 			<div class="card-body p-2 d-flex flex-column gap-2">
 				<info-note>
 					Each one adds {{ flatPerAugmenterText }} and raises all the plan's power by {{ sharePerAugmenterText }}.

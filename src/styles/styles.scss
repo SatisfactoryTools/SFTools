@@ -880,3 +880,55 @@ circle.pg-port-adsorbed {
 	border-width: 0.15em;
 	vertical-align: -0.125em;
 }
+
+// Tab strips inside planner panels (Production request, Results).
+.panel-tabs {
+	--bs-nav-tabs-border-color: #6a7d91;
+	--bs-nav-tabs-link-active-bg: #4a5d71;
+	--bs-nav-tabs-link-active-color: #fff;
+	--bs-nav-tabs-link-active-border-color: #6a7d91 #6a7d91 #4a5d71;
+	--bs-nav-tabs-link-hover-border-color: #6a7d91 #6a7d91 transparent;
+	gap: 2px;
+}
+.panel-tabs .nav-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	background: rgba(255, 255, 255, 0.04);
+	border-color: #34495e #34495e transparent;
+	color: #c5d0db;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.panel-tabs .nav-link:hover {
+	background: rgba(255, 255, 255, 0.08);
+	color: #fff;
+}
+.panel-tabs .nav-link.active {
+	font-weight: 600;
+	box-shadow: inset 0 2px 0 var(--bs-primary);
+}
+.panel-tabs .nav-link.active fa-icon {
+	color: var(--bs-primary);
+}
+.panel-tabs.icons .nav-link {
+	padding: 5px 8px;
+}
+// The tab dropdown a panel switches to when even its icon strip does not fit.
+.panel-tab-select {
+	background: #4a5d71;
+	border-color: #6a7d91;
+	color: #fff;
+	font-weight: 600;
+	padding: 0.45rem 0.75rem;
+}
+.panel-tab-select:hover,
+.panel-tab-select:focus {
+	background: #33526f;
+	border-color: #7a90a8;
+	color: #fff;
+}
+.panel-tab-select .tab-select-icon {
+	color: var(--bs-primary);
+}

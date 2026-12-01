@@ -13,12 +13,22 @@ import {MachineCountingOption} from '@src/Components/Planner/Panels/Calculator/T
 import {OptimisationDefaults} from '@src/Model/Planner/OptimisationDefaults';
 import {OptimisationSettings} from '@src/Model/Planner/OptimisationSettings';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
+import {Plural} from '@src/Model/Plural';
+import {OptimisationGoals} from '@src/Model/Planner/OptimisationGoals';
+import {ResourceWeightResolver} from '@src/Model/Planner/ResourceWeightResolver';
+import {CalculatorTab} from '@src/Components/Planner/Panels/Calculator/CalculatorTab';
+import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
+import {ResourceWeightModeOptions} from '@src/Components/Planner/Panels/Calculator/Tabs/Resources/ResourceWeightModeOptions';
 
 @Component({
 	selector: 'calculator-optimisation-tab',
 	templateUrl: './CalculatorOptimisationTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [FaIconComponent, InfoNoteComponent, ItemPickerComponent],
+	styles: [`
+		/* Lines up with the labels of the goals that keep their checkbox here. */
+		.goal-name { padding-left: var(--bs-form-check-padding-start, 1.5em); }
+	`],
 })
 export class CalculatorOptimisationTabComponent implements OnDestroy
 {
@@ -39,6 +49,9 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 		this.planManager.activePlan()?.id ?? this.planManager.activeFolder()?.id ?? null);
 
 	public constructor(
+		private readonly goals: OptimisationGoals,
+		private readonly weightResolver: ResourceWeightResolver,
+		private readonly calculatorTabs: CalculatorTabStateService,
 		private readonly planManager: PlanManager,
 		private readonly versionManager: VersionManager,
 	)
@@ -57,28 +70,56 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 
 	public get resourcesEnabled(): boolean
 	{
-		return this.optimisation()?.rawResources ?? true;
+		return this.goals.rawResources();
 	}
 
 	public get inputsEnabled(): boolean
 	{
-		return this.optimisation()?.inputs ?? true;
+		return this.goals.inputs();
 	}
 
 	public get powerEnabled(): boolean
 	{
-		return this.optimisation()?.power ?? true;
+		return this.goals.power();
 	}
 
 	public get machinesEnabled(): boolean
 	{
-		return this.optimisation()?.machines ?? false;
+		return this.goals.machines();
 	}
 
 	/** Input weights only count as a goal once the plan has inputs, so they do not silence the warning. */
 	public get noneEnabled(): boolean
 	{
 		return !this.resourcesEnabled && !this.powerEnabled && !this.machinesEnabled && !(this.inputsEnabled && this.hasInputs);
+	}
+
+	public get resourcesSummary(): string
+	{
+		if (!this.resourcesEnabled) {
+			return 'Off';
+		}
+		const settings = this.planManager.activeSettings();
+		const mode = settings ? this.weightResolver.modeOf(settings) : 'map';
+		return 'On · ' + (ResourceWeightModeOptions.ALL.find(option => option.mode === mode)?.label ?? '');
+	}
+
+	public get inputsSummary(): string
+	{
+		if (!this.inputsEnabled) {
+			return 'Off · every input is free';
+		}
+		const plan = this.planManager.activePlan();
+		if (plan === null) {
+			return 'On';
+		}
+		const count = (plan.inputs ?? []).filter(input => input.itemClassName !== '').length;
+		return count === 0 ? 'On · no inputs yet' : `On · ${Plural.count(count, 'input')}`;
+	}
+
+	public openTab(tab: CalculatorTab): void
+	{
+		this.calculatorTabs.setActiveTab(tab);
 	}
 
 	public get hasInputs(): boolean
@@ -146,16 +187,6 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 		this.syncMachineWeights();
 	}
 
-	public toggleResources(): void
-	{
-		this.update({rawResources: !this.resourcesEnabled});
-	}
-
-	public toggleInputs(): void
-	{
-		this.update({inputs: !this.inputsEnabled});
-	}
-
 	public togglePower(): void
 	{
 		this.update({power: !this.powerEnabled});
@@ -208,22 +239,11 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 
 	private optimisation(): OptimisationSettings | undefined
 	{
-		return this.planManager.activeSettings()?.optimisation;
+		return this.goals.settings();
 	}
 
 	private update(partial: Partial<OptimisationSettings>): void
 	{
-		this.planManager.patchActiveSettings({
-			optimisation: {
-				// Persist the effective flags explicitly so a partial edit never flips the absent-means-default fields by accident.
-				rawResources: this.resourcesEnabled,
-				power: this.powerEnabled,
-				machines: this.machinesEnabled,
-				inputs: this.inputsEnabled,
-				...this.optimisation(),
-				...partial,
-			},
-		});
+		this.goals.update(partial);
 	}
-
 }

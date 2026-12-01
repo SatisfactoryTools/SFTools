@@ -1,6 +1,6 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faArrowRotateLeft, faArrowRotateRight, faExpand, faImage, faLock, faLockOpen, faMinus, faPlus, faUpDownLeftRight} from '@fortawesome/free-solid-svg-icons';
+import {faArrowRotateLeft, faArrowRotateRight, faExpand, faImage, faMinus, faPlus, faSnowflake, faUpDownLeftRight} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GraphExportDialogService} from '@src/Components/Planner/Export/GraphExportDialogService';
 import {GraphHistoryService} from '@src/Components/Planner/GraphHistoryService';
@@ -66,8 +66,7 @@ export class PlannerZoomControlsComponent
 	public readonly faArrowRotateRight = faArrowRotateRight;
 	public readonly faImage = faImage;
 	public readonly faUpDownLeftRight = faUpDownLeftRight;
-	public readonly faLock = faLock;
-	public readonly faLockOpen = faLockOpen;
+	public readonly faSnowflake = faSnowflake;
 
 	public constructor(
 		private readonly plannerGraph: PlannerGraphService,

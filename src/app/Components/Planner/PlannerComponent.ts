@@ -44,6 +44,8 @@ import {NodeSplitRequest} from '@src/Components/Planner/NodeSplitRequest';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
 import {PlannerGraphService} from '@src/Components/Planner/PlannerGraphService';
 import {PlannerPanelCatalog} from '@src/Components/Planner/Panel/PlannerPanelCatalog';
+import {ResultsTabDefinitions} from '@src/Components/Planner/Panels/Results/ResultsTabDefinitions';
+import {ResultsTabStateService} from '@src/Components/Planner/Panels/Results/ResultsTabStateService';
 import {PlannerPanelContainerComponent} from '@src/Components/Planner/Panel/PlannerPanelContainerComponent';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
@@ -209,6 +211,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		public readonly planFiles: PlanFileDialogService,
 		private readonly folderRecalculation: FolderRecalculationService,
 		private readonly signInPrompt: SignInPromptService,
+		private readonly resultsTabs: ResultsTabStateService,
 		private readonly oldToolsImports: OldToolsImportRequestService,
 		private readonly oldToolsShares: OldToolsShareService,
 		private readonly oldToolsAutoImport: OldToolsAutoImportService,
@@ -219,14 +222,15 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		private readonly router: Router,
 	)
 	{
-		// A plan id that isn't the user's own may be someone else's plan link; the URL → state sync prompts if it turns out to be theirs.
-		const planIdParam = route.snapshot.paramMap.get('planId');
-		const ownPlan = planIdParam === null || planManager.plans().some(p => p.id === planIdParam);
-		if (route.snapshot.paramMap.get('shareId') === null && ownPlan) {
-			signInPrompt.maybePrompt();
-		}
-
 		PlannerPanelCatalog.PANELS.forEach(panel => panelLayout.register(panel));
+		ResultsTabDefinitions.ALL.filter(tab => tab.id !== 'summary').forEach(tab => panelLayout.registerAlias({
+			id: tab.id,
+			panelId: PlannerPanelCatalog.RESULTS,
+			label: tab.label,
+			helpTopic: tab.helpTopic,
+			activate: () => resultsTabs.setActiveTab(tab.id),
+			isActive: () => resultsTabs.activeTab() === tab.id,
+		}));
 
 		panelLayout.applyLayout(this.settings.panels());
 
@@ -435,7 +439,6 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 				if (plans.some(p => p.id === planId)) {
 					this.urlAppliedPlanId = planId;
 					this.planManager.setActivePlan(planId);
-					this.signInPrompt.maybePrompt();
 					return;
 				}
 				// Must be the version-scoped flag - from a version-less page the store is "loaded" while still empty.
@@ -583,7 +586,7 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 		if (requested === null) {
 			return;
 		}
-		if (this.panelLayout.panelById(requested) !== null) {
+		if (this.panelLayout.knows(requested)) {
 			this.panelLayout.focusPanel(requested);
 		}
 		void this.router.navigate([], {
@@ -658,6 +661,11 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 				this.panelLayout.focusPanel('calculator');
 				this.calculatorTabs.setActiveTab(definition.id);
 			}));
+		});
+		ResultsTabDefinitions.ALL.forEach(definition => {
+			if (definition.hotkey !== null) {
+				this.hotkeyRegistrations.push(this.hotkeys.register(definition.hotkey, () => this.panelLayout.focusPanel(definition.id)));
+			}
 		});
 		this.panelLayout.registered().forEach(panel => {
 			if (panel.hotkey) {
@@ -1803,6 +1811,10 @@ export class PlannerComponent implements AfterViewInit, OnDestroy, HotkeyItemSou
 					this.planManager.setGraph(plan.id, graph, false);
 					// Undefined clears stale maximise results.
 					this.planManager.setAchievedMaximums(plan.id, result.achievedMaximums);
+					// Asked only once there is a result worth keeping, never on the way in.
+					if (graph.nodes.length > 0) {
+						this.signInPrompt.maybePrompt();
+					}
 				}).catch(err => {
 					this.actions.setSolveError('error', 'Could not draw the graph: ' + String(err) + '. This is a bug, please tell me on Discord.');
 				});

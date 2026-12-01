@@ -3,7 +3,7 @@ import {toObservable} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faDrawPolygon, faLockOpen, faMap} from '@fortawesome/free-solid-svg-icons';
+import {faDrawPolygon, faLink, faLockOpen, faMap} from '@fortawesome/free-solid-svg-icons';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -14,6 +14,9 @@ import {ItemRateComponent} from '@src/Components/Common/ItemRateComponent';
 import {Item} from '@src/Model/Data/Entities/Item';
 import {ResourceLimitRow} from '@src/Components/Planner/Panels/Calculator/Tabs/Resources/ResourceLimitRow';
 import {ResourceWeightModeOption} from '@src/Components/Planner/Panels/Calculator/Tabs/Resources/ResourceWeightModeOption';
+import {ResourceWeightModeOptions} from '@src/Components/Planner/Panels/Calculator/Tabs/Resources/ResourceWeightModeOptions';
+import {OptimisationGoals} from '@src/Model/Planner/OptimisationGoals';
+import {SettingsGroupLocks} from '@src/Model/Planner/SettingsGroupLocks';
 import {Data} from '@src/Model/Data/Data';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
@@ -61,16 +64,12 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 
 	public readonly faDrawPolygon = faDrawPolygon;
 	public readonly faLockOpen = faLockOpen;
+	public readonly faLink = faLink;
 	public readonly faMap = faMap;
 
 	public rows: ResourceLimitRow[] = [];
 
-	public readonly modeOptions: ResourceWeightModeOption[] = [
-		{mode: 'map', label: 'Automatic (from map resources)', description: 'The most common resource on the map has weight 1. Rarer ones weigh more. Unlimited resources, like water, weigh 0.01.'},
-		{mode: 'limits', label: 'Automatic (from limits)', description: 'The resource with the largest limit has weight 1. Rarer ones weigh more. Unlimited resources weigh 0.01.'},
-		{mode: 'equal', label: 'All equal', description: 'Every resource has weight 1. The plan mines as little as possible.'},
-		{mode: 'manual', label: 'Manual', description: 'Your own weights. They start from the previous mode\'s values.'},
-	];
+	public readonly modeOptions: readonly ResourceWeightModeOption[] = ResourceWeightModeOptions.ALL;
 
 	public readonly poolStatus: Signal<PoolResourceStatus[] | null> = computed(() => {
 		const plan = this.planManager.activePlan();
@@ -93,8 +92,10 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 		return data !== null && data.mapId !== null && data.worldNodesPath !== null;
 	});
 
-	public readonly weightsEnabled: Signal<boolean> = computed(() =>
-		this.planManager.activeSettings()?.optimisation?.rawResources ?? true);
+	public readonly weightsEnabled: Signal<boolean>;
+
+	/** The goal switch belongs to the optimisation group, which a folder or parent plan can lock on its own. */
+	public readonly weightsLock: Signal<string | null> = computed(() => this.groupLocks.reasonOf('optimisation'));
 
 	public readonly weightMode: Signal<ResourceWeightMode> = computed(() => {
 		const settings = this.planManager.activeSettings();
@@ -111,6 +112,8 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	private readonly subscription = new Subscription();
 
 	public constructor(
+		private readonly goals: OptimisationGoals,
+		private readonly groupLocks: SettingsGroupLocks,
 		private readonly planManager: PlanManager,
 		private readonly versionManager: VersionManager,
 		private readonly pool: ResourcePoolService,
@@ -120,6 +123,7 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 		public readonly rateFormatter: RateFormatter,
 	)
 	{
+		this.weightsEnabled = goals.rawResources;
 		this.loadFrom(this.planManager.activeSettings());
 
 		this.subscription.add(
@@ -135,6 +139,11 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	public get manual(): boolean
 	{
 		return this.weightMode() === 'manual';
+	}
+
+	public setWeightsEnabled(enabled: boolean): void
+	{
+		this.goals.update({rawResources: enabled});
 	}
 
 	public get modeLabel(): string

@@ -6,7 +6,7 @@ import {NgTemplateOutlet} from '@angular/common';
 import {Router} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faCaretDown, faCaretRight, faClockRotateLeft, faEllipsisVertical, faFileExport, faFileImport, faFolderPlus, faLaptop, faLayerGroup, faLock, faPlus, faShareNodes, faSquareMinus, faSquarePlus} from '@fortawesome/free-solid-svg-icons';
+import {faCaretDown, faCaretRight, faClockRotateLeft, faEllipsisVertical, faFileExport, faFileImport, faFolderPlus, faLaptop, faLayerGroup, faLink, faPlus, faShareNodes, faSquareMinus, faSquarePlus} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {SupporterBadgeComponent} from '@src/Components/Supporters/SupporterBadgeComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -82,7 +82,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	public readonly faFolderPlus = faFolderPlus;
 	public readonly faLaptop = faLaptop;
 	public readonly faLayerGroup = faLayerGroup;
-	public readonly faLock = faLock;
+	public readonly faLink = faLink;
 	public readonly faPlus = faPlus;
 	public readonly faShareNodes = faShareNodes;
 

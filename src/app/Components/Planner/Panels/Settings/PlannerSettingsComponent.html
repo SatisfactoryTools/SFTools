@@ -8,6 +8,8 @@
 			</info-note>
 		} @else if (readOnly()) {
 			<info-note>{{ readOnlyNote() }}</info-note>
+		} @else {
+			<div class="text-secondary small">Saved with this plan. People you share it with see it the same way. Your own defaults are in <a routerLink="/settings/plan-defaults">Settings → Plan defaults</a>.</div>
 		}
 
 		<collapsible-card title="Graph layout" [open]="foldState.isOpen('graph')" (toggle)="foldState.toggle('graph')">
@@ -85,7 +87,7 @@
 				<fieldset class="card-body p-2 d-flex flex-column gap-2" [disabled]="readOnly()">
 
 					<div>
-						<label class="form-label text-secondary mb-1">Default machine grouping for new nodes</label>
+						<label class="form-label text-secondary mb-1">Machine grouping for new nodes in this plan</label>
 						<select
 							class="form-select form-select-sm bg-dark text-light border-secondary"
 							[ngModel]="defaultGroupingMode"
@@ -102,8 +104,14 @@
 			}
 		</collapsible-card>
 
-		<collapsible-card title="Colour by machine" [open]="foldState.isOpen('colors')" (toggle)="foldState.toggle('colors')">
-			@if (foldState.isOpen('colors')) {
+		<collapsible-card [open]="foldState.isOpen('colors', coloredMachineCount() > 0)" (toggle)="foldState.toggle('colors', coloredMachineCount() > 0)">
+			<ng-container card-title>
+				<span class="text-truncate">Colour by machine</span>
+				@if (!foldState.isOpen('colors', coloredMachineCount() > 0) && coloredMachineCount() > 0) {
+					<span class="text-secondary fw-normal text-nowrap">· {{ coloredMachineCount() }} coloured</span>
+				}
+			</ng-container>
+			@if (foldState.isOpen('colors', coloredMachineCount() > 0)) {
 				<fieldset class="p-0" [disabled]="readOnly()">
 					<table class="table table-dark table-sm align-middle mb-0">
 						<tbody>

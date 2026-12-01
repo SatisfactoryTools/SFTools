@@ -92,7 +92,7 @@
 				} @else {
 					<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="item.name"><span (dblclick)="startRenameFolder(item.id, item.name)">{{ item.name }}</span></span>
 					@if (item.fixedSummary; as summary) {
-						<span class="small text-secondary flex-shrink-0" [tooltip]="summary" container="body" placement="top"><fa-icon [icon]="faLock"></fa-icon></span>
+						<span class="small text-secondary flex-shrink-0" [tooltip]="summary" container="body" placement="top"><fa-icon [icon]="faLink"></fa-icon></span>
 					}
 					<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" aria-label="Folder menu" (click)="onFolderContextMenu($event, item.id, item.name)">
 						<fa-icon [icon]="faEllipsisVertical"></fa-icon>

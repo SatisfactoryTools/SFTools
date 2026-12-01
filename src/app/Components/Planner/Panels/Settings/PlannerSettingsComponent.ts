@@ -1,5 +1,6 @@
 import {Component, ChangeDetectionStrategy, Signal, computed} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
 import {CollapsibleCardComponent} from '@src/Components/Common/CollapsibleCardComponent';
@@ -25,7 +26,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 	selector: 'planner-settings',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerSettingsComponent.html',
-	imports: [ModLabelComponent, FormsModule, CollapsibleCardComponent, GameIconComponent, InfoNoteComponent],
+	imports: [RouterLink, ModLabelComponent, FormsModule, CollapsibleCardComponent, GameIconComponent, InfoNoteComponent],
 })
 export class PlannerSettingsComponent
 {
@@ -37,6 +38,8 @@ export class PlannerSettingsComponent
 	public readonly editedSettings: Signal<PlanSettings | null>;
 
 	public readonly graphSettings: Signal<GraphLayoutSettings>;
+	/** Rarely used, so the colour list starts closed unless this plan already colours some machines. */
+	public readonly coloredMachineCount: Signal<number>;
 
 	public readonly parentLabel: Signal<string>;
 
@@ -65,6 +68,7 @@ export class PlannerSettingsComponent
 			? 'This shared plan is read-only.'
 			: 'This plan is only on this device. Add it to your plans to edit it.');
 		this.graphSettings = computed(() => graphLayout.resolve(this.editedSettings()?.graph));
+		this.coloredMachineCount = computed(() => Object.keys(this.graphSettings().machineColors).length);
 		this.parentLabel = computed(() => {
 			const folder = this.activeFolder();
 			const parent = planManager.folders().find(f => f.id === folder?.parentId);

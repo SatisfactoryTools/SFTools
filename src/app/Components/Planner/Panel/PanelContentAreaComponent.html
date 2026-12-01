@@ -39,7 +39,7 @@
 				</div>
 			</div>
 		}
-		@if (activePanel?.helpTopic; as topic) {
+		@if (layout.helpTopicOf(activePanel); as topic) {
 			<help-button #helpEl class="tab-help" [topic]="topic" placement="bottom"/>
 		}
 		<!-- Invisible copy of every tab at natural width, used to decide how many fit -->

@@ -14,15 +14,16 @@ import {SettingResetButtonComponent} from '@src/Components/Settings/SettingReset
 import {SettingsSectionComponent} from '@src/Components/Settings/SettingsSectionComponent';
 import {SettingOption} from '@src/Components/Settings/SettingOption';
 import {SettingOptions} from '@src/Components/Settings/SettingOptions';
-import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {faDiagramProject} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
+import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreComponent';
 
 @Component({
 	selector: 'settings-graph',
 	templateUrl: './SettingsGraphComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [AppTooltipDirective, DecimalPipe, FormsModule, SettingResetButtonComponent, SettingsSectionComponent, InfoNoteComponent],
+	imports: [AppTooltipDirective, DecimalPipe, FormsModule, SettingResetButtonComponent, SettingsSectionComponent, SettingsMoreComponent],
 	styles: [`
 		.node-preview {
 			display: inline-flex;
@@ -113,6 +114,19 @@ export class SettingsGraphComponent
 		{key: 'showNodeBuildingIcons', label: 'Building icons on nodes'},
 		{key: 'showSubplanItemIcons', label: 'Input/output icons on subplans'},
 		{key: 'showSloopCornerIcon', label: 'Sloop icon in node corner'},
+	];
+
+	public readonly nodeColorFields: readonly SettingsFieldRef[] = [
+		{category: 'graph', field: 'nodeFillAmount'},
+		{category: 'graph', field: 'nodeAccentColors'},
+	];
+
+	public readonly connectionStyleFields: readonly SettingsFieldRef[] = [
+		{category: 'graph', field: 'edgeLabelBoxBorder'},
+		{category: 'graph', field: 'edgeLabelBoxFill'},
+		{category: 'graph', field: 'edgeColor'},
+		{category: 'graph', field: 'edgeWidth'},
+		{category: 'graph', field: 'edgeArrowSize'},
 	];
 
 	public readonly nodeTypes: {key: keyof NodeColors; label: string}[] = [

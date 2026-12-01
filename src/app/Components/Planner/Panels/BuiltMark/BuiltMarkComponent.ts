@@ -41,11 +41,11 @@ export class BuiltMarkComponent
 	public get label(): string
 	{
 		if (this.state === 'full') {
-			return 'Built';
+			return 'Done';
 		}
 		return this.share
-			? `${this.rateFormatter.percent(this.built / this.total)} built`
-			: `${this.rateFormatter.amount(this.built)} of ${this.rateFormatter.amount(this.total)} built`;
+			? `${this.rateFormatter.percent(this.built / this.total)} done`
+			: `${this.rateFormatter.amount(this.built)} of ${this.rateFormatter.amount(this.total)} done`;
 	}
 
 }

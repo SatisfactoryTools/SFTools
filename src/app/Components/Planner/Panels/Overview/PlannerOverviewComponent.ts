@@ -1,6 +1,7 @@
 import {Component, ChangeDetectionStrategy, Signal, computed, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faChevronDown, faChevronRight, faRecycle} from '@fortawesome/free-solid-svg-icons';
+import {faAnglesDown, faAnglesUp, faChevronDown, faChevronRight, faRecycle} from '@fortawesome/free-solid-svg-icons';
+import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {BuiltMarkComponent} from '@src/Components/Planner/Panels/BuiltMark/BuiltMarkComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
@@ -9,7 +10,9 @@ import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSections
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
 import {CollapsibleCardComponent} from '@src/Components/Common/CollapsibleCardComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
-import {OverviewCard} from '@src/Components/Planner/Panels/Overview/OverviewCard';
+import {OverviewCardDefinition} from '@src/Components/Planner/Panels/Overview/OverviewCardDefinition';
+import {ResultsTab} from '@src/Components/Planner/Panels/Results/ResultsTab';
+import {ResultsTabStateService} from '@src/Components/Planner/Panels/Results/ResultsTabStateService';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {BuildCostBreakdown} from '@src/Model/Planner/Breakdown/BuildCostBreakdown';
 import {BuildCostRow} from '@src/Model/Planner/Breakdown/BuildCostRow';
@@ -36,7 +39,7 @@ import {PluralPipe} from '@src/Components/Common/PluralPipe';
 	selector: 'planner-overview',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerOverviewComponent.html',
-	imports: [PluralPipe, ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
+	imports: [AppTooltipDirective, PluralPipe, ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
 	styles: [`
 		.overview-grid {
 			container-type: inline-size;
@@ -67,6 +70,52 @@ import {PluralPipe} from '@src/Components/Common/PluralPipe';
 		}
 		.limit-bar > div { height: 100%; }
 		tr.resource-off td:first-child { opacity: 0.5; }
+		/* max-width: 0 stops the cell's content from widening the table; the name truncates instead. */
+		.pool-row td { padding-top: 0.35rem; padding-bottom: 0.35rem; max-width: 0; }
+		/* Too narrow for both: the amount wraps under the name rather than squeezing it. */
+		.pool-head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: 0.5rem;
+		}
+		.pool-name {
+			display: flex;
+			align-items: center;
+			gap: 0.25rem;
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+		.pool-name > * { flex-shrink: 0; }
+		.pool-name > .text-truncate { flex-shrink: 1; min-width: 0; }
+		.pool-amount {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			column-gap: 0.25rem;
+			flex: 0 1 auto;
+			min-width: 0;
+			margin-left: auto;
+			text-align: right;
+		}
+		.pool-amount > span { white-space: nowrap; }
+		.pool-bar {
+			display: flex;
+			height: 5px;
+			margin-top: 4px;
+			background: rgba(255, 255, 255, 0.08);
+			overflow: hidden;
+		}
+		.pool-bar > div { height: 100%; }
+		.pool-others { background: #6f8599; }
+		.pool-caption {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			column-gap: 8px;
+			font-size: 0.75rem;
+			color: #8fa3b8;
+		}
 		.conversion-note {
 			border-top: 2px solid #5d7489;
 			background: rgba(0, 0, 0, 0.15);
@@ -79,14 +128,17 @@ export class PlannerOverviewComponent
 	public readonly faChevronDown = faChevronDown;
 	public readonly faChevronRight = faChevronRight;
 	public readonly faRecycle = faRecycle;
+	public readonly faAnglesDown = faAnglesDown;
+	public readonly faAnglesUp = faAnglesUp;
 
-	public readonly cards: readonly {id: OverviewCard; title: string}[] = [
-		{id: 'resources', title: 'Resources'},
-		{id: 'artifacts', title: 'Artifacts'},
-		{id: 'production', title: 'Production'},
-		{id: 'buildings', title: 'Buildings'},
-		{id: 'power', title: 'Power'},
-		{id: 'recipes', title: 'Recipes'},
+	/** The long, less-asked lists start closed; the rest answer "what does this plan need" at a glance. */
+	public readonly cards: readonly OverviewCardDefinition[] = [
+		{id: 'resources', title: 'Resources used', details: null, defaultOpen: true},
+		{id: 'artifacts', title: 'Artifacts', details: null, defaultOpen: false},
+		{id: 'production', title: 'Production', details: 'items', defaultOpen: true},
+		{id: 'buildings', title: 'Buildings', details: 'build-cost', defaultOpen: true},
+		{id: 'power', title: 'Power', details: 'power', defaultOpen: true},
+		{id: 'recipes', title: 'Recipes used', details: null, defaultOpen: false},
 	];
 
 	public readonly foldState: CollapsibleSections;
@@ -177,6 +229,7 @@ export class PlannerOverviewComponent
 		collapsedSections: CollapsedSectionsService,
 		private readonly conversions: ResourceConversionRecipeResolver,
 		public readonly rateFormatter: RateFormatter,
+		private readonly resultsTabs: ResultsTabStateService,
 	)
 	{
 		this.foldState = new CollapsibleSections(collapsedSections, 'overview');
@@ -192,6 +245,31 @@ export class PlannerOverviewComponent
 		const keys = new Set(this.expandedRowsSignal());
 		keys.has(key) ? keys.delete(key) : keys.add(key);
 		this.expandedRowsSignal.set(keys);
+	}
+
+	public isCardOpen(card: OverviewCardDefinition): boolean
+	{
+		return this.foldState.isOpen(card.id, card.defaultOpen);
+	}
+
+	public allCardsOpen(): boolean
+	{
+		return this.cards.every(card => this.isCardOpen(card));
+	}
+
+	public allCardsClosed(): boolean
+	{
+		return this.cards.every(card => !this.isCardOpen(card));
+	}
+
+	public setAllCards(open: boolean): void
+	{
+		this.foldState.setMany(this.cards.map(card => card.id), open);
+	}
+
+	public openDetails(tab: ResultsTab): void
+	{
+		this.resultsTabs.setActiveTab(tab);
 	}
 
 	public openPlan(planId: string): void
@@ -226,12 +304,16 @@ export class PlannerOverviewComponent
 		return net.average > 0 && !this.rateFormatter.isZero(net.average);
 	}
 
-	public poolFraction(status: PoolResourceStatus): number | null
+	public poolShare(amount: number, limit: number): number
 	{
-		if (status.available === null) {
-			return null;
-		}
-		return status.available > 0 ? Math.min(1, status.usedByPlan / status.available) : (status.usedByPlan > 0 ? 1 : 0);
+		return limit > 0 ? Math.max(0, Math.min(1, amount / limit)) : 0;
+	}
+
+	public poolTooltip(status: PoolResourceStatus): string
+	{
+		const rate = (amount: number): string => this.rateFormatter.rate(amount, status.item);
+		const left = status.available === null ? '' : `, ${rate(Math.max(0, status.available - status.usedByPlan))} left`;
+		return `Shared pool ${rate(status.limit ?? 0)}: other plans use ${rate(status.usedByOthers)}, this plan ${rate(status.usedByPlan)}${left}`;
 	}
 
 	public setShowAllRecipes(showAll: boolean): void

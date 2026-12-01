@@ -1,20 +1,20 @@
-import {faBolt, faBook, faChartPie, faCircleQuestion, faCoins, faCrosshairs, faCubes, faFolderTree, faGear, faListCheck, faMap} from '@fortawesome/free-solid-svg-icons';
+import {faBook, faChartPie, faCircleQuestion, faCrosshairs, faDiagramProject, faFolderTree, faListCheck, faMap} from '@fortawesome/free-solid-svg-icons';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {CalculatorComponent} from '@src/Components/Planner/Panels/Calculator/CalculatorComponent';
-import {PlannerBuildCostComponent} from '@src/Components/Planner/Panels/BuildCost/PlannerBuildCostComponent';
 import {PlannerCodexComponent} from '@src/Components/Planner/Panels/Codex/PlannerCodexComponent';
 import {PlannerHelpComponent} from '@src/Components/Planner/Panels/Help/PlannerHelpComponent';
 import {PlannerInspectorComponent} from '@src/Components/Planner/Panels/Inspector/PlannerInspectorComponent';
-import {PlannerItemsComponent} from '@src/Components/Planner/Panels/Items/PlannerItemsComponent';
 import {PlannerMapComponent} from '@src/Components/Planner/Panels/Map/PlannerMapComponent';
-import {PlannerOverviewComponent} from '@src/Components/Planner/Panels/Overview/PlannerOverviewComponent';
+import {PlannerResultsComponent} from '@src/Components/Planner/Panels/Results/PlannerResultsComponent';
 import {PlannerPlansComponent} from '@src/Components/Planner/Panels/Plans/PlannerPlansComponent';
-import {PlannerPowerComponent} from '@src/Components/Planner/Panels/Power/PlannerPowerComponent';
 import {PlannerSettingsComponent} from '@src/Components/Planner/Panels/Settings/PlannerSettingsComponent';
 
 /** Every panel the planner offers, in rail order. */
 export class PlannerPanelCatalog
 {
+
+	/** Still "overview", the id it had before Power, Items and Build cost moved in, so saved layouts keep its place. */
+	public static readonly RESULTS = 'overview';
 
 	public static readonly PANELS: readonly PanelDefinition[] = [
 		{
@@ -38,12 +38,12 @@ export class PlannerPanelCatalog
 			openByDefault: true,
 		},
 		{
-			id: 'overview',
+			id: PlannerPanelCatalog.RESULTS,
 			helpTopic: 'panel.overview',
 			hotkey: 'panel.overview',
-			label: 'Overview',
+			label: 'Results',
 			icon: faChartPie,
-			component: PlannerOverviewComponent,
+			component: PlannerResultsComponent,
 			defaultSide: 'right',
 		},
 		{
@@ -56,38 +56,11 @@ export class PlannerPanelCatalog
 			defaultSide: 'right',
 		},
 		{
-			id: 'power',
-			helpTopic: 'panel.power',
-			hotkey: 'panel.power',
-			label: 'Power',
-			icon: faBolt,
-			component: PlannerPowerComponent,
-			defaultSide: 'right',
-		},
-		{
-			id: 'items',
-			helpTopic: 'panel.items',
-			hotkey: 'panel.items',
-			label: 'Items',
-			icon: faCubes,
-			component: PlannerItemsComponent,
-			defaultSide: 'right',
-		},
-		{
-			id: 'build-cost',
-			helpTopic: 'panel.build-cost',
-			hotkey: 'panel.buildCost',
-			label: 'Build cost',
-			icon: faCoins,
-			component: PlannerBuildCostComponent,
-			defaultSide: 'right',
-		},
-		{
 			id: 'settings',
 			helpTopic: 'panel.settings',
 			hotkey: 'panel.plannerSettings',
-			label: 'Planner settings',
-			icon: faGear,
+			label: 'Plan layout',
+			icon: faDiagramProject,
 			component: PlannerSettingsComponent,
 			defaultSide: 'right',
 		},

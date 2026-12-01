@@ -6,17 +6,24 @@ import {GraphLayoutDefaults} from '@src/Model/Planner/GraphLayoutDefaults';
 import {PlanDefaultsSettings} from '@src/Model/Settings/PlanDefaultsSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {faFileCirclePlus} from '@fortawesome/free-solid-svg-icons';
+import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
+import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreComponent';
 
 @Component({
 	selector: 'settings-plan-defaults',
 	templateUrl: './SettingsPlanDefaultsComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, SettingResetButtonComponent, SettingsSectionComponent],
+	imports: [FormsModule, SettingResetButtonComponent, SettingsSectionComponent, SettingsMoreComponent],
 })
 export class SettingsPlanDefaultsComponent
 {
 
 	public readonly sectionIcon = faFileCirclePlus;
+
+	public readonly spacingFields: readonly SettingsFieldRef[] = [
+		{category: 'planDefaults', field: 'graphNodeSpacing'},
+		{category: 'planDefaults', field: 'graphLayerSpacing'},
+	];
 
 	public constructor(private readonly settings: SettingsManager)
 	{

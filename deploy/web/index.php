@@ -80,7 +80,7 @@ final class PageHeadInjector
 			CURLOPT_POSTFIELDS => (string) json_encode(['params' => $params]),
 			CURLOPT_CONNECTTIMEOUT_MS => self::CONNECT_TIMEOUT_MS,
 			CURLOPT_TIMEOUT_MS => self::OAUTH_PREFETCH_TIMEOUT_MS,
-			CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+			CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', self::originHeader()],
 		]);
 		curl_exec($curl);
 	}
@@ -105,6 +105,12 @@ final class PageHeadInjector
 		}
 
 		return $params;
+	}
+
+	/** The API answers only allowlisted origins and rejects requests without one, so the server-side calls identify as the site, like the browser does. */
+	private static function originHeader(): string
+	{
+		return 'Origin: ' . self::CANONICAL_ORIGIN;
 	}
 
 	/** No default: a fork's deploy must not reach the official API unless it says so. */
@@ -135,12 +141,12 @@ final class PageHeadInjector
 				CURLOPT_RETURNTRANSFER => true,
 				CURLOPT_CONNECTTIMEOUT_MS => self::CONNECT_TIMEOUT_MS,
 				CURLOPT_TIMEOUT_MS => self::TIMEOUT_MS,
-				CURLOPT_HTTPHEADER => ['Accept: application/json'],
+				CURLOPT_HTTPHEADER => ['Accept: application/json', self::originHeader()],
 			]);
 			$body = curl_exec($curl);
 			$status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 		} else {
-			$context = stream_context_create(['http' => ['timeout' => self::TIMEOUT_MS / 1000, 'ignore_errors' => true]]);
+			$context = stream_context_create(['http' => ['timeout' => self::TIMEOUT_MS / 1000, 'ignore_errors' => true, 'header' => self::originHeader()]]);
 			$body = @file_get_contents($url, false, $context);
 			$status = isset($http_response_header[0]) && preg_match('~^HTTP/\S+\s+(\d+)~', $http_response_header[0], $match) === 1 ? (int) $match[1] : 0;
 		}

@@ -14,12 +14,12 @@ import {PlannerFloatingWindowComponent} from '@src/Components/Planner/Panel/Plan
 import {PlannerRailComponent} from '@src/Components/Planner/Panel/PlannerRailComponent';
 import {PlannerStatusBarComponent} from '@src/Components/Planner/StatusBar/PlannerStatusBarComponent';
 import {PlannerZoomControlsComponent} from '@src/Components/Planner/ZoomControls/PlannerZoomControlsComponent';
+import {SignInPromptCardComponent} from '@src/Components/Auth/SignInPromptCardComponent';
 
 @Component({
 	selector: 'planner-panel-container',
 	templateUrl: './PlannerPanelContainerComponent.html',
-	imports: [
-		FaIconComponent,
+	imports: [FaIconComponent,
 		NgComponentOutlet,
 		PanelContentAreaComponent,
 		PlannerCanvasHintComponent,
@@ -27,8 +27,7 @@ import {PlannerZoomControlsComponent} from '@src/Components/Planner/ZoomControls
 		PlannerFloatingWindowComponent,
 		PlannerRailComponent,
 		PlannerStatusBarComponent,
-		PlannerZoomControlsComponent,
-	],
+		PlannerZoomControlsComponent, SignInPromptCardComponent],
 	host: {style: 'position: absolute; inset: 0; pointer-events: none;'},
 	changeDetection: ChangeDetectionStrategy.Eager,
 	styles: [`
@@ -126,6 +125,16 @@ import {PlannerZoomControlsComponent} from '@src/Components/Planner/ZoomControls
 			cursor: pointer;
 			pointer-events: auto;
 			z-index: 11;
+		}
+		.mob-sign-in {
+			position: absolute;
+			top: 64px;
+			left: 12px;
+			right: 12px;
+			display: flex;
+			justify-content: center;
+			pointer-events: auto;
+			z-index: 8;
 		}
 		.mob-zoom {
 			position: absolute;
@@ -377,7 +386,13 @@ export class PlannerPanelContainerComponent implements AfterViewInit, OnDestroy
 		return `position:absolute;left:${l}px;bottom:${PanelLayoutService.STATUS_BAR_HEIGHT + 12}px;pointer-events:auto;z-index:7;`;
 	}
 
-	public floatWrapStyle(group: FloatingGroup, stackIndex: number): string
+	public get signInStyle(): string
+	{
+		const r = (this.rightOpen() ? this.layout.sizes().right : 0) + 12;
+		return `position:absolute;right:${r}px;bottom:${PanelLayoutService.STATUS_BAR_HEIGHT + 12}px;pointer-events:auto;z-index:8;`;
+	}
+
+		public floatWrapStyle(group: FloatingGroup, stackIndex: number): string
 	{
 		return `position:absolute;left:${this.layout.railWidth() + group.x}px;top:${group.y}px;`
 			+ `width:${group.width}px;height:${group.height}px;`

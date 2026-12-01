@@ -1,4 +1,4 @@
-<settings-section [resetCategories]="['planDefaults']" resetWarning="Plans that use the defaults change too." helpTopic="settings.plan-defaults" title="Plan defaults" [icon]="sectionIcon" description="What new plans start with. Plans follow these until you change a setting in the plan itself.">
+<settings-section [resetCategories]="['planDefaults']" resetWarning="Plans that use the defaults change too." helpTopic="settings.plan-defaults" title="Plan defaults" [icon]="sectionIcon" description="What your plans use until you change a setting in the plan itself. A setting changed in a plan is saved with it and shared with it.">
 
 		<div class="subsection-title">Recipes</div>
 		<div class="form-check">
@@ -55,46 +55,48 @@
 				<option value="straight">Straight</option>
 			</select>
 		</div>
-		<div class="mb-3" style="max-width: 480px;">
-			<label class="form-label d-flex justify-content-between" for="default-graph-node-spacing">
-				<span>Node spacing</span>
-				<span class="d-flex align-items-center">
-					{{ planDefaults.graphNodeSpacing }}
-					<setting-reset-button category="planDefaults" field="graphNodeSpacing"/>
-				</span>
-			</label>
-			<input
-				id="default-graph-node-spacing"
-				type="range"
-				class="form-range"
-				min="0"
-				max="100"
-				step="5"
-				[ngModel]="planDefaults.graphNodeSpacing"
-				(ngModelChange)="setGraphNodeSpacing($event)"
-			/>
-			<div class="form-text">Gap between nodes side by side.</div>
-		</div>
-		<div class="mb-3" style="max-width: 480px;">
-			<label class="form-label d-flex justify-content-between" for="default-graph-layer-spacing">
-				<span>Layer spacing</span>
-				<span class="d-flex align-items-center">
-					{{ planDefaults.graphLayerSpacing }}
-					<setting-reset-button category="planDefaults" field="graphLayerSpacing"/>
-				</span>
-			</label>
-			<input
-				id="default-graph-layer-spacing"
-				type="range"
-				class="form-range"
-				min="0"
-				max="200"
-				step="5"
-				[ngModel]="planDefaults.graphLayerSpacing"
-				(ngModelChange)="setGraphLayerSpacing($event)"
-			/>
-			<div class="form-text">Gap between one step of the chain and the next.</div>
-		</div>
+		<settings-more label="Spacing between nodes" [fields]="spacingFields">
+			<div class="mb-3" style="max-width: 480px;">
+				<label class="form-label d-flex justify-content-between" for="default-graph-node-spacing">
+					<span>Node spacing</span>
+					<span class="d-flex align-items-center">
+						{{ planDefaults.graphNodeSpacing }}
+						<setting-reset-button category="planDefaults" field="graphNodeSpacing"/>
+					</span>
+				</label>
+				<input
+					id="default-graph-node-spacing"
+					type="range"
+					class="form-range"
+					min="0"
+					max="100"
+					step="5"
+					[ngModel]="planDefaults.graphNodeSpacing"
+					(ngModelChange)="setGraphNodeSpacing($event)"
+				/>
+				<div class="form-text">Gap between nodes side by side.</div>
+			</div>
+			<div class="mb-3" style="max-width: 480px;">
+				<label class="form-label d-flex justify-content-between" for="default-graph-layer-spacing">
+					<span>Layer spacing</span>
+					<span class="d-flex align-items-center">
+						{{ planDefaults.graphLayerSpacing }}
+						<setting-reset-button category="planDefaults" field="graphLayerSpacing"/>
+					</span>
+				</label>
+				<input
+					id="default-graph-layer-spacing"
+					type="range"
+					class="form-range"
+					min="0"
+					max="200"
+					step="5"
+					[ngModel]="planDefaults.graphLayerSpacing"
+					(ngModelChange)="setGraphLayerSpacing($event)"
+				/>
+				<div class="form-text">Gap between one step of the chain and the next.</div>
+			</div>
+		</settings-more>
 
 		<div class="subsection-title">Machine groups</div>
 		<div style="max-width: 480px;">
