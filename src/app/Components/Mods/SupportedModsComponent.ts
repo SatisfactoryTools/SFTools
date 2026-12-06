@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowUpRightFromSquare, faPuzzlePiece, faSliders} from '@fortawesome/free-solid-svg-icons';
+import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
 import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ModCatalogEntry} from '@src/Model/API/Schema/Mods/ModCatalogEntry';
@@ -17,7 +18,7 @@ import {Plural} from '@src/Model/Plural';
 @Component({
 	templateUrl: './SupportedModsComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DatePipe, FormsModule, RouterLink, FaIconComponent, BackLinkComponent, InfoNoteComponent],
+	imports: [DatePipe, FormsModule, RouterLink, FaIconComponent, BackLinkComponent, InfoNoteComponent, ServerStatusLinkComponent],
 	styles: [`
 		.suggest-form {
 			display: flex;

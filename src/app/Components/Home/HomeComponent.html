@@ -115,7 +115,7 @@
 		</div>
 		@if (versionsFailed) {
 			<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
-				<span class="flex-grow-1">Could not load the game versions. The server may be updating. Try again in a minute.</span>
+				<span class="flex-grow-1">Could not load the game versions. The server may be updating. Try again in a minute, or check the <server-status-link [alert]="true"/>.</span>
 				<button type="button" class="btn btn-outline-light btn-sm flex-shrink-0" (click)="retryVersions()" [disabled]="versionsLoading">
 					{{ versionsLoading ? 'Trying…' : 'Try again' }}
 				</button>

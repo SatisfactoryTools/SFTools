@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy, ElementRef, Input, computed, effect,
 import {HttpErrorResponse, httpResource} from '@angular/common/http';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faChevronLeft, faChevronRight} from '@fortawesome/free-solid-svg-icons';
+import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
 import {HelpArticleCardComponent} from '@src/Components/Help/HelpArticleCardComponent';
 import {HelpArticleHeaderComponent} from '@src/Components/Help/HelpArticleHeaderComponent';
 import {HelpContentComponent} from '@src/Components/Help/HelpContentComponent';
@@ -16,7 +17,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 	selector: 'help-article',
 	templateUrl: './HelpArticleComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HelpArticleCardComponent, HelpArticleHeaderComponent, HelpContentComponent, HelpLinkDirective],
+	imports: [FaIconComponent, HelpArticleCardComponent, HelpArticleHeaderComponent, HelpContentComponent, HelpLinkDirective, ServerStatusLinkComponent],
 	styles: `
 		:host {
 			display: block;

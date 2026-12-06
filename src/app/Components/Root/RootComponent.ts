@@ -3,6 +3,7 @@ import {RouterOutlet} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faPlugCircleXmark} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogComponent} from '@src/Components/Common/ConfirmDialogComponent';
+import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
 import {HelpImageViewerComponent} from '@src/Components/Help/HelpImageViewerComponent';
 import {DesktopUpdateBannerComponent} from '@src/Components/Root/DesktopUpdateBannerComponent';
 import {OpenInDesktopComponent} from '@src/Components/Root/OpenInDesktopComponent';
@@ -24,6 +25,7 @@ import {PageScrollbarService} from '@src/PageScrollbarService';
         ConfirmDialogComponent,
         DesktopUpdateBannerComponent,
         OpenInDesktopComponent,
+        ServerStatusLinkComponent,
     ]
 })
 export class RootComponent

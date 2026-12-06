@@ -1,1 +1,1 @@
-export type CommunityLinkKind = 'community' | 'donation';
+export type CommunityLinkKind = 'community' | 'donation' | 'status';

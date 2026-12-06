@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faBookOpen, faCircleInfo, faCircleQuestion, faDesktop, faDiagramProject, faHeart, faMap, faPlay, faPlus, faPuzzlePiece, faRightFromBracket, faSliders} from '@fortawesome/free-solid-svg-icons';
+import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
 import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderButtonsComponent';
 import {SupporterTickerComponent} from '@src/Components/Supporters/SupporterTickerComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -28,7 +29,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 @Component({
 	templateUrl: './HomeComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, InfoNoteComponent, HelpButtonComponent, SupporterTickerComponent, VersionCardComponent, FeatureCardComponent],
+	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, InfoNoteComponent, HelpButtonComponent, SupporterTickerComponent, VersionCardComponent, FeatureCardComponent, ServerStatusLinkComponent],
 	styles: [`
 		:host {
 			display: block;

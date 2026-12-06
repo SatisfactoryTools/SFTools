@@ -137,7 +137,7 @@ export class AboutComponent
 {
 
 	public readonly faHeart = faHeart;
-	public readonly communityLinks = CommunityLinks.COMMUNITY;
+	public readonly communityLinks = [...CommunityLinks.COMMUNITY, CommunityLinks.STATUS];
 	public readonly donationLinks = CommunityLinks.DONATIONS;
 	public readonly creditGroups = CreditList.GROUPS;
 

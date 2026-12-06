@@ -4,7 +4,7 @@
 	<div class="container mt-4">
 		<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
 			@if (connectivity.online()) {
-				<span class="flex-grow-1">Could not load this version. The server may be updating. Try again in a minute.</span>
+				<span class="flex-grow-1">Could not load this version. The server may be updating. Try again in a minute, or check the <server-status-link [alert]="true"/>.</span>
 			} @else if (platform.desktop) {
 				<span class="flex-grow-1">You are offline and this version is not downloaded. Download it in Settings &rarr; Desktop app when you are back online.</span>
 			} @else {
