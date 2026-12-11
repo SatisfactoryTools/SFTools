@@ -26,6 +26,7 @@ export class MaximiseRunner
 {
 
 	private static readonly EPSILON = 0.001;
+	private static readonly TIME_LIMIT_STATUS = 'Time limit reached';
 
 	public constructor(
 		private readonly solver: SolverService,
@@ -105,7 +106,7 @@ export class MaximiseRunner
 			const roundLocked = first ? lockedNodes : [];
 
 			const maxRequest: SolverRequest = {...roundBase, maximise: {category: maximise.category, items}};
-			const maxSolution = await this.awaitSolve(this.writer.write(maxRequest, data, roundLocked), this.requests.solveOptions(maxRequest, plan), run);
+			const maxSolution = await this.solveMaximum(this.writer.write(maxRequest, data, roundLocked), maxRequest, plan, run);
 			const maxStatus = this.reader.status(maxSolution.Status);
 			if (maxStatus === 'Unbounded') {
 				throw this.unboundedError(roundBase);
@@ -163,6 +164,23 @@ export class MaximiseRunner
 			achievedMaximums: achieved,
 			subplanSizes: this.reader.subplanSizes(merged, base.subplanBlocks),
 		};
+	}
+
+	/**
+	 * Solved with a tight gap under a HiGHS time limit: a time-limited incumbent is still the best rate found so far,
+	 * while hitting the limit without one falls back to the user's sloop accuracy.
+	 */
+	private async solveMaximum(lp: string, request: SolverRequest, plan: Plan, run: SolveRunHandle): Promise<HighsSolution>
+	{
+		const tight = this.requests.maximiseOptions(request, plan);
+		const solution = await this.awaitSolve(lp, tight, run);
+		if (solution.Status !== MaximiseRunner.TIME_LIMIT_STATUS) {
+			return solution;
+		}
+		if (isFinite(solution.ObjectiveValue)) {
+			return {...solution, Status: 'Optimal'};
+		}
+		return this.awaitSolve(lp, this.requests.solveOptions(request, plan), run);
 	}
 
 	private unboundedError(roundBase: SolverRequest): SolveSettingsError

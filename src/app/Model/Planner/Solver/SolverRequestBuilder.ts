@@ -41,6 +41,10 @@ export class SolverRequestBuilder
 		high: {mipRelGap: 0.05, timeoutMs: 4800_000},
 	};
 
+	/** The maximised rate is the answer the user reads, so the sloop accuracy's gap must not shave it (5% of 20000/min is 1000/min). */
+	private static readonly MAXIMISE_MIP_REL_GAP = 1e-6;
+	private static readonly MAXIMISE_TIME_LIMIT_MS = 60_000;
+
 	public constructor(
 		private readonly enabledRecipes: EnabledRecipesResolver,
 		private readonly breakdown: PlanBreakdownService,
@@ -174,6 +178,20 @@ export class SolverRequestBuilder
 		}
 		const chosen = SolverRequestBuilder.SLOOP_ACCURACY[plan.settings.sloopAccuracy ?? 'low'];
 		return {workerOptions: {mipRelGap: chosen.mipRelGap}, timeoutMs: chosen.timeoutMs};
+	}
+
+	/** Options for the find-the-maximum solve; with no time-limited answer, fall back to solveOptions(). */
+	public maximiseOptions(request: SolverRequest, plan: Plan): SolveOptions
+	{
+		const options = this.solveOptions(request, plan);
+		if (request.maxSloops <= 0 || options.timeoutMs === undefined) {
+			return options;
+		}
+		const timeLimitMs = Math.min(options.timeoutMs / 2, SolverRequestBuilder.MAXIMISE_TIME_LIMIT_MS);
+		return {
+			workerOptions: {mipRelGap: SolverRequestBuilder.MAXIMISE_MIP_REL_GAP, timeLimitSeconds: timeLimitMs / 1000},
+			timeoutMs: options.timeoutMs,
+		};
 	}
 
 	public optimisationTarget(plan: Plan, data: Data): OptimisationTarget

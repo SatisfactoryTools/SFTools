@@ -39,6 +39,8 @@ export class SolverWorkerRunner
 				small_matrix_value: 1e-7,
 				primal_feasibility_tolerance: 1e-9,
 				dual_feasibility_tolerance: 1e-9,
+				// Unlike the service-side timeout, HiGHS' own limit stops with the best solution found so far.
+				...(options?.timeLimitSeconds !== undefined ? {time_limit: options.timeLimitSeconds} : {}),
 			});
 			HighsLoader.restoreFullPrecisionPrimals(solution as RawPrecisionSolution);
 			this.send({type: 'result', id, solution, error: null});
