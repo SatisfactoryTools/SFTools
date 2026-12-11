@@ -18,6 +18,9 @@ DirectoryIndex index.php index.html
 
 	RewriteRule /\.|^\.(?!well-known/) - [F]
 
+	RewriteCond %{REQUEST_FILENAME} -d
+	RewriteRule . - [R=404,L]
+
 	# sitemap.php exists only when the deploy added it, like index.php.
 	RewriteCond %{DOCUMENT_ROOT}/sitemap.php -f
 	RewriteRule ^sitemap\.xml$ sitemap.php [L]
