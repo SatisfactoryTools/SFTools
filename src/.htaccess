@@ -50,7 +50,12 @@ DirectoryIndex index.php index.html
 		Header set Pragma "no-cache"
 		Header set Expires "0"
 	</FilesMatch>
-	<FilesMatch "-[0-9A-Z]{8}\.(js|mjs|css)$">
+	# Unhashed (index.html links it itself, after the loading screen), so it is checked on every visit; a 304 is cheap.
+	<FilesMatch "^styles\.css$">
+		Header set Cache-Control "no-cache"
+	</FilesMatch>
+	# esbuild hashes are mixed-case base64-ish; boot-fallback.js would otherwise look hashed.
+	<FilesMatch "^(?!boot-fallback\.js$).*-[0-9A-Za-z_-]{8}\.(js|mjs|css)$">
 		Header set Cache-Control "public, max-age=31536000, immutable"
 	</FilesMatch>
 </IfModule>

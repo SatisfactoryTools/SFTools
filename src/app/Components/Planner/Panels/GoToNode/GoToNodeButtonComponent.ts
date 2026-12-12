@@ -36,6 +36,7 @@ export class GoToNodeButtonComponent
 	{
 		event.stopPropagation();
 		this.plannerGraph.focusNodes(this.nodeIds);
+		this.plannerGraph.focusCanvas();
 	}
 
 }

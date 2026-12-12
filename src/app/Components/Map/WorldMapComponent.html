@@ -65,6 +65,18 @@
 			<map-game (load)="openSaveDialog()"/>
 			<span class="map-game-extra"><ng-content/></span>
 			<map-search [entries]="search.entries()" [coordinates]="coordinates()" (pick)="search.pick($event)" (cleared)="mapFocus.clearHighlight()" (activated)="markers.requestCollectibles()"/>
+			@if (search.filter(); as filter) {
+				<span class="map-filter-chip shadow-sm">
+					<span class="text-truncate">Showing: {{ filter.labels.join(', ') }}</span>
+					<button
+						type="button"
+						class="btn btn-link btn-sm text-reset p-0"
+						tooltip="Show everything again" placement="bottom" container="body"
+						aria-label="Show everything again"
+						(click)="search.clearFilter()"
+					><fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon></button>
+				</span>
+			}
 		</div>
 
 		@switch (sidePanel()) {
@@ -75,7 +87,9 @@
 						[layers]="overlays.layers()"
 						[state]="location.layers()"
 						[photo]="backgrounds.photo()"
+						[gameName]="gameName()"
 						(stateChange)="onLayersChange($event)"
+						(loadSave)="closeSidePanel(); openSaveDialog()"
 						(closed)="closeSidePanel()"
 						(listWanted)="markers.requestCollectibles()"
 					/>
@@ -87,6 +101,7 @@
 						class="shadow"
 						[viewWidth]="viewWidth()"
 						[busy]="exporting()"
+						[photoCredit]="photo()?.credit ?? null"
 						(exported)="exportImage($event)"
 						(closed)="closeSidePanel()"
 					/>
@@ -131,6 +146,7 @@
 						/>
 					}
 				}
+				@if (dock.open()) {
 				<div #planStrip class="map-plan-strip shadow">
 					@if (targets.selectable) {
 						<ng-content select="[mapTarget]"/>
@@ -139,7 +155,7 @@
 							@if (isFolder()) {
 								<plan-tree-icon kind="folder"/>
 							} @else {
-								<plan-tree-icon [iconHash]="targetIconHash()" [alt]="overlays.targetName() ?? ''"/>
+								<plan-tree-icon [iconHash]="targetIconHash()"/>
 							}
 							<span class="d-flex flex-column" style="min-width: 0">
 								<span class="strip-kind text-secondary">{{ isFolder() ? 'Folder' : 'Plan' }}</span>
@@ -206,9 +222,25 @@
 								><fa-icon [icon]="faFilter" [fixedWidth]="true"></fa-icon></button>
 							</span>
 						</div>
-						<map-conveyors/>
+						<button
+							type="button"
+							class="btn btn-sm btn-link text-reset ms-auto px-1"
+							tooltip="Hide the plan tools" placement="top" container="body"
+							aria-label="Hide the plan tools"
+							[attr.aria-expanded]="true"
+							(click)="hideDock()"
+						><fa-icon [icon]="faCaretDown" [fixedWidth]="true"></fa-icon></button>
 					</div>
 				</div>
+				} @else {
+					<button
+						#planStrip
+						type="button"
+						class="btn btn-sm btn-dark map-plan-toggle shadow"
+						[attr.aria-expanded]="false"
+						(click)="dock.show()"
+					>Plan tools <fa-icon [icon]="faCaretUp"></fa-icon></button>
+				}
 			</div>
 		}
 

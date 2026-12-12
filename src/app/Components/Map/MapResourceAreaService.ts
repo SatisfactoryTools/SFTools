@@ -42,12 +42,14 @@ export class MapResourceAreaService
 		this.blocker = planSettings.resourcesBlocker;
 	}
 
-	/** A redrawn area keeps the water choice of the one it replaces. */
+	/** A redrawn area keeps the water and free-nodes choices of the one it replaces. */
 	public draw(points: [number, number][]): boolean
 	{
+		const previous = this.area();
 		return this.save({
 			points: points.map(([x, y]) => [Math.round(x), Math.round(y)]),
-			waterWells: this.area()?.waterWells ?? false,
+			waterWells: previous?.waterWells ?? false,
+			...(previous?.freeOnly === true ? {freeOnly: true} : {}),
 		}, this.planSettings.conveyors());
 	}
 

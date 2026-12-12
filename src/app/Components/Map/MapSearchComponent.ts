@@ -6,6 +6,7 @@ import {MapCoordinateFormatter} from '@src/Model/Map/MapCoordinateFormatter';
 import {MapSearchEntry} from '@src/Model/Map/MapSearchEntry';
 import {MapSearchResult} from '@src/Model/Map/MapSearchResult';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
+import {MapSearchPick} from '@src/Model/Map/MapSearchPick';
 
 @Component({
 	selector: 'map-search',
@@ -42,7 +43,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 						[class.active]="index === selected()"
 						[attr.aria-selected]="index === selected()"
 						(mousedown)="$event.preventDefault()"
-						(click)="choose(result.entry)"
+						(click)="choose(result.entry, $event.ctrlKey || $event.metaKey)"
 					>
 						@if (result.entry.iconUrl) {
 							<img class="result-icon" [src]="result.entry.iconUrl" alt="" [style.border-color]="result.entry.color ?? 'transparent'"/>
@@ -165,11 +166,13 @@ export class MapSearchComponent implements OnChanges
 	@Input() public entries: ReadonlyArray<MapSearchEntry> = [];
 	/** Typed coordinates are read in the units the map shows. */
 	@Input() public coordinates = new MapCoordinateFormatter();
-	@Output() public readonly pick = new EventEmitter<MapSearchEntry>();
+	@Output() public readonly pick = new EventEmitter<MapSearchPick>();
 	@Output() public readonly cleared = new EventEmitter<void>();
 	@Output() public readonly activated = new EventEmitter<void>();
 
 	@ViewChild('input', {static: true}) private input!: ElementRef<HTMLInputElement>;
+
+	private static readonly PURITY_WORD = /\b(pure|normal|impure)\b/i;
 
 	public readonly query = signal('');
 	public readonly focused = signal(false);
@@ -193,8 +196,10 @@ export class MapSearchComponent implements OnChanges
 				fragments: [{text: label, match: false}],
 			});
 		}
+		const purity = MapSearchComponent.PURITY_WORD.test(query);
 		const matches = this.entriesSignal()
-			.map(entry => ({entry, match: this.matcher.match(query, entry.label, entry.detail)}))
+			.filter(entry => purity || entry.purityOnly !== true)
+			.map(entry => ({entry, match: this.matcher.match(query, entry.label, entry.aliases === undefined ? entry.detail : `${entry.detail} ${entry.aliases}`)}))
 			.filter(item => item.match !== null)
 			.sort((a, b) => b.match!.score - a.match!.score || a.entry.label.localeCompare(b.entry.label))
 			.slice(0, MapSearchComponent.MAX_RESULTS);
@@ -248,7 +253,7 @@ export class MapSearchComponent implements OnChanges
 		} else if (event.key === 'Enter') {
 			const result = this.results()[this.selected()];
 			if (result !== undefined) {
-				this.choose(result.entry);
+				this.choose(result.entry, event.ctrlKey || event.metaKey);
 			}
 		} else if (event.key === 'Escape') {
 			// The map page also takes Escape as "back to the planner".
@@ -265,11 +270,11 @@ export class MapSearchComponent implements OnChanges
 		event.stopPropagation();
 	}
 
-	public choose(entry: MapSearchEntry): void
+	public choose(entry: MapSearchEntry, add: boolean = false): void
 	{
 		this.focused.set(false);
 		this.input.nativeElement.blur();
-		this.pick.emit(entry);
+		this.pick.emit({entry, add});
 	}
 
 	public clear(): void

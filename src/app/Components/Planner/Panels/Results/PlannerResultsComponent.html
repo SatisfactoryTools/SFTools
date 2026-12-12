@@ -25,33 +25,60 @@
 	<div class="tab-measure" #measureWrap aria-hidden="true">
 		<ng-container *ngTemplateOutlet="strip; context: {$implicit: 'active'}"/>
 	</div>
+	<div class="tab-measure" #measureWrap aria-hidden="true">
+		<ng-container *ngTemplateOutlet="strip; context: {$implicit: 'labelled'}"/>
+	</div>
 </div>
 
 <ng-template #strip let-measuring>
-	<ul class="nav nav-tabs panel-tabs icons results-tabs">
+	<ul class="nav nav-tabs panel-tabs icons results-tabs" [class.labelled]="measuring === 'labelled' || (measuring === null && allLabels())" [attr.role]="measuring === null ? 'tablist' : null" [attr.aria-label]="measuring === null ? 'Results' : null" (keydown)="measuring === null && onTabKeydown($event)">
 		@for (tab of tabs; track tab.id) {
-			<li class="nav-item">
+			<li class="nav-item" [attr.role]="measuring === null ? 'presentation' : null">
 				@if (measuring === 'plain') {
 					<span class="nav-link"><fa-icon [icon]="tab.icon"></fa-icon></span>
+				} @else if (measuring === 'labelled') {
+					<!-- Every tab drawn bold, so the strip fits whichever one is open. -->
+					<span class="nav-link active"><fa-icon [icon]="tab.icon"></fa-icon><span>{{ tab.label }}</span></span>
 				} @else if (measuring === 'active') {
 					<span class="nav-link active"><fa-icon [icon]="tab.icon"></fa-icon><span>{{ tab.label }}</span></span>
 				} @else {
 					<button
 						class="nav-link"
 						type="button"
+						role="tab"
+						[id]="tabElementId(tab.id)"
+						[attr.aria-selected]="tabState.activeTab() === tab.id"
+						[attr.aria-controls]="tabPanelId"
 						[class.active]="tabState.activeTab() === tab.id"
 						[attr.aria-label]="tab.label"
 						[tooltip]="tooltipOf(tab)"
 						container="body" placement="bottom"
 						(click)="setTab(tab.id)"
-					><fa-icon [icon]="tab.icon"></fa-icon>@if (tabState.activeTab() === tab.id) {<span>{{ tab.label }}</span>}</button>
+					><fa-icon [icon]="tab.icon"></fa-icon>@if (allLabels() || tabState.activeTab() === tab.id) {<span>{{ tab.label }}</span>}</button>
 				}
 			</li>
 		}
 	</ul>
 </ng-template>
 
+<calculation-state-banner variant="panel"/>
+@if (resetItems().length > 0) {
+	<div class="results-resets">
+		<div class="btn-group" dropdown container="body" placement="bottom right">
+			<button class="btn btn-sm btn-link dropdown-toggle p-0" type="button" dropdownToggle><fa-icon [icon]="faRotateLeft" class="me-1"></fa-icon>Reset</button>
+			<div *dropdownMenu class="dropdown-menu dropdown-menu-end">
+				@for (item of resetItems(); track item.kind) {
+					<button class="dropdown-item" type="button" (click)="reset(item.kind)">{{ item.label }}</button>
+				}
+			</div>
+		</div>
+	</div>
+}
+<div [class.results-stale]="stale()" role="tabpanel" [id]="tabPanelId" [attr.aria-labelledby]="menuMode() ? null : tabElementId(tabState.activeTab())" [attr.aria-label]="menuMode() ? activeDefinition().label : null">
 @switch (tabState.activeTab()) {
+	@case ('folder-plans') {
+		<folder-plans/>
+	}
 	@case ('power') {
 		<planner-power/>
 	}
@@ -65,3 +92,4 @@
 		<planner-overview/>
 	}
 }
+</div>

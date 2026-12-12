@@ -53,7 +53,7 @@ import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 			font-weight: 400;
 		}
 		:host ::ng-deep .help-content .help-anchor:hover {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		:host ::ng-deep .help-content .help-current-section {
 			padding: 0.3rem 0 0.3rem 0.55rem;
@@ -61,7 +61,7 @@ import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 			background: linear-gradient(90deg, color-mix(in srgb, var(--bs-primary) 16%, transparent), transparent 70%);
 		}
 		:host ::ng-deep .help-content .help-current-section .help-anchor {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		:host ::ng-deep .help-content p,
 		:host ::ng-deep .help-content ul,
@@ -85,7 +85,7 @@ import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 			font-family: var(--bs-font-monospace);
 		}
 		:host ::ng-deep .help-content .help-hotkey-unset {
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-style: italic;
 		}
 		:host ::ng-deep .help-content code {
@@ -177,7 +177,7 @@ import {HelpMarkdownRenderer} from '@src/Model/Help/HelpMarkdownRenderer';
 		:host ::ng-deep .help-figure figcaption {
 			margin-top: 0.25rem;
 			font-size: 0.85rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 	`,
 })

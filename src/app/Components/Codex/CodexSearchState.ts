@@ -2,6 +2,7 @@ import {Injectable, computed, effect, signal} from '@angular/core';
 import {CodexNavigation} from '@src/Components/Codex/CodexNavigation';
 import {ModFilter} from '@src/Model/Mods/ModFilter';
 import {SearchResult} from '@src/Model/Search/SearchResult';
+import {SearchResultGroup} from '@src/Model/Search/SearchResultGroup';
 import {SearchResultType} from '@src/Model/Search/SearchResultType';
 import {SearchService} from '@src/Model/Search/SearchService';
 
@@ -31,11 +32,22 @@ export class CodexSearchState
 		return this.sectionType(section) !== null ? section : 'codex';
 	});
 
-	public readonly groups = computed(() => {
+	/** The typo fallback only kicks in when the query as typed finds nothing. */
+	private readonly outcome = computed<{groups: SearchResultGroup[]; correctedQuery: string | null}>(() => {
 		const types = this.types();
 		const limit = types.length === 1 ? CodexSearchState.RESULTS_PER_GROUP_SECTION : CodexSearchState.RESULTS_PER_GROUP_ALL;
-		return this.searchService.search(this.querySignal(), types, limit, this.modFilter);
+		const groups = this.searchService.search(this.querySignal(), types, limit, this.modFilter);
+		const corrected = groups.length === 0 ? this.searchService.correct(this.querySignal()) : null;
+		if (corrected === null) {
+			return {groups, correctedQuery: null};
+		}
+		const correctedGroups = this.searchService.search(corrected, types, limit, this.modFilter);
+		return {groups: correctedGroups, correctedQuery: correctedGroups.length > 0 ? corrected : null};
 	});
+
+	public readonly groups = computed(() => this.outcome().groups);
+
+	public readonly correctedQuery = computed(() => this.outcome().correctedQuery);
 
 	public readonly flatResults = computed<SearchResult[]>(() => this.groups().flatMap(group => group.results));
 

@@ -38,7 +38,7 @@ import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 			justify-content: center;
 			border: none;
 			background: transparent;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: var(--rail-icon);
 			cursor: pointer;
 			transition: background 0.15s, color 0.15s;
@@ -46,12 +46,12 @@ import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 		.rail-btn:hover { background: rgba(255,255,255,0.08); color: #d5dde6; }
 		.rail-btn.active { background: rgba(var(--bs-primary-rgb), 0.18); color: #fff; }
 		.rail-btn:disabled { opacity: 0.35; cursor: default; }
-		.rail-btn:disabled:hover { background: transparent; color: #9fb0c0; }
+		.rail-btn:disabled:hover { background: transparent; color: var(--sf-muted); }
 		.rail-btn-new {
-			background: var(--bs-success);
+			background: var(--sf-success-dark);
 			color: #fff;
 		}
-		.rail-btn-new:hover { background: #74c374; color: #fff; }
+		.rail-btn-new:hover { background: #317231; color: #fff; }
 		.rail-btn-accent {
 			background: var(--sf-blue);
 			color: #fff;

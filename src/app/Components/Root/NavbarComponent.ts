@@ -1,7 +1,9 @@
-import {AfterViewInit, Component, ChangeDetectionStrategy, ElementRef, OnDestroy, ViewChild, computed} from '@angular/core';
+import {AfterViewInit, Component, ChangeDetectionStrategy, ElementRef, OnDestroy, Signal, ViewChild, computed, effect, signal, untracked} from '@angular/core';
 import {NavigationEnd, Router, RouterLink, RouterLinkActive} from '@angular/router';
 import {Subscription} from 'rxjs';
-import {filter} from 'rxjs/operators';
+import {filter, map} from 'rxjs/operators';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCircleQuestion, faDiagramProject, faGear, faMagnifyingGlass} from '@fortawesome/free-solid-svg-icons';
 import {CollapseModule} from 'ngx-bootstrap/collapse';
@@ -17,6 +19,10 @@ import {HelpManager} from '@src/Model/Help/HelpManager';
 import {HotkeyRegistration} from '@src/Model/Hotkeys/HotkeyRegistration';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
+import {PlannerLocationService} from '@src/Model/Planner/PlannerLocationService';
+import {ShortcutSheetService} from '@src/Components/Hotkeys/ShortcutSheetService';
+import {NavbarSectionLink} from '@src/Components/Root/NavbarSectionLink';
+import {PlannerLayoutModeService} from '@src/Components/Planner/Panel/PlannerLayoutModeService';
 
 @Component({
 	selector: 'navbar',
@@ -27,6 +33,7 @@ import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
 		RouterLinkActive,
 		FaIconComponent,
 		CollapseModule,
+		BsDropdownModule,
 		NavbarVersionSwitcherComponent,
 		NavbarSearchComponent,
 		MobileSearchComponent,
@@ -35,8 +42,25 @@ import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
 		AppTooltipDirective,
 	],
 	styles: `
+		/* Gold kept dark enough for white text (4.5:1 at the lightest stop). */
 		.navbar-supporter {
-			background: linear-gradient(100deg, #8a5d0e 0%, #a87a19 45%, #b98a24 70%, #976a12 100%);
+			background: linear-gradient(100deg, #8a5d0e 0%, #966c15 45%, #946e1c 70%, #876010 100%);
+		}
+		.navbar {
+			--bs-navbar-color: #fff;
+			--bs-navbar-hover-color: #fff;
+			--bs-navbar-active-color: #fff;
+		}
+		@media (min-width: 992px) {
+			.navbar-nav .nav-link:hover {
+				text-decoration: underline;
+				text-underline-offset: 6px;
+			}
+			.navbar-nav .nav-link.active {
+				text-decoration: underline;
+				text-decoration-thickness: 2px;
+				text-underline-offset: 6px;
+			}
 		}
 		.navbar-shortcut,
 		.navbar-toggler {
@@ -83,6 +107,20 @@ import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
 				flex-basis: 500px;
 			}
 		}
+		.dropdown-item kbd {
+			font-family: inherit;
+			font-size: 0.75rem;
+			padding: 0.1rem 0.35rem;
+			background: #1b2631;
+			border: 1px solid #3a4958;
+			color: #dfe5ec;
+		}
+		.navbar-scrim {
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, 0.55);
+			z-index: 1029;
+		}
 	`,
 })
 export class NavbarComponent implements AfterViewInit, OnDestroy
@@ -108,12 +146,50 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 
 	public collapsed = true;
 
+	private readonly wideQuery = window.matchMedia(`(min-width: ${NavbarComponent.WIDE_SCREEN}px)`);
+	private readonly wideSignal = signal(this.wideQuery.matches);
+	/** ngx-bootstrap's collapse marks the menu aria-hidden while folded, but CSS shows it unfolded on wide screens anyway. */
+	public readonly wide: Signal<boolean> = this.wideSignal.asReadonly();
+	private readonly wideListener = (event: MediaQueryListEvent) => this.wideSignal.set(event.matches);
+
 	/** The navbar sits on every page, so it is where the app-wide hotkeys live. */
 	private readonly hotkeyRegistrations: HotkeyRegistration[];
 
 	private readonly subscription: Subscription;
 
 	public readonly backToPlannerLink = computed(() => this.backToPlanner.link());
+
+	private readonly currentUrl: Signal<string>;
+
+	/** Planner · Codex · Map inside a version; elsewhere just the way back to the last planner. */
+	public readonly sectionLinks: Signal<NavbarSectionLink[] | null> = computed(() => {
+		const version = this.versionManager.activeVersion();
+		const location = this.plannerLocation.location();
+		if (version === null) {
+			if (location === null || this.versionManager.findByUrlSlug(location.versionSlug) === null) {
+				return null;
+			}
+			const commands = ['/', location.versionSlug, 'planner'];
+			if (location.planId !== null) {
+				commands.push(location.planId);
+			}
+			return [{label: 'Planner', commands, active: false}];
+		}
+		const slug = this.versionManager.urlSlug(version);
+		const planner = ['/', slug, 'planner'];
+		if (location !== null && location.versionSlug === slug && location.planId !== null) {
+			planner.push(location.planId);
+		}
+		return [
+			{label: 'Planner', commands: planner, active: this.isOn(`/${slug}/planner`)},
+			{label: 'Codex', commands: ['/', slug, 'codex'], active: this.isOn(`/${slug}/codex`)},
+			{label: 'Map', commands: ['/', slug, 'map'], active: this.isOn(`/${slug}/map`)},
+		];
+	});
+
+	public readonly onHelp = computed(() => this.isOn('/help'));
+
+	public readonly shortcutsKey = computed(() => this.hotkeys.label('app.shortcuts'));
 
 	public ngAfterViewInit(): void
 	{
@@ -131,6 +207,11 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 	 */
 	private publishHeight(): void
 	{
+		// Hidden, or shown over the planner from its own ≡: the planner keeps the full height either way.
+		if (this.layoutMode.navbarHidden()) {
+			document.documentElement.style.setProperty('--navbar-height', '0px');
+			return;
+		}
 		let height = this.navbar.nativeElement.getBoundingClientRect().height;
 		if (window.innerWidth < NavbarComponent.WIDE_SCREEN) {
 			height -= this.menu.nativeElement.getBoundingClientRect().height;
@@ -141,8 +222,29 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 	public ngOnDestroy(): void
 	{
 		this.resizeObserver?.disconnect();
+		this.wideQuery.removeEventListener('change', this.wideListener);
 		this.hotkeyRegistrations.forEach(registration => registration.unregister());
 		this.subscription.unsubscribe();
+	}
+
+	private isOn(path: string): boolean
+	{
+		const url = this.currentUrl();
+		return url === path || ['/', '?', '#'].some(separator => url.startsWith(path + separator));
+	}
+
+	public toggleMenu(): void
+	{
+		this.collapsed = !this.collapsed;
+		if (this.collapsed) {
+			this.layoutMode.closeSiteMenu();
+		}
+	}
+
+	public closeSiteMenu(): void
+	{
+		this.collapsed = true;
+		this.layoutMode.closeSiteMenu();
 	}
 
 	/** Already on a settings page? Leave it alone - re-entering would throw the open section away. */
@@ -171,11 +273,6 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 		this.search?.focus();
 	}
 
-	/** Help articles need no version, so the search stays available on version-less pages as long as there is help to find. */
-	protected readonly searchAvailable = computed(
-		() => this.versionManager.activeVersion() !== null || this.help.hasArticles(),
-	);
-
 	/** No articles loaded (yet, or the API is down): a link to an empty help page would be a dead end. */
 	protected readonly helpAvailable = computed(() => this.help.hasArticles());
 
@@ -184,12 +281,22 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 		protected readonly versionManager: VersionManager,
 		private readonly help: HelpManager,
 		private readonly backToPlanner: BackToPlannerResolver,
-		hotkeys: HotkeyService,
+		private readonly plannerLocation: PlannerLocationService,
+		private readonly hotkeys: HotkeyService,
 		private readonly router: Router,
+		protected readonly layoutMode: PlannerLayoutModeService,
+		protected readonly shortcutSheet: ShortcutSheetService,
 	)
 	{
+		this.currentUrl = toSignal(
+			router.events.pipe(filter(event => event instanceof NavigationEnd), map(() => router.url)),
+			{initialValue: router.url},
+		);
 		this.hotkeyRegistrations = [
 			hotkeys.register('app.search', () => this.openSearch()),
+			hotkeys.register('app.searchSlash', () => this.openSearch()),
+			hotkeys.register('app.searchAlt', () => this.openSearch()),
+			hotkeys.register('app.shortcuts', () => this.shortcutSheet.toggle()),
 			// The page's own back link takes this over where there is one
 			// (see BackLinkComponent); this covers the pages without one.
 			hotkeys.register('app.back', () => this.goBackToPlanner()),
@@ -200,7 +307,19 @@ export class NavbarComponent implements AfterViewInit, OnDestroy
 		// menu would otherwise stay open over the new page.
 		this.subscription = router.events
 			.pipe(filter(event => event instanceof NavigationEnd))
-			.subscribe(() => this.collapsed = true);
+			.subscribe(() => this.closeSiteMenu());
+		this.wideQuery.addEventListener('change', this.wideListener);
+		effect(() => {
+			this.layoutMode.navbarHidden();
+			if (this.layoutMode.siteMenuOpen()) {
+				this.collapsed = false;
+			}
+			untracked(() => {
+				if (this.navbar) {
+					this.publishHeight();
+				}
+			});
+		});
 	}
 
 }

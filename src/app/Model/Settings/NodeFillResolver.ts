@@ -4,8 +4,11 @@ import {ColorParser} from '@src/Model/ColorParser';
 export class NodeFillResolver
 {
 
-	// Bold node names stay readable down to 3:1, so white keeps the solid old-tools colours as they were.
-	private static readonly WHITE_TEXT_MIN_CONTRAST = 3;
+	private static readonly MIN_TEXT_CONTRAST = 4.5;
+
+	// The dark node text (NodeGeometry.NODE_DARK_NAME_TEXT) and the palest light line (NODE_STATS_TEXT).
+	private static readonly DARK_TEXT = '#0b1520';
+	private static readonly PALEST_LIGHT_TEXT = '#d6dfea';
 
 	public static fill(accent: string, strength: number): string
 	{
@@ -14,15 +17,35 @@ export class NodeFillResolver
 		return `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`;
 	}
 
-	/** Expects the #rrggbb form that fill() returns. */
+	/** Dark text only where white falls short of 4.5:1 and dark reads better; the default solid colours keep white. */
 	public static needsDarkText(fill: string): boolean
 	{
-		const channel = (offset: number): number => {
-			const value = parseInt(fill.slice(offset, offset + 2), 16) / 255;
-			return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+		const white = NodeFillResolver.contrast('#ffffff', fill);
+		return white < NodeFillResolver.MIN_TEXT_CONTRAST && NodeFillResolver.contrast(NodeFillResolver.DARK_TEXT, fill) > white;
+	}
+
+	/** On mid-bright fills the greyish detail lines drop under 4.5:1, so every line is drawn pure white. */
+	public static needsWhiteText(fill: string): boolean
+	{
+		return !NodeFillResolver.needsDarkText(fill)
+			&& NodeFillResolver.contrast(NodeFillResolver.PALEST_LIGHT_TEXT, fill) < NodeFillResolver.MIN_TEXT_CONTRAST;
+	}
+
+	private static contrast(first: string, second: string): number
+	{
+		const a = NodeFillResolver.luminance(first);
+		const b = NodeFillResolver.luminance(second);
+		return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+	}
+
+	private static luminance(color: string): number
+	{
+		const rgb = ColorParser.rgb(color) ?? {r: 0, g: 0, b: 0};
+		const channel = (value: number): number => {
+			const normalized = value / 255;
+			return normalized <= 0.03928 ? normalized / 12.92 : Math.pow((normalized + 0.055) / 1.055, 2.4);
 		};
-		const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-		return 1.05 / (luminance + 0.05) < NodeFillResolver.WHITE_TEXT_MIN_CONTRAST;
+		return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
 	}
 
 }

@@ -13,14 +13,14 @@
 			Somersloops available
 		</label>
 		<input
-			type="number"
+			numberInput
 			class="form-control form-control-sm bg-dark text-light border-secondary"
 			style="width: 100px; flex: none;"
 			id="sloop-count"
 			min="0"
-			step="1"
-			[value]="maxSloops"
-			(change)="setMaxSloops(+$any($event.target).value)"
+			integer
+			[numberValue]="maxSloops"
+			(numberChange)="setMaxSloops($event)"
 		/>
 		@if (maxSloops > 0 && sloopsUsedByLocked > 0) {
 			<span class="text-secondary d-inline-flex align-items-center gap-1">
@@ -65,14 +65,14 @@
 
 	@if (maxSloops > 0 && producePowerForFactory) {
 		<info-note kind="warning">
-			Somersloops with &ldquo;Produce power to run the factory&rdquo; (Power tab)
+			Somersloops with &ldquo;Produce power to run the factory&rdquo; (Generators tab)
 			make the calculation much slower. It can take a very long time.
 		</info-note>
 	}
 
 	@if (maxSloops > 0 && hasMaximiseRequest) {
 		<info-note kind="warning">
-			Somersloops with a maximised item (Request tab)
+			Somersloops with a maximised item (Goals tab)
 			make the calculation much slower. It can take a very long time.
 		</info-note>
 	}

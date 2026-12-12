@@ -1,5 +1,7 @@
 import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@angular/core';
+import {CodexPanelLinkDirective} from '@src/Components/Planner/CodexPanelLinkDirective';
 import {FormsModule} from '@angular/forms';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
@@ -20,7 +22,7 @@ import {PluralPipe} from '@src/Components/Common/PluralPipe';
 	selector: 'amount-node-editor',
 	templateUrl: './AmountNodeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [PluralPipe, ModLabelComponent, InspectorMenuButtonComponent, FormsModule, GameIconComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
+	imports: [CodexPanelLinkDirective, NumberInputDirective, PluralPipe, ModLabelComponent, InspectorMenuButtonComponent, FormsModule, GameIconComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
 })
 export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 {
@@ -28,7 +30,7 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 	private static readonly typeLabels: Record<string, string> = {
 		input: 'Input',
 		product: 'Product',
-		mine: 'Mine',
+		mine: 'Resource',
 		byproduct: 'Byproduct',
 		sink: 'Sink',
 		generator: 'Generator',
@@ -80,6 +82,15 @@ export class AmountNodeEditorComponent implements OnChanges, OnDestroy
 	public get typeLabel(): string
 	{
 		return AmountNodeEditorComponent.typeLabels[this.node.type] ?? this.node.type;
+	}
+
+	public get codexPath(): string | null
+	{
+		const generator = this.generator;
+		if (generator !== null) {
+			return `buildings/${generator.generator.className}`;
+		}
+		return this.item !== null ? `items/${this.item.className}` : null;
 	}
 
 	public get item(): Item | null

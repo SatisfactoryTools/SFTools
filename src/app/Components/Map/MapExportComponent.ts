@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Outp
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faXmark} from '@fortawesome/free-solid-svg-icons';
+import {MapExportRequest} from '@src/Model/Map/MapExportRequest';
 import {MapImageExporter} from '@src/Model/Map/MapImageExporter';
 
 @Component({
@@ -34,6 +35,16 @@ import {MapImageExporter} from '@src/Model/Map/MapImageExporter';
 					}
 				</select>
 			</label>
+			<div class="form-check mb-0">
+				<input class="form-check-input" type="checkbox" id="map-export-legend" [(ngModel)]="legend"/>
+				<label class="form-check-label" for="map-export-legend">Add a legend</label>
+			</div>
+			@if (photoCredit !== null) {
+				<div class="form-check mb-0">
+					<input class="form-check-input" type="checkbox" id="map-export-credit" [(ngModel)]="credit"/>
+					<label class="form-check-label" for="map-export-credit">Credit the photo to {{ photoCredit }}</label>
+				</div>
+			}
 			<div class="small text-secondary">Shows the layers that are on, with symbols for the nodes.</div>
 			<button type="button" class="btn btn-sm btn-primary align-self-end" [disabled]="busy" (click)="run()">
 				@if (busy) {
@@ -65,11 +76,15 @@ export class MapExportComponent implements OnChanges
 
 	@Input() public viewWidth = 1000;
 	@Input() public busy = false;
-	@Output() public readonly exported = new EventEmitter<{scope: 'view' | 'whole'; width: number}>();
+	/** Who made the photo background; null when the map is drawn. */
+	@Input() public photoCredit: string | null = null;
+	@Output() public readonly exported = new EventEmitter<MapExportRequest>();
 	@Output() public readonly closed = new EventEmitter<void>();
 
 	private scopeValue: 'view' | 'whole' = 'view';
 	public width = 0;
+	public legend = true;
+	public credit = true;
 
 	public get scope(): 'view' | 'whole'
 	{
@@ -106,7 +121,7 @@ export class MapExportComponent implements OnChanges
 
 	public run(): void
 	{
-		this.exported.emit({scope: this.scope, width: this.width});
+		this.exported.emit({scope: this.scope, width: this.width, legend: this.legend, credit: this.photoCredit !== null && this.credit});
 	}
 
 }

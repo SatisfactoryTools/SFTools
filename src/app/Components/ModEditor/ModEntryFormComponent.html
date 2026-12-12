@@ -35,7 +35,7 @@
 					[ngModel]="text(field)" (ngModelChange)="setText(field, $event)"></textarea>
 			}
 			@case ('number') {
-				<input type="number" step="any" class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 200px;"
+				<input numberInput class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 200px;"
 					[ngModel]="numberValue(field)" (ngModelChange)="setNumber(field, $event)" />
 			}
 			@case ('boolean') {
@@ -58,7 +58,7 @@
 					@for (channel of ['r', 'g', 'b', 'a']; track channel) {
 						<div class="input-group input-group-sm">
 							<span class="input-group-text bg-dark text-secondary border-secondary text-uppercase">{{ channel }}</span>
-							<input type="number" min="0" max="255" step="1" class="form-control form-control-sm bg-dark text-light border-secondary"
+							<input numberInput min="0" max="255" integer class="form-control form-control-sm bg-dark text-light border-secondary"
 								[(ngModel)]="$any(colorOf(field))[channel]" />
 						</div>
 					}
@@ -75,7 +75,7 @@
 						<div class="d-flex gap-1">
 							<input type="text" class="form-control form-control-sm bg-dark text-light border-secondary"
 								placeholder="item className" [(ngModel)]="row.item" />
-							<input type="number" step="any" class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 110px; flex: none;"
+							<input numberInput class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 110px; flex: none;"
 								[(ngModel)]="row.amount" />
 							<button type="button" class="btn btn-sm btn-outline-danger py-0" (click)="removeItemAmount(field, $index)">✕</button>
 						</div>
@@ -99,7 +99,7 @@
 								<input type="text" class="form-control form-control-sm bg-dark text-light border-secondary"
 									placeholder="byproduct (optional)"
 									[ngModel]="fuel.byproduct ?? ''" (ngModelChange)="setFuelNullable(fuel, 'byproduct', $event)" />
-								<input type="number" step="any" class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 110px; flex: none;"
+								<input numberInput class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width: 110px; flex: none;"
 									placeholder="byproduct amount" [(ngModel)]="fuel.byproductAmount" />
 							</div>
 							<div class="form-check">

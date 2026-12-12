@@ -1,0 +1,43 @@
+@if (folder(); as folder) {
+	<div class="folder-card" role="region" [attr.aria-label]="'Folder ' + folder.name">
+		<div class="folder-card-title"><fa-icon [icon]="faFolderOpen" class="folder-icon"></fa-icon><span>{{ folder.name }}</span></div>
+		<div class="small">{{ contentsText() }}</div>
+		@if (overview(); as overview) {
+			@if (overview.plans.length === 0) {
+				<p class="my-2">A folder has no graph of its own. Add plans to it, or drag plans onto it in the Plans panel.</p>
+			} @else {
+				<div class="totals">
+					<span>Power <span class="figure"><power-draw [draw]="overview.consumption"></power-draw></span></span>
+					<span>Buildings <span class="figure">{{ overview.totalBuildings }}</span></span>
+					@if (overview.sloops > 0) {
+						<span>Sloops <span class="figure">{{ overview.sloops }}</span></span>
+					}
+					@if (overview.shards > 0) {
+						<span>Shards <span class="figure">{{ overview.shards }}</span></span>
+					}
+				</div>
+				<ul class="plan-list">
+					@for (plan of listedPlans(); track plan.planId) {
+						<li>
+							<button type="button" (click)="openPlan(plan.planId)">
+								<game-icon [hash]="iconOf(plan.planId)" [size]="18" alt=""></game-icon>
+								<span class="name">{{ plan.name }}</span>
+								<span class="stat">{{ plan.buildings }} buildings · <power-draw [draw]="plan.consumption"></power-draw></span>
+							</button>
+						</li>
+					}
+					@if (hiddenPlanCount() > 0) {
+						<li class="small text-secondary px-1">and {{ hiddenPlanCount() }} more</li>
+					}
+				</ul>
+			}
+		}
+		<div class="d-flex flex-wrap gap-2">
+			<button type="button" class="btn btn-sm btn-success" (click)="createPlan()"><fa-icon [icon]="faPlus"></fa-icon> New plan here</button>
+			@if ((overview()?.plans?.length ?? 0) > 0) {
+				<button type="button" class="btn btn-sm btn-outline-light" (click)="openPlansTable()"><fa-icon [icon]="faTableList"></fa-icon> Compare plans</button>
+			}
+			<button type="button" class="btn btn-sm btn-outline-light" (click)="openSettings()"><fa-icon [icon]="faSliders"></fa-icon> Folder settings</button>
+		</div>
+	</div>
+}

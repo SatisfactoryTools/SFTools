@@ -1,3 +1,4 @@
+import {LastKnownResponseInterceptor} from '@src/Model/Network/LastKnownResponseInterceptor';
 import {Injectable, Optional, Signal, WritableSignal, computed, signal} from '@angular/core';
 import {TokenResponse} from '@src/Model/API/Schema/Auth/TokenResponse';
 import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
@@ -56,6 +57,7 @@ export class AuthService
 		this.storage.keys(OfflineMirrorBackend.KEY_PREFIX).forEach(key => this.storage.removeItem(key));
 		// So are the API answers the desktop app cached for this account (private mods, linked custom versions).
 		this.desktop?.invoke('cache_clear_account').catch(error => console.error('Could not clear the account cache:', error));
+		LastKnownResponseInterceptor.forgetAccount();
 		this.accessTokenSignal.set(null);
 		this.loginSignal.set(null);
 		return rescued;

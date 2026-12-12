@@ -1,12 +1,14 @@
 <!-- container="body": the panel's overflow container would clip the menu; insideClick keeps it open while typing. -->
 <div class="dropdown w-100" dropdown container="body" [insideClick]="true" (onShown)="onShown()" #dropdown="bs-dropdown">
 	<button
+		#toggle
 		type="button"
 		class="form-select form-select-sm bg-dark text-light border-secondary text-start d-flex align-items-center gap-2"
 		dropdownToggle
+		[attr.aria-controls]="dropdown.isOpen ? listId : null"
 	>
 		@if (selected; as option) {
-			<game-icon [hash]="option.iconHash" [size]="18" [alt]="option.label"></game-icon>
+			<game-icon [hash]="option.iconHash" [size]="18"></game-icon>
 			<span class="text-truncate" [class.text-decoration-line-through]="option.strike" [class.text-secondary]="option.strike">{{ option.label }}</span><mod-label class="ms-1" [of]="option.value"/>
 		} @else {
 			<span class="text-secondary text-truncate">{{ placeholder }}</span>
@@ -22,23 +24,33 @@
 				class="form-control form-control-sm bg-dark text-light border-secondary"
 				placeholder="Search…"
 				autocomplete="off"
+				role="combobox"
+				aria-label="Search"
+				aria-expanded="true"
+				aria-autocomplete="list"
+				[attr.aria-controls]="listId"
+				[attr.aria-activedescendant]="filtered.length > 0 ? optionId(highlighted) : null"
 				[ngModel]="search"
 				(ngModelChange)="onSearchChange($event)"
 				(keydown)="onSearchKeyDown($event, dropdown)"
 			/>
 		</div>
 		<!-- fitViewport, not a fixed height: with a phone keyboard up there is far less room than the window claims. -->
-		<div fitViewport [fitViewportReserve]="180" [fitViewportMax]="320">
+		<div fitViewport [fitViewportReserve]="180" [fitViewportMax]="320" role="listbox" [id]="listId">
 			@for (option of filtered; track option.value; let index = $index) {
 				<button
 					type="button"
 					class="dropdown-item picker-option d-flex align-items-center gap-2"
+					role="option"
+					tabindex="-1"
+					[id]="optionId(index)"
+					[attr.aria-selected]="option.value === value"
 					[class.active]="option.value === value"
 					[class.highlighted]="index === highlighted"
 					(mouseenter)="highlighted = index"
 					(click)="select(option, dropdown)"
 				>
-					<game-icon [hash]="option.iconHash" [size]="20" [alt]="option.label"></game-icon>
+					<game-icon [hash]="option.iconHash" [size]="20"></game-icon>
 					<span class="text-truncate" [class.text-decoration-line-through]="option.strike" [class.text-secondary]="option.strike">{{ option.label }}</span><mod-label class="ms-1" [of]="option.value"/>
 					@if (option.strike) {
 						<span class="badge text-bg-secondary ms-auto flex-shrink-0">can't produce</span>

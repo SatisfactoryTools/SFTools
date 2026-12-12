@@ -5,6 +5,7 @@
 				class="tab"
 				[class.active]="tab.id === group.activeTabId"
 				(pointerdown)="onTabPointerDown($event, tab.id)"
+				(dblclick)="toggleMaximized()"
 			>
 				<fa-icon class="tab-icon" [icon]="tab.icon"></fa-icon>
 				<span class="tab-label">{{ tab.label }}</span>
@@ -42,7 +43,17 @@
 	@if (layout.helpTopicOf(activePanel); as topic) {
 		<help-button #helpEl class="tab-help" [topic]="topic" placement="bottom"/>
 	}
-	<div class="fw-grab"></div>
+	<div class="fw-grab" (dblclick)="toggleMaximized()"></div>
+	<button
+		#maximizeEl
+		class="tab-maximize"
+		type="button"
+		[attr.aria-label]="maximized ? 'Restore size' : 'Enlarge'"
+		[attr.aria-pressed]="maximized"
+		[tooltip]="maximized ? 'Restore size (Esc)' : 'Enlarge over the graph (or double-click the tab)'" placement="bottom"
+		(pointerdown)="$event.stopPropagation()"
+		(click)="toggleMaximized()"
+	><fa-icon [icon]="maximized ? faRestore : faMaximize"></fa-icon></button>
 	<!-- Invisible copy of every tab at natural width, used to decide how many fit -->
 	<div class="fw-tabs tab-measure" #measureEl aria-hidden="true">
 		@for (tab of tabs; track tab.id) {
@@ -54,11 +65,11 @@
 		}
 	</div>
 </div>
-<div class="fw-scroll">
+<div class="fw-scroll" #scrollEl role="region" tabindex="-1" [attr.data-panel-id]="activePanel?.id ?? null" [attr.aria-label]="activePanel?.label ?? null">
 	@if (activePanel; as panel) {
 		<ng-container [ngComponentOutlet]="panel.component"></ng-container>
 	}
 </div>
 <div class="fw-resize-e" (pointerdown)="onResizeStart($event, true, false)"></div>
-<div class="fw-resize-s" (pointerdown)="onResizeStart($event, false, true)"></div>
-<div class="fw-resize-se" (pointerdown)="onResizeStart($event, true, true)"></div>
+<div class="fw-resize-s" title="Drag to resize. Double-click to fit the content." (pointerdown)="onResizeStart($event, false, true)" (dblclick)="fitToContent()"></div>
+<div class="fw-resize-se" (pointerdown)="onResizeStart($event, true, true)" (dblclick)="fitToContent()"></div>

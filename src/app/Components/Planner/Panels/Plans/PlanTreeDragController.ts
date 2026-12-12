@@ -1,5 +1,4 @@
 import {ElementRef, Injectable, OnDestroy, Signal, signal} from '@angular/core';
-import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 import {PlannerContextMenuService} from '@src/Components/Planner/ContextMenu/PlannerContextMenuService';
 import {DragItem} from '@src/Components/Planner/Panels/Plans/DragItem';
 import {DropKind} from '@src/Components/Planner/Panels/Plans/DropKind';
@@ -10,15 +9,13 @@ import {FolderItem} from '@src/Components/Planner/Panels/Plans/FolderItem';
 import {LocalItem} from '@src/Components/Planner/Panels/Plans/LocalItem';
 import {PlanCreator} from '@src/Components/Planner/Panels/Plans/PlanCreator';
 import {PlanItem} from '@src/Components/Planner/Panels/Plans/PlanItem';
+import {PlanTreeMover} from '@src/Components/Planner/Panels/Plans/PlanTreeMover';
+import {PlanTreeSelection} from '@src/Components/Planner/Panels/Plans/PlanTreeSelection';
 import {TreeItem} from '@src/Components/Planner/Panels/Plans/TreeItem';
 import {NotificationService} from '@src/Model/NotificationService';
-import {Folder} from '@src/Model/Planner/Folder';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
-import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
-import {SettingsGroups} from '@src/Model/Planner/SettingsGroups';
 import {ActiveShareManager} from '@src/Model/Shares/ActiveShareManager';
 import {VisitedShare} from '@src/Model/Shares/VisitedShare';
-import {Plural} from '@src/Model/Plural';
 
 /**
  * Moves plans and folders in the plans tree: HTML5 drag and drop for the mouse, LongPressDragDirective for touch.
@@ -45,9 +42,9 @@ export class PlanTreeDragController implements OnDestroy
 
 	public constructor(
 		private readonly planManager: PlanManager,
-		private readonly planNames: PlanNameResolver,
 		private readonly activeShare: ActiveShareManager,
-		private readonly confirmDialog: ConfirmDialogService,
+		private readonly mover: PlanTreeMover,
+		private readonly selection: PlanTreeSelection,
 		private readonly contextMenu: PlannerContextMenuService,
 		private readonly notifications: NotificationService,
 		private readonly elementRef: ElementRef<HTMLElement>,
@@ -205,7 +202,7 @@ export class PlanTreeDragController implements OnDestroy
 		}
 
 		if (target === null || target.type === 'input') {
-			if (this.dropAllowed(item, PlanCreator.ROOT_SECTION, 'root')) {
+			if (this.dropAllowed(item, PlanCreator.ROOT_SECTION, 'root') && !this.dropPicked(item, null)) {
 				this.dropInto(item, null);
 			}
 			return;
@@ -215,13 +212,13 @@ export class PlanTreeDragController implements OnDestroy
 		}
 		const position = drop?.position ?? 'inside';
 		if (target.type === 'folder' && position === 'inside') {
-			if (item.id !== target.id) {
+			if (item.id !== target.id && !this.dropPicked(item, target.id)) {
 				this.dropInto(item, target.id);
 			}
 			return;
 		}
 		if (target.type === 'plan' && position === 'inside' && item.type === 'plan') {
-			void this.confirmPlanMove(item.id, null, target.plan.id).then(confirmed => {
+			void this.mover.confirmPlanMove(item.id, null, target.plan.id).then(confirmed => {
 				if (confirmed) {
 					this.planManager.placePlan(item.id, null, target.plan.id, null);
 				}
@@ -229,6 +226,20 @@ export class PlanTreeDragController implements OnDestroy
 			return;
 		}
 		this.dropBeside(item, target, position === 'after');
+	}
+
+	/** A row picked with Ctrl/Shift takes the other picked rows along into a folder; reordering moves only the dragged row. */
+	private dropPicked(item: DragItem, folderId: string | null): boolean
+	{
+		if (this.selection.count() < 2 || !this.selection.has(item.id)) {
+			return false;
+		}
+		void this.mover.moveTo(this.selection.entries(), folderId).then(moved => {
+			if (moved > 0) {
+				this.selection.clear();
+			}
+		});
+		return true;
 	}
 
 	private updateTouchDropTarget(): void
@@ -375,13 +386,13 @@ export class PlanTreeDragController implements OnDestroy
 	private dropInto(item: DragItem, folderId: string | null): void
 	{
 		if (item.type === 'plan') {
-			void this.confirmPlanMove(item.id, folderId, null).then(confirmed => {
+			void this.mover.confirmPlanMove(item.id, folderId, null).then(confirmed => {
 				if (confirmed) {
 					this.planManager.movePlan(item.id, folderId);
 				}
 			});
 		} else {
-			void this.confirmFolderMove(item.id, folderId).then(confirmed => {
+			void this.mover.confirmFolderMove(item.id, folderId).then(confirmed => {
 				if (confirmed) {
 					this.planManager.moveFolder(item.id, folderId);
 				}
@@ -399,7 +410,7 @@ export class PlanTreeDragController implements OnDestroy
 			}
 			const siblings = this.planManager.siblingPlans(targetPlan.folderId, targetPlan.parentPlanId).filter(p => p.id !== item.id);
 			const index = siblings.findIndex(p => p.id === targetPlan.id);
-			void this.confirmPlanMove(item.id, targetPlan.folderId, targetPlan.parentPlanId).then(confirmed => {
+			void this.mover.confirmPlanMove(item.id, targetPlan.folderId, targetPlan.parentPlanId).then(confirmed => {
 				if (confirmed) {
 					this.planManager.placePlan(item.id, targetPlan.folderId, targetPlan.parentPlanId, index < 0 ? null : index + (after ? 1 : 0));
 				}
@@ -415,72 +426,18 @@ export class PlanTreeDragController implements OnDestroy
 		const index = siblings.findIndex(e => e.id === targetId);
 		const position = index < 0 ? null : index + (after ? 1 : 0);
 		if (item.type === 'folder') {
-			void this.confirmFolderMove(item.id, folderId).then(confirmed => {
+			void this.mover.confirmFolderMove(item.id, folderId).then(confirmed => {
 				if (confirmed) {
 					this.planManager.placeFolder(item.id, folderId, position);
 				}
 			});
 		} else {
-			void this.confirmPlanMove(item.id, folderId, null).then(confirmed => {
+			void this.mover.confirmPlanMove(item.id, folderId, null).then(confirmed => {
 				if (confirmed) {
 					this.planManager.placePlan(item.id, folderId, null, position);
 				}
 			});
 		}
-	}
-
-	private async confirmPlanMove(planId: string, folderId: string | null, parentPlanId: string | null): Promise<boolean>
-	{
-		const plans = this.planManager.plans();
-		const plan = plans.find(p => p.id === planId);
-		if (!plan) {
-			return false;
-		}
-		const parent = parentPlanId === null ? null : plans.find(p => p.id === parentPlanId) ?? null;
-		const targetFolderId = parent ? this.planManager.folderIdOfPlan(parent) : folderId;
-		const fixed = this.planManager.fixedFolderForFolder(targetFolderId);
-		if (!fixed || fixed.id === this.planManager.fixedFolderOf(plan)?.id) {
-			return true;
-		}
-		const groups = fixed.fixedGroups.map(group => SettingsGroups.labelOf(group)).join(', ');
-		return this.confirmDialog.ask({
-			message: `Move "${this.planNames.displayName(plan)}" into "${fixed.name}"? Its ${groups} settings will be replaced by the folder's settings.`,
-			confirmLabel: 'Move',
-		});
-	}
-
-	private async confirmFolderMove(folderId: string, newParentId: string | null): Promise<boolean>
-	{
-		const folders = this.planManager.folders();
-		const fixed = this.planManager.fixedFolderForFolder(newParentId);
-		if (!fixed || fixed.id === folderId) {
-			return true;
-		}
-		const moved = folders.find(f => f.id === folderId);
-		const withSettings = folders.filter(f => f.settings !== null && (f.id === folderId || this.isInside(f, folderId, folders)));
-		if (!moved || withSettings.length === 0) {
-			return true;
-		}
-		const names = withSettings.map(f => `"${f.name}"`).join(', ');
-		return this.confirmDialog.ask({
-			message: `Move "${moved.name}" into "${fixed.name}"? ${names} ${Plural.word(withSettings.length, 'loses its', 'lose their')} custom settings. `
-				+ `"${fixed.name}" fixes the settings for everything inside it.`,
-			confirmLabel: 'Move',
-		});
-	}
-
-	private isInside(folder: Folder, ancestorId: string, folders: Folder[]): boolean
-	{
-		const seen = new Set<string>();
-		let id = folder.parentId;
-		while (id !== null && !seen.has(id)) {
-			if (id === ancestorId) {
-				return true;
-			}
-			seen.add(id);
-			id = folders.find(f => f.id === id)?.parentId ?? null;
-		}
-		return false;
 	}
 
 }

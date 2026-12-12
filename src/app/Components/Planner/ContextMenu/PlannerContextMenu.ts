@@ -10,4 +10,9 @@ export abstract class PlannerContextMenu
 
 	public abstract getItems(): ContextMenuItem[];
 
+	public getHotkeyItems(): ContextMenuItem[]
+	{
+		return this.getItems().flatMap(item => item.children ? [...item.children] : [item]);
+	}
+
 }

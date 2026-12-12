@@ -9,6 +9,7 @@ import {forkJoin, of} from 'rxjs';
 import {catchError, distinctUntilChanged, filter, skip} from 'rxjs/operators';
 import {Version} from '@src/Model/API/Schema/Version';
 import {WorldDataPayload} from '@src/Model/API/Schema/World/WorldDataPayload';
+import {ServerStatusService} from '@src/Model/API/ServerStatusService';
 import {VersionsApiService} from '@src/Model/API/VersionsApiService';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {Data} from '@src/Model/Data/Data';
@@ -36,6 +37,7 @@ export class VersionManager
 		private readonly transformer: DataTransformer,
 		private readonly auth: AuthService,
 		connectivity: ConnectivityService,
+		private readonly serverStatus: ServerStatusService,
 	)
 	{
 		// What failed while offline reloads by itself once the connection is back.
@@ -64,7 +66,18 @@ export class VersionManager
 			this.loadLocalVersions();
 		}
 
-		// A failing fetch usually means the prunable file is gone or the dataPath went stale - re-materialize once per (version, path) and retry.
+		// Opened during an outage, the version could not be looked up; once the list arrives the page carries on where it is.
+		effect(() => {
+			const slug = this.activeVersionSlugSignal();
+			if (slug === null || this.activeVersionIdSignal() !== null) {
+				return;
+			}
+			if (this.versions().some(v => this.urlSlug(v) === slug)) {
+				untracked(() => this.setActiveVersion(slug));
+			}
+		});
+
+				// A failing fetch usually means the prunable file is gone or the dataPath went stale - re-materialize once per (version, path) and retry.
 		effect(() => {
 			if (this.versionDataResource.error() === undefined) {
 				return;
@@ -197,6 +210,18 @@ export class VersionManager
 			?? flavour[0]
 			?? publics[0]
 			?? null;
+	}
+
+	/** True while the version list could not be fetched at all (not even a saved copy). */
+	public readonly versionsUnavailable = computed(() => this.versionsResource.error() !== undefined);
+
+	public retry(): void
+	{
+		this.serverStatus.clearSavedCopy();
+		this.versionsResource.reload();
+		if (this.versionDataResource.error() !== undefined) {
+			this.versionDataResource.reload();
+		}
 	}
 
 	public setActiveVersion(slugOrId: string): void

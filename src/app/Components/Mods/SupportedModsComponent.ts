@@ -1,11 +1,11 @@
-import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {Component, ChangeDetectionStrategy, effect} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute, RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowUpRightFromSquare, faPuzzlePiece, faSliders} from '@fortawesome/free-solid-svg-icons';
 import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ModCatalogEntry} from '@src/Model/API/Schema/Mods/ModCatalogEntry';
 import {ModSuggestionResult} from '@src/Model/API/Schema/Mods/ModSuggestionResult';
@@ -18,7 +18,7 @@ import {Plural} from '@src/Model/Plural';
 @Component({
 	templateUrl: './SupportedModsComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DatePipe, FormsModule, RouterLink, FaIconComponent, BackLinkComponent, InfoNoteComponent, ServerStatusLinkComponent],
+	imports: [DatePipe, FormsModule, RouterLink, FaIconComponent, PageFrameComponent, InfoNoteComponent, ServerStatusLinkComponent],
 	styles: [`
 		.suggest-form {
 			display: flex;
@@ -57,7 +57,7 @@ import {Plural} from '@src/Model/Plural';
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 1.4rem;
 		}
 		.mod-body {
@@ -71,7 +71,7 @@ import {Plural} from '@src/Model/Plural';
 		}
 		.mod-version {
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.mod-summary {
 			font-size: 0.875rem;
@@ -81,14 +81,20 @@ import {Plural} from '@src/Model/Plural';
 		}
 		.mod-facts {
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
+		}
+		.mod-actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.4rem 1rem;
+			margin-top: 0.6rem;
 		}
 		.mod-link {
 			display: inline-flex;
 			align-items: center;
 			gap: 0.35rem;
 			font-size: 0.85rem;
-			margin-top: 0.35rem;
 		}
 	`],
 })
@@ -106,9 +112,20 @@ export class SupportedModsComponent
 	public result: ModSuggestionResult | null = null;
 	public error: string | null = null;
 
-	public constructor(protected readonly catalog: ModCatalogService)
+	public constructor(protected readonly catalog: ModCatalogService, route: ActivatedRoute)
 	{
 		this.catalog.load(true);
+		// The suggest card sits below the list, so it only reaches its final place once the list is there.
+		let scrollPending = route.snapshot.fragment === 'suggest';
+		effect(() => {
+			if (scrollPending && (this.catalog.entries() !== null || this.catalog.failed())) {
+				scrollPending = false;
+				setTimeout(() => {
+					document.getElementById('suggest')?.scrollIntoView({block: 'start'});
+					document.getElementById('suggest-link')?.focus({preventScroll: true});
+				});
+			}
+		});
 	}
 
 	public get entries(): ModCatalogEntry[]

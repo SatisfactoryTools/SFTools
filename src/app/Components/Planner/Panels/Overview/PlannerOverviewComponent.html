@@ -2,14 +2,21 @@
 
 	@if (!isFolderView() && !hasPlan()) {
 		<info-note>Select a plan or folder to see its overview.</info-note>
+	} @else if (noRequests()) {
+		<info-note>Add an item to see results.</info-note>
 	} @else {
-		<div class="d-flex justify-content-end gap-1 mb-2">
+		<div class="d-flex align-items-center gap-1 mb-2">
+			<span class="flex-grow-1 me-2 headline">
+				@for (part of headline(); track $index) {
+					<span class="text-nowrap">@if (!$first) {<span class="text-secondary">·&nbsp;</span>}{{ part }}</span>&ngsp;
+				}
+			</span>
 			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="Expand all" container="body" placement="bottom" aria-label="Expand all" [disabled]="allCardsOpen()" (click)="setAllCards(true)"><fa-icon [icon]="faAnglesDown"></fa-icon></button>
 			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="Collapse all" container="body" placement="bottom" aria-label="Collapse all" [disabled]="allCardsClosed()" (click)="setAllCards(false)"><fa-icon [icon]="faAnglesUp"></fa-icon></button>
 		</div>
 		@if (folderOverview(); as fo) {
 			<div class="text-secondary mb-2">
-				{{ fo.plans.length | plural: 'plan' }} in this folder (subfolders included)@if (outdatedPlanCount() > 0) {, <span class="text-warning">{{ outdatedPlanCount() | plural: 'needs' : 'need' }} recalculation</span>}@if (manualPlanCount() > 0) {, {{ manualPlanCount() }} manual or edited by hand}.
+				{{ folderContentsText() }}, subfolders included@if (failedPlanCount() > 0) {, <span class="text-danger">the totals include {{ failedPlanCount() | plural: 'plan' }} that couldn't be calculated (last result that worked)</span>}@if (outdatedPlanCount() > 0) {, <span class="text-warning">{{ outdatedPlanCount() | plural: 'needs' : 'need' }} recalculation</span>}@if (manualPlanCount() > 0) {, {{ manualPlanCount() }} manual or edited by hand}.
 				@if (fo.fixedSummary; as summary) {
 					<span class="d-block">{{ summary }}</span>
 				}
@@ -52,12 +59,12 @@
 											<table class="table table-dark table-sm align-middle mb-0">
 												<tbody>
 													@if (folderOverview(); as fo) {
-														@for (row of fo.resources; track row.item.className) {
+														@for (row of visibleFolderResources(); track row.item.className) {
 															<tr (click)="row.plans.length > 0 && toggleRow('resource:' + row.item.className)" [style.cursor]="row.plans.length > 0 ? 'pointer' : 'default'" [class.resource-off]="row.disabled" [class.has-limit-bar]="fo.resourcesMode === 'pool' && !!folderLimitFraction(row)">
 																<td>
 																	<span class="d-inline-flex align-items-center gap-1" [class.text-secondary]="rateFormatter.isZero(row.used)">
 																		<fa-icon [icon]="isRowExpanded('resource:' + row.item.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small" [class.invisible]="row.plans.length === 0"></fa-icon>
-																		<game-icon [hash]="row.item.icon" [size]="18" [alt]="row.item.name"></game-icon>
+																		<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
 																		{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
 																	</span>
 																</td>
@@ -86,15 +93,15 @@
 																}
 															}
 														} @empty {
-															<tr><td class="text-secondary fst-italic">No raw resources in this version.</td></tr>
+															<tr><td class="text-secondary fst-italic">{{ fo.resources.length === 0 ? 'No raw resources in this version.' : 'These plans use no raw resources.' }}</td></tr>
 														}
-													} @else if (poolStatus(); as statuses) {
+													} @else if (visiblePoolStatus(); as statuses) {
 														@for (status of statuses; track status.item.className) {
 															<tr class="pool-row" [class.resource-off]="status.disabled">
 																<td colspan="2">
 																	<div class="pool-head">
 																		<span class="pool-name" [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)">
-																			<game-icon [hash]="status.item.icon" [size]="18" [alt]="status.item.name"></game-icon>
+																			<game-icon [hash]="status.item.icon" [size]="18"></game-icon>
 																			<span class="text-truncate">{{ status.item.name }}</span><mod-label class="ms-1" [mod]="status.item.mod"/>
 																		</span>
 																		<span class="pool-amount">
@@ -114,14 +121,16 @@
 																	}
 																</td>
 															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">This plan uses no raw resources.</td></tr>
 														}
 													} @else {
-														@for (row of resources(); track row.item.className) {
+														@for (row of visibleResources(); track row.item.className) {
 															<tr [class.resource-off]="row.disabled" [class.has-limit-bar]="!!limitFraction(row)">
 																<td>
 																	<div class="d-flex align-items-center gap-1">
 																		<span class="d-inline-flex align-items-center gap-1" [class.text-secondary]="rateFormatter.isZero(row.used)">
-																			<game-icon [hash]="row.item.icon" [size]="18" [alt]="row.item.name"></game-icon>
+																			<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
 																			{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
 																		</span>
 																		<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
@@ -129,7 +138,7 @@
 																</td>
 																<td class="text-end">
 																	<span class="text-nowrap" [class.text-secondary]="rateFormatter.isZero(row.used)" [class.text-danger]="exceedsLimit(row)">{{ rateFormatter.rate(row.used, row.item) }}</span>&ngsp;
-																	<span class="text-secondary text-nowrap">/ {{ limitText(row) }}</span>
+																	<small class="text-secondary d-block">{{ limitText(row) }}</small>
 																	@if (limitFraction(row); as fraction) {
 																		<div class="limit-bar">
 																			<div [style.width.%]="fraction * 100" [class]="exceedsLimit(row) ? 'bg-danger' : 'bg-info'"></div>
@@ -138,8 +147,15 @@
 																</td>
 															</tr>
 														} @empty {
-															<tr><td class="text-secondary fst-italic">No raw resources in this version.</td></tr>
+															<tr><td class="text-secondary fst-italic">{{ resources().length === 0 ? 'No raw resources in this version.' : 'This plan uses no raw resources.' }}</td></tr>
 														}
+													}
+													@if (unusedResourceCount() > 0) {
+														<tr>
+															<td colspan="2" class="p-0">
+																<button type="button" class="btn btn-sm btn-link w-100 text-start text-decoration-none" [attr.aria-expanded]="showUnusedResources()" (click)="toggleUnusedResources()">{{ showUnusedResources() ? 'Hide the ones not used' : '+' + unusedResourceCount() + ' not used' }}</button>
+															</td>
+														</tr>
 													}
 												</tbody>
 											</table>
@@ -222,7 +238,7 @@
 																<td>
 																	<span class="d-inline-flex flex-wrap align-items-center gap-1">
 																		<fa-icon [icon]="isRowExpanded('production:' + row.kind + row.item.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
-																		<game-icon [hash]="row.item.icon" [size]="18" [alt]="row.item.name"></game-icon>
+																		<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
 																		{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
 																		@if (row.kind === 'byproduct') {
 																			<span class="badge text-bg-secondary">byproduct</span>
@@ -266,7 +282,7 @@
 																<td>
 																	<div class="d-flex align-items-center gap-1">
 																		<span class="d-inline-flex flex-wrap align-items-center gap-1">
-																			<game-icon [hash]="row.item.icon" [size]="18" [alt]="row.item.name"></game-icon>
+																			<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
 																			{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
 																			@if (row.kind === 'byproduct') {
 																				<span class="badge text-bg-secondary">byproduct</span>
@@ -312,7 +328,7 @@
 																<td>
 																	<span class="d-inline-flex align-items-center gap-1">
 																		<fa-icon [icon]="isRowExpanded('building:' + row.key) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
-																		<game-icon [hash]="row.icon" [size]="18" [alt]="row.name"></game-icon>
+																		<game-icon [hash]="row.icon" [size]="18"></game-icon>
 																		{{ row.name }}<mod-label class="ms-1" [of]="row.key"/>
 																	</span>
 																</td>
@@ -335,7 +351,7 @@
 																<td>
 																	<div class="d-flex align-items-center gap-1">
 																		<span class="d-inline-flex align-items-center gap-1">
-																			<game-icon [hash]="row.icon" [size]="18" [alt]="row.name"></game-icon>
+																			<game-icon [hash]="row.icon" [size]="18"></game-icon>
 																			@if (row.kind === 'subplan') {
 																				<span class="text-secondary">Subplan:</span>
 																			}
@@ -393,13 +409,15 @@
 															<tr>
 																<td class="stack-full">
 																	<a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(plan.planId)">{{ plan.name }}</a>
-																	@if (plan.outdated) {
+																	@if (plan.failed) {
+																		<span class="badge text-bg-danger ms-1" title="The last calculation failed. These are the figures of the last result that worked.">couldn't calculate</span>
+																	} @else if (plan.outdated) {
 																		<span class="badge text-bg-warning ms-1" title="Settings or shared resources changed since the last calculation">outdated</span>
 																	}
 																</td>
 																<td class="text-end text-nowrap text-warning" data-label="Usage"><power-draw [draw]="plan.consumption"></power-draw></td>
 																<td class="text-end text-nowrap" data-label="Produced" [class]="rateFormatter.isZero(plan.production) ? 'text-secondary' : 'text-success'">{{ rateFormatter.power(plan.production) }}</td>
-																<td class="text-end text-nowrap" data-label="Net" [class]="isSurplus(plan.net) ? 'text-success' : 'text-warning'"><power-draw [draw]="plan.net" sign="net"></power-draw></td>
+																<td class="text-end text-nowrap" data-label="Net" [class]="isSurplus(plan.net) ? 'text-success' : rateFormatter.isZero(plan.production) ? 'text-secondary' : 'text-warning'"><power-draw [draw]="plan.net" sign="net"></power-draw></td>
 															</tr>
 														} @empty {
 															<tr><td colspan="4" class="text-secondary fst-italic">No plans in this folder yet.</td></tr>
@@ -416,6 +434,8 @@
 														</tfoot>
 													}
 												</table>
+											} @else if (rateFormatter.isZero(power().production) && !rateFormatter.isZero(power().consumption.average)) {
+												<div class="p-2"><power-needed-note [draw]="power().consumption"></power-needed-note></div>
 											} @else {
 												<table class="table table-dark table-sm align-middle mb-0">
 													<tbody>
@@ -445,7 +465,7 @@
 																<td>
 																	<span class="d-inline-flex align-items-center gap-1">
 																		<fa-icon [icon]="isRowExpanded('recipe:' + row.recipe.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
-																		<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18" [alt]="row.recipe.name"></game-icon>
+																		<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18"></game-icon>
 																		{{ row.recipe.name }}<mod-label class="ms-1" [mod]="row.recipe.mod"/>
 																		@if (row.recipe.alternate && showAllRecipes()) {
 																			<span class="badge text-bg-secondary">alt</span>
@@ -471,7 +491,7 @@
 																<td>
 																	<div class="d-flex align-items-center gap-1">
 																		<span class="d-inline-flex align-items-center gap-1">
-																			<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18" [alt]="row.recipe.name"></game-icon>
+																			<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18"></game-icon>
 																			{{ row.recipe.name }}<mod-label class="ms-1" [mod]="row.recipe.mod"/>
 																			@if (row.recipe.alternate && showAllRecipes()) {
 																				<span class="badge text-bg-secondary">alt</span>

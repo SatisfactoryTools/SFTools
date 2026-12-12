@@ -1,0 +1,20 @@
+@if (loaded()) {
+<div class="container-fluid py-3">
+	<codex-detail-header [backLink]="section" [backLabel]="backLabel"/>
+	<h2 class="h4">No {{ noun }} found</h2>
+	<p class="text-secondary">There's no {{ noun }} &ldquo;{{ searchText() }}&rdquo; in the {{ versionName() }} codex.</p>
+	<div class="d-flex flex-wrap gap-2 mb-3">
+		@if (searchText() !== '') {
+			<button type="button" class="btn btn-sm btn-primary" (click)="searchFor()">Search for &ldquo;{{ searchText() }}&rdquo;</button>
+		}
+	</div>
+	@if (otherVersions().length > 0) {
+		<p class="small text-secondary mb-1">It may be in another game version:</p>
+		<ul class="list-inline mb-0">
+			@for (version of otherVersions(); track version.id) {
+				<li class="list-inline-item"><a [routerLink]="versionLink(version)">{{ version.name }}</a></li>
+			}
+		</ul>
+	}
+</div>
+}

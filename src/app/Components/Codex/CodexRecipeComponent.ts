@@ -1,6 +1,4 @@
 import {Component, ChangeDetectionStrategy, Input} from '@angular/core';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faChevronRight} from '@fortawesome/free-solid-svg-icons';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {CodexEntityLinkComponent} from '@src/Components/Codex/CodexEntityLinkComponent';
 import {CodexItemAmountTileComponent} from '@src/Components/Codex/CodexItemAmountTileComponent';
@@ -13,23 +11,41 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	selector: 'tr[codex-recipe]',
 	templateUrl: './CodexRecipeComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [CodexEntityLinkComponent, CodexItemAmountTileComponent, CodexLinkDirective, FaIconComponent, GameIconComponent],
-	// The :not(.btn) qualifiers out-rank the theme's ".table a:not(.btn)"
-	// white-underlined-link styling, which would swallow the tiles.
+	imports: [CodexEntityLinkComponent, CodexItemAmountTileComponent, CodexLinkDirective, GameIconComponent],
+	// The :not(.btn) qualifiers out-rank the theme's ".table a:not(.btn)" underlined-link styling.
 	styles: `
-		.io-tile {
-			display: inline-flex;
+		.io-stack {
+			display: flex;
 			flex-direction: column;
+			align-items: flex-start;
+			row-gap: 0.2rem;
+		}
+		.io-line {
+			display: inline-flex;
 			align-items: center;
+			flex-wrap: wrap;
+			column-gap: 0.35rem;
+		}
+		a.machine-link:not(.btn) {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.3rem;
 			text-decoration: none;
 			color: inherit;
 		}
-		a.io-tile:not(.btn) {
-			text-decoration: none;
-			color: inherit;
+		/* Body-coloured with a dotted underline: recipe tables are mostly links, and all-orange rows were noisy. */
+		a.machine-link:not(.btn) .machine-name {
+			text-decoration: underline dotted rgba(255, 255, 255, 0.35);
+			text-underline-offset: 3px;
 		}
-		a.io-tile:not(.btn):hover .io-amount {
+		a.machine-link:not(.btn):hover {
+			color: var(--bs-link-color);
+		}
+		a.machine-link:not(.btn):hover .machine-name {
 			text-decoration: underline;
+		}
+		.arrow-cell {
+			font-size: 1.25em;
 		}
 	`,
 })
@@ -38,8 +54,6 @@ export class CodexRecipeComponent
 
 	@Input({required: true}) public recipe!: Recipe;
 	@Input() public showName = true;
-
-	public readonly faChevronRight = faChevronRight;
 
 	public constructor(protected readonly formatter: RateFormatter)
 	{

@@ -25,18 +25,17 @@
 					</td>
 					<td>
 						<input
-							type="number"
+							numberInput
 							class="form-control form-control-sm bg-dark text-light border-secondary"
 							[name]="'rate-' + i"
 							[(ngModel)]="row.ratePerMinute"
 							(ngModelChange)="sync()"
 							min="0.01"
-							step="any"
 						>
 					</td>
 					<td>
 						<button
-							class="btn btn-sm btn-outline-danger px-2"
+							class="btn btn-sm btn-row-remove px-2"
 							type="button"
 							(click)="removeRow(i)"
 						>×</button>

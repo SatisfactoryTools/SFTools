@@ -1,4 +1,6 @@
 import {Graph as X6Graph} from '@antv/x6';
+import {InsetSidePortLayout} from '@src/Components/Planner/Canvas/InsetSidePortLayout';
+import {CanvasIcons} from '@src/Components/Planner/Canvas/CanvasIcons';
 import {NodeGeometry} from '@src/Components/Planner/Canvas/NodeGeometry';
 
 /**
@@ -10,11 +12,17 @@ export class PlannerShapeRegistry
 
 	public static readonly NODE = 'planner-node';
 	public static readonly SUBPLAN_NODE = 'planner-subplan-node';
+	public static readonly BADGE_LOCK = 'badgeLock';
+	public static readonly BADGE_WARNING = 'badgeWarning';
+	public static readonly BADGE_DONE = 'badgeDone';
+	public static readonly BADGE_SLOOP = 'badgeSloop';
+	public static readonly BADGE_SLOOP_ICON = 'badgeSloopIcon';
 
 	private static registeredScale: number | null = null;
 
 	public static ensure(scale: number): void
 	{
+		InsetSidePortLayout.ensure();
 		if (PlannerShapeRegistry.registeredScale === scale) {
 			return;
 		}
@@ -42,15 +50,10 @@ export class PlannerShapeRegistry
 				{tagName: 'text', selector: 'name', className: 'pn-detail'},
 				{tagName: 'text', selector: 'machines', className: 'pn-detail'},
 				{tagName: 'text', selector: 'stats', className: 'pn-detail'},
-				{tagName: 'text', selector: 'zoomedOutName', className: 'pn-zoomed-out-name'},
+				PlannerShapeRegistry.zoomedOutMarkup(),
 				...statSloopMarkup,
 				{tagName: 'image', selector: 'machineIcon', className: 'pn-machine'},
-				{tagName: 'image', selector: 'sloop', className: 'pn-sloop'},
-				{tagName: 'image', selector: 'lock', className: 'pn-lock'},
-				{tagName: 'image', selector: 'done', className: 'pn-done'},
-				{tagName: 'image', selector: 'inputWarning', className: 'pn-input-warning'},
-				{tagName: 'image', selector: 'outputWarning', className: 'pn-output-warning'},
-				{tagName: 'image', selector: 'capacityWarning', className: 'pn-capacity-warning'},
+				...PlannerShapeRegistry.badgesMarkup(),
 			],
 			attrs: {
 				// Restates x6's inherited rect defaults (white body, black text), which match by element name.
@@ -66,41 +69,7 @@ export class PlannerShapeRegistry
 					width: px(g.NODE_ICON_SIZE),
 					height: px(g.NODE_ICON_SIZE),
 				},
-				// refDx offsets from the right edge (refX: 1 would be an absolute 1px).
-				sloop: {
-					refDx: -px(g.SLOOP_ICON_SIZE + g.CORNER_INSET),
-					refY: 0,
-					y: px(g.CORNER_INSET),
-					width: px(g.SLOOP_ICON_SIZE),
-					height: px(g.SLOOP_ICON_SIZE),
-					cursor: 'help',
-				},
-				lock: PlannerShapeRegistry.lockAttrs(scale),
-				done: PlannerShapeRegistry.doneAttrs(scale),
-				inputWarning: {
-					refX: 0,
-					x: px(g.CORNER_INSET),
-					refY: 0.5,
-					y: -px(g.WARNING_ICON_SIZE / 2),
-					width: px(g.WARNING_ICON_SIZE),
-					height: px(g.WARNING_ICON_SIZE),
-					cursor: 'help',
-				},
-				outputWarning: {
-					refDx: -px(g.WARNING_ICON_SIZE + g.CORNER_INSET),
-					refY: 0.5,
-					y: -px(g.WARNING_ICON_SIZE / 2),
-					width: px(g.WARNING_ICON_SIZE),
-					height: px(g.WARNING_ICON_SIZE),
-					cursor: 'help',
-				},
-				capacityWarning: {
-					refDx: -px(g.WARNING_ICON_SIZE + g.CORNER_INSET),
-					refDy: -px(g.WARNING_ICON_SIZE + g.CORNER_INSET),
-					width: px(g.WARNING_ICON_SIZE),
-					height: px(g.WARNING_ICON_SIZE),
-					cursor: 'help',
-				},
+				...PlannerShapeRegistry.badgesAttrs(scale),
 				name: {
 					refX: 0.5,
 					refY: '38%',
@@ -127,7 +96,7 @@ export class PlannerShapeRegistry
 					fontSize: px(g.NODE_FONT_SIZE),
 					fill: g.NODE_STATS_TEXT,
 				},
-				zoomedOutName: PlannerShapeRegistry.zoomedOutNameAttrs(),
+				...PlannerShapeRegistry.zoomedOutAttrs(),
 			},
 		}, true);
 	}
@@ -153,12 +122,11 @@ export class PlannerShapeRegistry
 				{tagName: 'rect', selector: 'body', className: 'pn-body'},
 				{tagName: 'text', selector: 'name', className: 'pn-detail'},
 				{tagName: 'text', selector: 'stats', className: 'pn-detail'},
-				{tagName: 'text', selector: 'zoomedOutName', className: 'pn-zoomed-out-name'},
+				PlannerShapeRegistry.zoomedOutMarkup(),
 				...subplanIoMarkup,
 				{tagName: 'text', selector: 'inMore'},
 				{tagName: 'text', selector: 'outMore'},
-				{tagName: 'image', selector: 'lock', className: 'pn-lock'},
-				{tagName: 'image', selector: 'done', className: 'pn-done'},
+				...PlannerShapeRegistry.badgesMarkup(),
 			],
 			attrs: {
 				rect: PlannerShapeRegistry.fallbackBody(),
@@ -166,12 +134,11 @@ export class PlannerShapeRegistry
 				body: {refWidth: '100%', refHeight: '100%', ...PlannerShapeRegistry.fallbackBody()},
 				name: {refX: 0.5, refY: 0.5, y: px(-10), textAnchor: 'middle', textVerticalAnchor: 'middle', fontWeight: 'bold', fontSize: px(g.SUBPLAN_NAME_FONT_SIZE), fill: g.NODE_NAME_TEXT},
 				stats: {refX: 0.5, refY: 0.5, y: px(12), textAnchor: 'middle', textVerticalAnchor: 'middle', fontSize: px(13), fill: g.NODE_STATS_TEXT},
-				zoomedOutName: PlannerShapeRegistry.zoomedOutNameAttrs(),
+				...PlannerShapeRegistry.zoomedOutAttrs(),
 				...subplanIoAttrs,
 				inMore: {refX: 0, x: px(10), refY: 0, y: px(g.SUBPLAN_MORE_Y), textAnchor: 'start', textVerticalAnchor: 'middle', fontSize: px(11), fill: g.NODE_STATS_TEXT},
 				outMore: {refDx: px(-10), refY: 0, y: px(g.SUBPLAN_MORE_Y), textAnchor: 'end', textVerticalAnchor: 'middle', fontSize: px(11), fill: g.NODE_STATS_TEXT},
-				lock: PlannerShapeRegistry.lockAttrs(scale),
-				done: PlannerShapeRegistry.doneAttrs(scale),
+				...PlannerShapeRegistry.badgesAttrs(scale),
 			},
 		}, true);
 	}
@@ -181,22 +148,92 @@ export class PlannerShapeRegistry
 		return {fill: NodeGeometry.NODE_FALLBACK_FILL, stroke: NodeGeometry.NODE_FALLBACK_STROKE, strokeWidth: NodeGeometry.NODE_STROKE_WIDTH, rx: 5, ry: 5};
 	}
 
-	private static lockAttrs(scale: number): Record<string, string | number>
+	/**
+	 * Round status badges centred on the node's corners, so they reach outside it. They scale with the node, not with
+	 * the zoom, so neighbouring nodes' badges keep the same gap at every zoom level.
+	 */
+	private static badgesMarkup(): {tagName: string; selector: string; className: string; children: object[]}[]
 	{
-		const size = NodeGeometry.LOCK_ICON_SIZE * scale;
-		return {refDx: -(NodeGeometry.LOCK_ICON_SIZE + NodeGeometry.CORNER_INSET) * scale, refY: 0, y: NodeGeometry.CORNER_INSET * scale, width: size, height: size, cursor: 'help'};
+		const r = PlannerShapeRegistry;
+		return [
+			r.badgeMarkup(r.BADGE_SLOOP, 'pn-badge-sloop'),
+			r.badgeMarkup(r.BADGE_LOCK, 'pn-badge-lock'),
+			r.badgeMarkup(r.BADGE_DONE, 'pn-badge-done'),
+			r.badgeMarkup(r.BADGE_WARNING, 'pn-badge-warning'),
+		];
 	}
 
-	private static doneAttrs(scale: number): Record<string, string | number>
+	private static badgeMarkup(selector: string, className: string): {tagName: string; selector: string; className: string; children: object[]}
 	{
-		const size = NodeGeometry.DONE_ICON_SIZE * scale;
-		const inset = -(NodeGeometry.DONE_ICON_SIZE + NodeGeometry.CORNER_INSET) * scale;
-		return {refDx: inset, refDy: inset, width: size, height: size};
+		return {
+			tagName: 'g',
+			selector,
+			className: `pn-badge ${className}`,
+			children: [{
+				tagName: 'g',
+				selector: `${selector}Inner`,
+				className: 'pn-badge-inner',
+				children: [
+					{tagName: 'circle', selector: `${selector}Ring`},
+					{tagName: 'image', selector: `${selector}Icon`},
+				],
+			}],
+		};
 	}
 
-	private static zoomedOutNameAttrs(): Record<string, string | number>
+	private static badgesAttrs(scale: number): Record<string, Record<string, string | number | Record<string, string>>>
 	{
-		return {refX: 0.5, refY: 0.5, textAnchor: 'middle', textVerticalAnchor: 'middle', fontWeight: 'bold', fill: NodeGeometry.NODE_NAME_TEXT, display: 'none'};
+		const r = PlannerShapeRegistry;
+		const g = NodeGeometry;
+		// refDx/refDy: offsets from the right/bottom edge (refX: 1 would be an absolute 1px).
+		return {
+			...r.badgeAttrs(r.BADGE_LOCK, {refX: 0, refY: 0}, g.BADGE_LOCK_STROKE, CanvasIcons.BADGE_LOCK, g.BADGE_ICON_SIZE, scale),
+			...r.badgeAttrs(r.BADGE_WARNING, {refDx: 0, refY: 0}, g.BADGE_WARNING_STROKE, CanvasIcons.BADGE_WARNING, g.BADGE_ICON_SIZE, scale),
+			...r.badgeAttrs(r.BADGE_DONE, {refDx: 0, refDy: 0}, g.BADGE_DONE_STROKE, CanvasIcons.BADGE_DONE, g.BADGE_ICON_SIZE, scale),
+			...r.badgeAttrs(r.BADGE_SLOOP, {refX: 0, refDy: 0}, g.BADGE_SLOOP_STROKE, '', g.BADGE_SLOOP_ICON_SIZE, scale),
+		};
+	}
+
+	private static badgeAttrs(
+		selector: string,
+		position: Record<string, number>,
+		stroke: string,
+		icon: string,
+		iconSize: number,
+		scale: number,
+	): Record<string, Record<string, string | number | Record<string, string>>>
+	{
+		const g = NodeGeometry;
+		const radius = g.BADGE_RADIUS * scale;
+		const size = iconSize * scale;
+		return {
+			[selector]: {...position, display: 'none', cursor: 'help'},
+			[`${selector}Ring`]: {r: radius, cx: 0, cy: 0, fill: g.BADGE_FILL, stroke, strokeWidth: g.BADGE_STROKE_WIDTH * scale},
+			[`${selector}Icon`]: {x: -size / 2, y: -size / 2, width: size, height: size, ...(icon ? {'xlink:href': icon} : {})},
+		};
+	}
+
+	/** The texts are centred by the refX/refY 0.5 every <text> inherits from x6's rect shape, plus an x/y offset. */
+	private static zoomedOutMarkup(): {tagName: string; selector: string; className: string; children: {tagName: string; selector: string; className: string}[]}
+	{
+		return {
+			tagName: 'g',
+			selector: 'zoomedOut',
+			className: 'pn-zoomed-out',
+			children: [
+				{tagName: 'text', selector: 'zoomedOutName', className: 'pn-zoomed-out-name'},
+				{tagName: 'text', selector: 'zoomedOutCount', className: 'pn-zoomed-out-count'},
+			],
+		};
+	}
+
+	private static zoomedOutAttrs(): Record<string, Record<string, string | number>>
+	{
+		return {
+			zoomedOut: {display: 'none'},
+			zoomedOutName: {textAnchor: 'middle', textVerticalAnchor: 'middle', fontWeight: 'bold', fill: NodeGeometry.NODE_NAME_TEXT},
+			zoomedOutCount: {textAnchor: 'middle', textVerticalAnchor: 'middle', fontWeight: 'bold', fill: NodeGeometry.NODE_DETAIL_TEXT},
+		};
 	}
 
 }

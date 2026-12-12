@@ -5,7 +5,6 @@ import {catchError, filter, finalize, map, skip} from 'rxjs/operators';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {NotificationService} from '@src/Model/NotificationService';
 import {DataBackend} from '@src/Model/Sync/DataBackend';
-import {ConflictResolution} from '@src/Model/Sync/ConflictResolution';
 import {ConflictResolver} from '@src/Model/Sync/ConflictResolver';
 import {LoadResult} from '@src/Model/Sync/LoadResult';
 
@@ -25,6 +24,7 @@ export abstract class SyncableService<T> implements OnDestroy
 
 	/** Blocks remote writes until a load succeeds: what is held after a failed load is the default, and saving it would replace what the server still has. */
 	private readonly loadFailedSignal: WritableSignal<boolean> = signal(false);
+	public readonly loadFailed: Signal<boolean> = this.loadFailedSignal.asReadonly();
 
 	/** The warning is shown once per failed load, not on every edit that follows it. */
 	private unsavedWarned = false;
@@ -40,6 +40,8 @@ export abstract class SyncableService<T> implements OnDestroy
 		private readonly emptyValue: T,
 		private readonly notifications: NotificationService,
 		private readonly label: string,
+		/** Off for stores that keep this device's data apart from the account's instead of merging it in. */
+		mergeLocalWhenSignedIn = true,
 	)
 	{
 		this.dataSignal = signal(emptyValue);
@@ -47,7 +49,12 @@ export abstract class SyncableService<T> implements OnDestroy
 
 		if (authService.isAuthenticated() && remoteBackend !== null) {
 			this.activeBackend = remoteBackend;
-			this.loadFrom(remoteBackend);
+			// Data stored while signed out on a page that never built this service (the sign-in happened elsewhere) is merged now, as onLogin would have.
+			if (mergeLocalWhenSignedIn) {
+				this.loadSignedIn(remoteBackend);
+			} else {
+				this.loadFrom(remoteBackend);
+			}
 		} else {
 			this.activeBackend = localBackend;
 			this.loadFrom(localBackend);
@@ -162,20 +169,19 @@ export abstract class SyncableService<T> implements OnDestroy
 		const remote = this.remoteBackend;
 
 		forkJoin({
-			local: this.localBackend.load().pipe(catchError(() => of(null))),
+			local: this.loadLocal(),
 			remote: this.loadOutcome(remote),
 		}).pipe(
-			switchMap(({local, remote: remoteResult}): Observable<T | null> => {
+			switchMap(({local, remote: remoteResult}): Observable<{resolved: T | null; merged: boolean}> => {
 				// An unreachable server is not an empty account: merging would push this device's copy over whatever the account holds.
-				if (!remoteResult.ok) return of(null);
+				if (!remoteResult.ok) return of({resolved: null, merged: false});
 
 				const remoteData = remoteResult.data;
-				if (local === null) return of(remoteData ?? this.emptyValue);
-				if (remoteData === null) return of(local);
-				const conflict: ConflictResolution<T> = {local, remote: remoteData};
-				return this.conflictResolver.resolve(conflict);
+				if (local === null) return of({resolved: remoteData ?? this.emptyValue, merged: false});
+				if (remoteData === null) return of({resolved: local, merged: true});
+				return this.conflictResolver.resolve({local, remote: remoteData}).pipe(map(resolved => ({resolved, merged: true})));
 			}),
-		).subscribe(resolved => {
+		).subscribe(({resolved, merged}) => {
 			this.activeBackend = remote;
 			if (resolved === null) {
 				this.loadFailedSignal.set(true);
@@ -185,9 +191,55 @@ export abstract class SyncableService<T> implements OnDestroy
 			this.dataSignal.set(resolved);
 			this.loadFailedSignal.set(false);
 			this.unsavedWarned = false;
-			remote.save(resolved).subscribe();
-			this.localBackend.clear().subscribe();
+			if (merged) {
+				this.adoptMerged(remote, resolved);
+			}
 		});
+	}
+
+	/** Unlike onLogin, the account's copy is shown at once: a question about the merge must not hold up the page that asks it. */
+	private loadSignedIn(remote: DataBackend<T>): void
+	{
+		this.pendingLoadsSignal.update(count => count + 1);
+		forkJoin({
+			local: this.loadLocal(),
+			remote: this.loadOutcome(remote),
+		}).pipe(finalize(() => this.pendingLoadsSignal.update(count => count - 1))).subscribe(({local, remote: remoteResult}) => {
+			if (!remoteResult.ok) {
+				this.settleLoad(true);
+				return;
+			}
+			const remoteData = remoteResult.data;
+			this.dataSignal.set(remoteData ?? this.emptyValue);
+			this.settleLoad(false);
+			if (local === null) {
+				return;
+			}
+			if (remoteData === null) {
+				this.dataSignal.set(local);
+				this.adoptMerged(remote, local);
+				return;
+			}
+			this.conflictResolver.resolve({local, remote: remoteData}).subscribe(resolved => {
+				this.dataSignal.set(resolved);
+				this.adoptMerged(remote, resolved);
+			});
+		});
+	}
+
+	/** Nothing stored and a store equal to the empty value both mean there is nothing to merge. */
+	private loadLocal(): Observable<T | null>
+	{
+		return this.localBackend.load().pipe(
+			map(local => local === null || JSON.stringify(local) === JSON.stringify(this.emptyValue) ? null : local),
+			catchError(() => of(null)),
+		);
+	}
+
+	private adoptMerged(remote: DataBackend<T>, merged: T): void
+	{
+		remote.save(merged).subscribe();
+		this.localBackend.clear().subscribe();
 	}
 
 	/** Deliberately writes nothing of the account's data to the device: that would leave it on a shared computer. */

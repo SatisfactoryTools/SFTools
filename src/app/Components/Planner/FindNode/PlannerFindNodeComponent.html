@@ -1,0 +1,71 @@
+@if (open()) {
+	<div
+		class="find-node shadow"
+		role="search"
+		aria-label="Find a node"
+		[class.find-sheet]="layoutMode.sheet()"
+		[style.top.px]="layout.canvasInsets().top + (layoutMode.sheet() ? 56 : 10)"
+		[style.right.px]="layout.canvasInsets().right + 10"
+		(keydown)="onKeyDown($event)"
+	>
+		<div class="d-flex align-items-center gap-2 px-2 py-1">
+			<fa-icon [icon]="faMagnifyingGlass" class="text-secondary"></fa-icon>
+			<input
+				#input
+				type="search"
+				class="form-control form-control-sm bg-dark text-light border-secondary find-input"
+				placeholder="Find a node…"
+				autocomplete="off"
+				role="combobox"
+				aria-label="Find a node"
+				aria-autocomplete="list"
+				aria-controls="find-node-list"
+				[attr.aria-expanded]="matches().length > 0"
+				[attr.aria-activedescendant]="matches().length > 0 ? 'find-node-option-' + active() : null"
+				[ngModel]="query()"
+				(ngModelChange)="setQuery($event)"
+			/>
+			<span class="find-count text-secondary small" role="status">{{ countText() }}</span>
+			<button type="button" class="btn-close btn-sm" aria-label="Close" (click)="close()"></button>
+		</div>
+		<div class="find-chips" role="group" aria-label="Show only">
+			@for (chip of chips; track chip.id) {
+				<button
+					type="button"
+					class="find-chip"
+					[class.on]="isOn(chip.id)"
+					[attr.aria-pressed]="isOn(chip.id)"
+					(mousedown)="$event.preventDefault()"
+					(click)="toggleFilter(chip.id)"
+				>
+					@if (chip.id === 'sloops' && sloopIcon()) {
+						<game-icon [hash]="sloopIcon()" [size]="14"></game-icon>
+					} @else if (chip.icon) {
+						<fa-icon [icon]="chip.icon" [class.chip-lock]="chip.id === 'locked'" [class.chip-done]="chip.id === 'done'" [class.chip-issue]="chip.id === 'issues'"></fa-icon>
+					}
+					{{ chip.label }}
+				</button>
+			}
+		</div>
+		@if (matches().length > 0) {
+			<div id="find-node-list" class="find-list" role="listbox" aria-label="Matching nodes">
+				@for (match of matches(); track match.id; let i = $index) {
+					<button
+						type="button"
+						class="find-option"
+						role="option"
+						tabindex="-1"
+						[id]="'find-node-option-' + i"
+						[class.active]="i === active()"
+						[attr.aria-selected]="i === active()"
+						(mousedown)="$event.preventDefault()"
+						(click)="goTo(i)"
+					>
+						<span class="text-truncate">{{ match.name }}</span>
+						<span class="find-kind">{{ match.kind }}</span>
+					</button>
+				}
+			</div>
+		}
+	</div>
+}

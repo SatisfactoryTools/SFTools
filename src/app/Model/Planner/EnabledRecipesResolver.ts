@@ -3,14 +3,13 @@ import {Data} from '@src/Model/Data/Data';
 import {Recipe} from '@src/Model/Data/Entities/Recipe';
 import {PlanSettings} from '@src/Model/Planner/PlanSettings';
 import {ResourceConversionRecipeResolver} from '@src/Model/Planner/ResourceConversionRecipeResolver';
-import {SettingsManager} from '@src/Model/Settings/SettingsManager';
+import {SettingsDefaults} from '@src/Model/Settings/SettingsDefaults';
 
 @Injectable({providedIn: 'root'})
 export class EnabledRecipesResolver
 {
 
 	public constructor(
-		private readonly settings: SettingsManager,
 		private readonly conversions: ResourceConversionRecipeResolver,
 	)
 	{
@@ -34,13 +33,19 @@ export class EnabledRecipesResolver
 		return machines.length > 0 && machines.every(building => disabled.has(building.className));
 	}
 
+	/** What a plan that stores no recipe selection uses: the same for everyone, never the viewer's own plan defaults. */
 	public defaultSelection(data: Data): Set<string>
 	{
-		const defaults = this.settings.planDefaults();
+		const defaults = SettingsDefaults.SETTINGS.planDefaults;
+		return this.selection(data, defaults.alternateRecipes, defaults.conversionRecipes);
+	}
+
+	public selection(data: Data, alternateRecipes: boolean, conversionRecipes: boolean): Set<string>
+	{
 		const selection = new Set(data.getRecipesForMachines()
-			.filter(recipe => defaults.alternateRecipes || !recipe.alternate)
+			.filter(recipe => alternateRecipes || !recipe.alternate)
 			.map(recipe => recipe.className));
-		if (!defaults.conversionRecipes) {
+		if (!conversionRecipes) {
 			this.conversions.resolve(data).forEach(recipe => selection.delete(recipe.className));
 		}
 		return selection;

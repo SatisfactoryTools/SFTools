@@ -8,7 +8,7 @@ export class NodeColorPresets
 		{
 			id: 'old-tools',
 			label: 'Old tools',
-			description: 'Solid nodes in the colours of the old Satisfactory Tools.',
+			description: 'Solid nodes in the colours of the old Satisfactory Tools, a bit darker so the text is easy to read.',
 			colors: SettingsDefaults.SETTINGS.graph.nodeAccentColors,
 			fillStrength: SettingsDefaults.SETTINGS.graph.nodeFillAmount,
 		},

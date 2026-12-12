@@ -29,7 +29,7 @@
 			<li>
 				<button class="dropdown-item" type="button" [disabled]="!connectivity.online()" (click)="logout()">
 					<fa-icon [icon]="faRightFromBracket"></fa-icon>
-					Logout
+					Sign out
 				</button>
 			</li>
 			@if (!connectivity.online()) {

@@ -6,7 +6,9 @@
 		[class.py-2]="large"
 		[class.highlighted]="active === result"
 		(mouseenter)="highlight.emit(result)"
-		(click)="select.emit(result)"
+		(click)="onClick($event, result)"
+		(mousedown)="onMouseDown($event)"
+		(auxclick)="onAuxClick($event, result)"
 	>
 		@switch (result.type) {
 			@case ('plan') {
@@ -21,10 +23,19 @@
 			@case ('article') {
 				<fa-icon [icon]="faCircleQuestion" [fixedWidth]="true" class="text-muted"></fa-icon>
 			}
+			@case ('page') {
+				<fa-icon [icon]="result.faIcon ?? faFileLines" [fixedWidth]="true" class="text-muted"></fa-icon>
+			}
+			@case ('setting') {
+				<fa-icon [icon]="result.faIcon ?? faSliders" [fixedWidth]="true" class="text-muted"></fa-icon>
+			}
+			@case ('action') {
+				<fa-icon [icon]="result.faIcon ?? faBolt" [fixedWidth]="true" class="text-muted"></fa-icon>
+			}
 			@default {
 				<span class="d-inline-flex align-items-center gap-1 flex-shrink-0">
 					@for (icon of result.icons; track $index) {
-						<game-icon [hash]="icon" [size]="large ? 26 : 20" [alt]="result.name"></game-icon>
+						<game-icon [hash]="icon" [size]="large ? 26 : 20"></game-icon>
 					}
 				</span>
 			}
@@ -35,6 +46,12 @@
 				<span class="small text-muted text-truncate"><search-fragments [fragments]="snippet"/></span>
 			}
 		</span>
-		<span class="search-kind text-muted text-uppercase ms-auto ps-2 flex-shrink-0">{{ kindLabel(result) }}</span>
+		@if (opensInPanel(result)) {
+			<span class="search-panel-note text-muted ms-auto flex-shrink-0 text-nowrap" title="Ctrl+click or middle-click opens the full page">opens in panel</span>
+		}
+		@if (keyLabel(result); as key) {
+			<kbd class="search-key ms-auto flex-shrink-0">{{ key }}</kbd>
+		}
+		<span class="search-kind text-muted text-uppercase ps-2 flex-shrink-0" [class.ms-auto]="!keyLabel(result) && !opensInPanel(result)">{{ kindLabel(result) }}</span>
 	</button>
 }

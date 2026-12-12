@@ -1,78 +1,4 @@
 <settings-section [resetCategories]="['planner']" resetWarning="Panel positions and sizes stay. They have their own reset button." helpTopic="settings.planner" title="Planner" [icon]="sectionIcon" description="How the planner's bars, tabs and labels look.">
-		<div class="subsection-title">Layout</div>
-		<div class="row g-3 mb-2">
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="rail-size">Size of the left bar</label><setting-reset-button category="planner" field="railSize"/>
-				<select
-					id="rail-size"
-					class="form-select"
-					[ngModel]="planner.railSize"
-					(ngModelChange)="set('railSize', $event)"
-				>
-					@for (option of railSizeOptions; track option.value) {
-						<option [value]="option.value">{{ option.label }}</option>
-					}
-				</select>
-				<div class="form-text">The bar with the panel buttons.</div>
-			</div>
-			<div class="col-12 col-lg-6">
-				<label class="form-label" for="tab-labels">Tab labels</label><setting-reset-button category="planner" field="tabLabels"/>
-				<select
-					id="tab-labels"
-					class="form-select"
-					[ngModel]="planner.tabLabels"
-					(ngModelChange)="set('tabLabels', $event)"
-				>
-					@for (option of tabLabelsOptions; track option.value) {
-						<option [value]="option.value">{{ option.label }}</option>
-					}
-				</select>
-				<div class="form-text">{{ tabLabelsDescription }}</div>
-			</div>
-		</div>
-		<div class="form-check">
-			<input
-				class="form-check-input"
-				type="checkbox"
-				id="tab-badges"
-				[ngModel]="planner.tabBadges"
-				(ngModelChange)="set('tabBadges', $event)"
-			/>
-			<label class="form-check-label" for="tab-badges">Show counts on the tabs</label><setting-reset-button category="planner" field="tabBadges"/>
-		</div>
-		<div class="form-check">
-			<input
-				class="form-check-input"
-				type="checkbox"
-				id="group-tabs"
-				[ngModel]="planner.groupTabs"
-				(ngModelChange)="set('groupTabs', $event)"
-			/>
-			<label class="form-check-label" for="group-tabs">Put less-used tabs under More</label><setting-reset-button category="planner" field="groupTabs"/>
-		</div>
-		@if (planner.groupTabs) {
-			<settings-more label="Choose the tabs in the main row" [fields]="moreTabsFields">
-				<div class="more-tabs-grid">
-					@for (tab of tabDefinitions; track tab.id) {
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								[id]="'main-tab-' + tab.id"
-								[ngModel]="isMainTab(tab.id)"
-								[disabled]="isLastMainTab(tab.id)"
-								(ngModelChange)="setMainTab(tab.id, $event)"
-							/>
-							<label class="form-check-label" [for]="'main-tab-' + tab.id">
-								<fa-icon [icon]="tab.icon" [fixedWidth]="true" class="text-secondary"></fa-icon> {{ tab.label }}
-							</label>
-						</div>
-					}
-				</div>
-				<div class="form-text">The others go under More.<setting-reset-button category="planner" field="moreTabs"/></div>
-			</settings-more>
-		}
-
 		<div class="subsection-title">Display</div>
 		<div class="mb-3" style="max-width: 480px;">
 			<label class="form-label" for="unmakeable-items">Items the plan cannot produce</label><setting-reset-button category="planner" field="unmakeableItems"/>
@@ -147,7 +73,96 @@
 			<label class="form-check-label" for="keep-share-window-open">Keep the share window open after copying the link</label><setting-reset-button category="planner" field="keepShareWindowOpen"/>
 		</div>
 
+		<div class="subsection-title">Tabs and bars</div>
+		<settings-more label="Left bar size, tab labels and counts" [fields]="tabsAndBarsFields">
+			<div class="row g-3 mb-2">
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="rail-size">Size of the left bar</label><setting-reset-button category="planner" field="railSize"/>
+					<select
+						id="rail-size"
+						class="form-select"
+						[ngModel]="planner.railSize"
+						(ngModelChange)="set('railSize', $event)"
+					>
+						@for (option of railSizeOptions; track option.value) {
+							<option [value]="option.value">{{ option.label }}</option>
+						}
+					</select>
+					<div class="form-text">The bar with the panel buttons.</div>
+				</div>
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="tab-labels">Tab labels</label><setting-reset-button category="planner" field="tabLabels"/>
+					<select
+						id="tab-labels"
+						class="form-select"
+						[ngModel]="planner.tabLabels"
+						(ngModelChange)="set('tabLabels', $event)"
+					>
+						@for (option of tabLabelsOptions; track option.value) {
+							<option [value]="option.value">{{ option.label }}</option>
+						}
+					</select>
+					<div class="form-text">{{ tabLabelsDescription }}</div>
+				</div>
+			</div>
+			<div class="form-check">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					id="tab-badges"
+					[ngModel]="planner.tabBadges"
+					(ngModelChange)="set('tabBadges', $event)"
+				/>
+				<label class="form-check-label" for="tab-badges">Show counts on the tabs</label><setting-reset-button category="planner" field="tabBadges"/>
+			</div>
+			<div class="form-check">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					id="group-tabs"
+					[ngModel]="planner.groupTabs"
+					(ngModelChange)="set('groupTabs', $event)"
+				/>
+				<label class="form-check-label" for="group-tabs">Put less-used tabs under More</label><setting-reset-button category="planner" field="groupTabs"/>
+			</div>
+			@if (planner.groupTabs) {
+				<settings-more label="Choose the tabs in the main row" [fields]="moreTabsFields">
+					<div class="more-tabs-grid">
+						@for (tab of tabDefinitions; track tab.id) {
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									[id]="'main-tab-' + tab.id"
+									[ngModel]="isMainTab(tab.id)"
+									[disabled]="isLastMainTab(tab.id)"
+									(ngModelChange)="setMainTab(tab.id, $event)"
+								/>
+								<label class="form-check-label" [for]="'main-tab-' + tab.id">
+									<fa-icon [icon]="tab.icon" [fixedWidth]="true" class="text-secondary"></fa-icon> {{ tab.label }}
+								</label>
+							</div>
+						}
+					</div>
+					<div class="form-text">The others go under More.<setting-reset-button category="planner" field="moreTabs"/></div>
+				</settings-more>
+			}
+		</settings-more>
+
 		<div class="subsection-title">Panels</div>
+		@if (layoutMode.coarse()) {
+			<div class="form-check mb-3">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					id="desktop-layout"
+					[ngModel]="layoutMode.preferDesktop()"
+					(ngModelChange)="layoutMode.setPreferDesktop($event)"
+				/>
+				<label class="form-check-label" for="desktop-layout">Use desktop layout on this touch screen</label>
+				<div class="form-text">Panels stay docked at the sides, like on a computer, instead of opening full screen. Phones always open panels full screen. Saved on this device only.</div>
+			</div>
+		}
 		<div class="d-flex align-items-center gap-3 flex-wrap">
 			<button type="button" class="btn btn-sm btn-outline-danger" (click)="resetPanels()">Reset panel positions and sizes</button>
 			<span class="text-secondary small">They are remembered on each device.</span>

@@ -106,8 +106,10 @@ export class FactorySiteService implements OnDestroy
 		return (this.resources() ?? []).map(resource => {
 			const item = data?.searchItemByClassName(resource.className);
 			let capacity = 0;
+			let largestNode = 0;
 			for (let i = 2; i < resource.nodes.length; i += 3) {
 				capacity += resource.nodes[i];
+				largestNode = Math.max(largestNode, resource.nodes[i]);
 			}
 			return {
 				className: resource.className,
@@ -115,6 +117,7 @@ export class FactorySiteService implements OnDestroy
 				demand: resource.demand,
 				nodeCount: resource.nodes.length / 3,
 				capacity,
+				largestNode,
 				fluid: (item?.form ?? ItemForm.Solid) !== ItemForm.Solid,
 			};
 		}).sort((a, b) => a.name.localeCompare(b.name));

@@ -1,8 +1,9 @@
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, AfterViewInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Optional, Output, SimpleChanges, ViewChild, AfterViewInit} from '@angular/core';
 import {faExpand, faIndustry} from '@fortawesome/free-solid-svg-icons';
 import type * as Leaflet from 'leaflet';
 import {MapCanvasIcons} from '@src/Components/Map/MapCanvasIcons';
 import {MapMarkerIcons} from '@src/Components/Map/MapMarkerIcons';
+import {MapMarkerFacts} from '@src/Components/Map/MapMarkerFacts';
 import {MapMarkerPopup} from '@src/Components/Map/MapMarkerPopup';
 import {MapPhotoLayer} from '@src/Components/Map/MapPhotoLayer';
 import {MapPointLayer} from '@src/Components/Map/MapPointLayer';
@@ -136,6 +137,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 	public constructor(
 		private readonly loader: LeafletLoader,
 		private readonly zone: NgZone,
+		@Optional() private readonly facts: MapMarkerFacts | null,
 	)
 	{
 	}
@@ -594,7 +596,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 			return;
 		}
 		this.clustered = this.shouldCluster();
-		// The taken and collected states are in the key: a marker marked by hand is drawn anew, dimmed.
+		// The taken and collected states are in the key: a marker marked by hand is drawn anew, with its tick.
 		const wanted = new Map<string, () => Leaflet.Layer>();
 		const singles = this.clustered ? this.cluster(wanted) : this.markers;
 		for (const marker of singles) {
@@ -672,7 +674,8 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 				iconAnchor: [15, 15],
 			}),
 			keyboard: false,
-			title: sorted.slice(0, 6).map(group => `${group.count} × ${group.label}`).join('\n') + (sorted.length > 6 ? '\n…' : ''),
+			// Starts with the number shown on the marker, so the name matches what is seen.
+			title: `${members.length} in this area:\n` + sorted.slice(0, 6).map(group => `${group.count} × ${group.label}`).join('\n') + (sorted.length > 6 ? '\n…' : ''),
 		}).addTo(this.nodeLayer!);
 		marker.on('click', () => {
 			const bounds = leaflet.latLngBounds(members.map(member => this.worldToLatLng(member.x, member.y)));
@@ -703,7 +706,7 @@ export class MapViewComponent implements AfterViewInit, OnChanges, OnDestroy
 		if (marker.kind === 'collectible') {
 			layer.on('click', () => this.markerClicked = true);
 		}
-		return layer.bindPopup(() => this.popup.build(marker, this.coordinates, this.marksEditable ? kind => this.toggleMark(marker, kind) : null), {
+		return layer.bindPopup(() => this.popup.build(marker, this.coordinates, this.marksEditable ? kind => this.toggleMark(marker, kind) : null, this.facts?.of(marker) ?? []), {
 			className: 'map-popup',
 			autoPanPadding: [16, 16],
 		});

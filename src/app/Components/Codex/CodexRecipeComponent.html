@@ -8,36 +8,37 @@
 		</span>
 	</td>
 }
-<td class="align-middle stack-grow">
-	<div class="d-flex align-items-center flex-wrap column-gap-3 row-gap-2">
+<td class="align-middle">
+	<div class="io-stack">
 		@for (entry of recipe.ingredients; track $index) {
-			<codex-item-amount-tile [entry]="entry" [caption]="perMinute(entry)"/>
+			<codex-item-amount-tile [entry]="entry" [caption]="perMinute(entry)" [named]="true"/>
 		}
 	</div>
 </td>
-<td class="align-middle text-center text-secondary stack-hide">
-	<fa-icon [icon]="faChevronRight"></fa-icon>
-</td>
-<td class="align-middle stack-grow">
-	<div class="d-flex align-items-center flex-wrap column-gap-3 row-gap-2">
+<td class="align-middle text-center text-secondary arrow-cell" aria-label="makes">&rarr;</td>
+<td class="align-middle">
+	<div class="io-stack">
 		@for (entry of recipe.products; track $index) {
-			<codex-item-amount-tile [entry]="entry" [caption]="perMinute(entry)"/>
+			<codex-item-amount-tile [entry]="entry" [caption]="perMinute(entry)" [named]="true"/>
 		}
 	</div>
 </td>
 <td class="align-middle stack-full">
-	<div class="d-flex align-items-center flex-wrap column-gap-3 row-gap-2">
+	<div class="io-stack">
 		@for (building of recipe.producedIn; track building.className) {
-			<a class="io-tile" [codexLink]="'buildings/' + building.className" [title]="building.name">
-				<span class="io-amount"><game-icon [hash]="building.icon" [size]="24" [alt]="building.name"></game-icon></span>
-				<span class="small text-secondary text-nowrap">{{ formatter.duration(recipe.time) }} ({{ cyclesPerMinute(recipe) }}/min)</span>
-			</a>
+			<span class="io-line">
+				<a class="machine-link" [codexLink]="'buildings/' + building.className">
+					<game-icon [hash]="building.icon" [size]="24"></game-icon>
+					<span class="machine-name">{{ building.name }}</span>
+				</a>
+				<span class="small text-secondary text-nowrap">&middot; {{ formatter.duration(recipe.time) }} ({{ cyclesPerMinute(recipe) }}/min)</span>
+			</span>
 		}
 		@if (recipe.producedIn.length === 0) {
 			@for (place of handcraftPlaces(recipe); track place) {
-				<span class="io-tile">
-					<span class="small">{{ place }}</span>
-					<span class="small text-secondary text-nowrap">{{ formatter.duration(recipe.time) }} ({{ cyclesPerMinute(recipe) }}/min)</span>
+				<span class="io-line">
+					<span>{{ place }}</span>
+					<span class="small text-secondary text-nowrap">&middot; {{ formatter.duration(recipe.time) }} ({{ cyclesPerMinute(recipe) }}/min)</span>
 				</span>
 			}
 		}

@@ -1,11 +1,12 @@
 import {Component, Input, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {Formulas} from '@src/Model/Planner/Formulas';
 
-/** step="any" keeps the browser's arrows at ±1 while still allowing fractional values. */
 @Component({
 	selector: 'clock-speed-input',
 	templateUrl: './ClockSpeedInputComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
+	imports: [NumberInputDirective],
 	styles: [`
 		:host { display: block; min-width: 0; }
 		/* Plain nowrap rather than the .flex-nowrap utility: its !important
@@ -34,17 +35,14 @@ export class ClockSpeedInputComponent
 
 	@Input() public value = 100;
 	@Input() public inputId = '';
+	@Input() public label = 'Clock speed';
 	@Output() public valueChange = new EventEmitter<number>();
 
 	public readonly presets = [100, 150, 200, 250];
 
-	public onInput(raw: string): void
+	public onInput(value: number): void
 	{
-		const parsed = parseFloat(raw);
-		if (!isFinite(parsed)) {
-			return;
-		}
-		this.set(Formulas.clampClock(parsed));
+		this.set(Formulas.clampClock(value));
 	}
 
 	public set(value: number): void

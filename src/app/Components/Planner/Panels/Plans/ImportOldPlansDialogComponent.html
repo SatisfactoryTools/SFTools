@@ -55,7 +55,7 @@
 						<div class="form-check d-flex align-items-center gap-2">
 							<input class="form-check-input" type="checkbox" id="import-row-{{ row.plan.id }}" [checked]="row.selected" [disabled]="importing()" (change)="toggleRow(row.plan.id)"/>
 							<label class="form-check-label d-flex align-items-center gap-2 text-truncate" for="import-row-{{ row.plan.id }}">
-								<game-icon [hash]="row.iconHash" [size]="20" [alt]="row.plan.name"></game-icon>
+								<game-icon [hash]="row.iconHash" [size]="20"></game-icon>
 								<span class="text-truncate">{{ row.plan.name }}</span>
 								@if (row.madeFor !== null) {
 									<span class="badge bg-secondary" tooltip="Made for an older game version. Missing items and recipes are skipped." container="body" placement="top">{{ row.madeFor }}</span>

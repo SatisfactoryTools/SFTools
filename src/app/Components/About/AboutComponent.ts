@@ -6,7 +6,7 @@ import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
 import {CommunityLinks} from '@src/Model/CommunityLinks';
 import {CreditList} from '@src/Model/About/CreditList';
 import {SupporterListService} from '@src/Model/Supporters/SupporterListService';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {FeatureCardComponent} from '@src/Components/Common/FeatureCardComponent';
 import {FeatureCardItem} from '@src/Components/Common/FeatureCardItem';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
@@ -14,7 +14,7 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 @Component({
 	templateUrl: './AboutComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, BackLinkComponent, FeatureCardComponent],
+	imports: [FaIconComponent, PageFrameComponent, FeatureCardComponent],
 	styles: [`
 		/* The page text is selectable; links that act as buttons stay app-like. */
 		back-link,
@@ -37,7 +37,7 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 			font-weight: 600;
 			text-transform: uppercase;
 			letter-spacing: 0.06em;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			margin: 1.75rem 0 0.75rem;
 		}
 		.feature-list {
@@ -65,7 +65,7 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 			}
 		}
 		.credit-role {
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 0.875rem;
 		}
 		.credit-text {

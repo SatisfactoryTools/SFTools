@@ -1,0 +1,61 @@
+<!-- container="body": the panel's overflow container would clip the menu. insideClick keeps it open while the options are changed. -->
+<div
+	class="btn-group"
+	dropdown
+	container="body"
+	placement="bottom right"
+	[insideClick]="true"
+	[isOpen]="state.isOpen()"
+	(isOpenChange)="state.set($event)"
+>
+	@if (compact) {
+		<button
+			class="btn btn-sm btn-outline-secondary"
+			type="button"
+			aria-label="More"
+			dropdownToggle
+		><fa-icon [icon]="faEllipsis"></fa-icon></button>
+	} @else if (folder) {
+		<button
+			class="btn btn-sm btn-outline-secondary dropdown-toggle"
+			type="button"
+			[tooltip]="'Graph layout for new plans' + hotkeys.suffix('panel.plannerSettings')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('panel.plannerSettings')" placement="bottom"
+			dropdownToggle
+		><fa-icon [icon]="faDiagramProject"></fa-icon> Graph layout</button>
+	} @else {
+		<button
+			class="btn btn-sm btn-outline-secondary"
+			type="button"
+			[tooltip]="'Rearrange the graph. Amounts stay the same.' + hotkeys.suffix('planner.rearrange')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.rearrange')" placement="bottom"
+			[disabled]="actions.isCalculating() || !hasGraph()"
+			(click)="relayout()"
+		><fa-icon [icon]="faSitemap"></fa-icon> Rearrange</button>
+		<button
+			class="btn btn-sm btn-outline-secondary dropdown-toggle dropdown-toggle-split"
+			type="button"
+			[tooltip]="'Layout options' + hotkeys.suffix('panel.plannerSettings')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('panel.plannerSettings')" placement="bottom"
+			aria-label="Layout options"
+			dropdownToggle
+		></button>
+	}
+	<div *dropdownMenu class="dropdown-menu dropdown-menu-end rearrange-menu" role="dialog" aria-label="Layout options">
+		@if (compact) {
+			<button
+				class="btn btn-sm btn-outline-secondary w-100 mb-2"
+				type="button"
+				[disabled]="actions.isCalculating() || !hasGraph()"
+				(click)="relayout(); state.set(false)"
+			><fa-icon [icon]="faSitemap"></fa-icon> Rearrange the graph</button>
+			<div class="dropdown-header px-0">Layout options</div>
+		}
+		<rearrange-options/>
+		@if (!folder && !compact) {
+			<button
+				class="btn btn-sm btn-primary w-100 mt-2"
+				type="button"
+				[disabled]="actions.isCalculating() || !hasGraph()"
+				(click)="relayout()"
+			><fa-icon [icon]="faSitemap"></fa-icon> Rearrange now</button>
+		}
+	</div>
+</div>

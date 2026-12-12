@@ -5,14 +5,14 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {ModsApiService} from '@src/Model/API/ModsApiService';
 import {Mod} from '@src/Model/API/Schema/Mods/Mod';
 import {ModVersion} from '@src/Model/API/Schema/Mods/ModVersion';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	templateUrl: './ModDetailComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DatePipe, FormsModule, RouterLink, BackLinkComponent],
+	imports: [DatePipe, FormsModule, RouterLink, PageFrameComponent],
 })
 export class ModDetailComponent
 {

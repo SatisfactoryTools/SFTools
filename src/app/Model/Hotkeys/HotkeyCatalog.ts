@@ -1,3 +1,4 @@
+import {DesktopBridge} from '@src/Model/Desktop/DesktopBridge';
 import {HotkeyAction} from '@src/Model/Hotkeys/HotkeyAction';
 import {HotkeyDefinition} from '@src/Model/Hotkeys/HotkeyDefinition';
 import {HotkeyGroup} from '@src/Model/Hotkeys/HotkeyGroup';
@@ -26,24 +27,28 @@ export class HotkeyCatalog
 		{action: 'graph.disableMachine', group: 'graph', label: "Disable the node's machine", hint: 'The machine or generator, depending on the node.', default: null},
 		{action: 'graph.removeItem', group: 'graph', label: 'Remove the product or input from the request', default: null},
 		{action: 'graph.convertNodeType', group: 'graph', label: 'Convert node type', hint: 'Resource to input and back, byproduct to product and back.', default: null},
+		{action: 'graph.findNode', group: 'graph', label: 'Find a node', hint: 'Press again to go to the next match.', keywords: 'search', default: {key: 'f', ctrl: true}},
+		{action: 'graph.selectAll', group: 'graph', label: 'Select all nodes', default: {key: 'a', ctrl: true}},
 
 		{action: 'planner.calculate', group: 'planner', label: 'Calculate the plan', default: {key: 'Enter', ctrl: true}},
 		{action: 'planner.rearrange', group: 'planner', label: 'Rearrange the graph', default: {key: 'r'}},
 		{action: 'planner.undo', group: 'planner', label: 'Undo', default: {key: 'z', ctrl: true}},
 		{action: 'planner.redo', group: 'planner', label: 'Redo', default: {key: 'z', ctrl: true, shift: true}},
+		{action: 'planner.redoAlt', group: 'planner', label: 'Redo (second key)', default: HotkeyCatalog.isMac() ? null : {key: 'y', ctrl: true}},
+		{action: 'planner.cancel', group: 'planner', label: 'Cancel the calculation', hint: 'Escape also cancels while it is calculating.', default: null},
 		{action: 'planner.zoomIn', group: 'planner', label: 'Zoom in', default: {key: '+', ctrl: true}},
 		{action: 'planner.zoomOut', group: 'planner', label: 'Zoom out', default: {key: '-', ctrl: true}},
 		{action: 'planner.zoomFit', group: 'planner', label: 'Fit the graph to the screen', default: {key: 'f'}},
 		{action: 'planner.export', group: 'planner', label: 'Export the graph as an image', default: {key: 'e'}},
 		{action: 'planner.lockLayout', group: 'planner', label: 'Freeze or unfreeze the layout', default: {key: 'l', shift: true}},
 
-		{action: 'calculator.request', group: 'calculator', label: 'Request', default: {key: '1'}},
+		{action: 'calculator.request', group: 'calculator', label: 'Goals', keywords: 'output request production', default: {key: '1'}},
 		{action: 'calculator.resources', group: 'calculator', label: 'Resources', default: {key: '2'}},
 		{action: 'calculator.recipes', group: 'calculator', label: 'Recipes', default: {key: '3'}},
 		{action: 'calculator.machines', group: 'calculator', label: 'Machines', default: {key: '4'}},
 		{action: 'calculator.input', group: 'calculator', label: 'Input', default: {key: '5'}},
 		{action: 'calculator.byproducts', group: 'calculator', label: 'Byproducts', default: {key: '6'}},
-		{action: 'calculator.power', group: 'calculator', label: 'Power', default: {key: '7'}},
+		{action: 'calculator.power', group: 'calculator', label: 'Generators', keywords: 'power fuel', default: {key: '7'}},
 		{action: 'calculator.sink', group: 'calculator', label: 'Sink', default: {key: '8'}},
 		{action: 'calculator.sloops', group: 'calculator', label: 'Sloops', default: {key: '9'}},
 		{action: 'calculator.overclocking', group: 'calculator', label: 'Overclocking', default: {key: '0'}},
@@ -56,14 +61,15 @@ export class HotkeyCatalog
 		{action: 'panel.power', group: 'panels', label: 'Results: Power', default: {key: '5', alt: true}},
 		{action: 'panel.items', group: 'panels', label: 'Results: Items', default: {key: '6', alt: true}},
 		{action: 'panel.buildCost', group: 'panels', label: 'Results: Build cost', default: {key: '7', alt: true}},
-		{action: 'panel.plannerSettings', group: 'panels', label: 'Plan layout', default: {key: '8', alt: true}},
+		{action: 'panel.plannerSettings', group: 'panels', label: 'Layout options (Rearrange ▾)', default: {key: '8', alt: true}},
 		{action: 'panel.codex', group: 'panels', label: 'Codex', default: {key: '9', alt: true}},
 		{action: 'panel.help', group: 'panels', label: 'Help', default: {key: '0', alt: true}},
 		{action: 'panel.map', group: 'panels', label: 'Map', default: {key: 'm', ctrl: true}},
 
-		{action: 'plans.newPlan', group: 'plans', label: 'New plan', default: {key: 'n', ctrl: true}},
-		{action: 'plans.newFolder', group: 'plans', label: 'New folder', default: {key: 'n', ctrl: true, shift: true}},
-		{action: 'plans.rename', group: 'plans', label: 'Rename the open plan or folder', default: {key: 'F2', shift: true}},
+		// Browsers keep Ctrl+N and Ctrl+Shift+N for new windows and never pass them to the page; the desktop app gets them.
+		{action: 'plans.newPlan', group: 'plans', label: 'New plan', default: DesktopBridge.detected() ? {key: 'n', ctrl: true} : {key: 'n'}},
+		{action: 'plans.newFolder', group: 'plans', label: 'New folder', default: DesktopBridge.detected() ? {key: 'n', ctrl: true, shift: true} : {key: 'n', shift: true}},
+		{action: 'plans.rename', group: 'plans', label: 'Rename the open plan or folder', default: {key: 'F2'}},
 		{action: 'plans.clone', group: 'plans', label: 'Clone the open plan or folder', default: {key: 'd', ctrl: true}},
 		{action: 'plans.share', group: 'plans', label: 'Share the open plan or folder', default: {key: 's', ctrl: true, shift: true}},
 		{action: 'plans.delete', group: 'plans', label: 'Delete the open plan or folder', default: {key: 'Delete', ctrl: true}},
@@ -73,11 +79,19 @@ export class HotkeyCatalog
 		{action: 'plans.exportFile', group: 'plans', label: 'Export the open plan or folder to a file', hint: 'With nothing open, all plans are offered.', default: {key: 'e', ctrl: true}},
 		{action: 'plans.importOldTools', group: 'plans', label: 'Import from the old Satisfactory Tools', default: {key: 'i', alt: true}},
 
-		{action: 'app.search', group: 'app', label: 'Search', default: {key: 'q', ctrl: true}},
-		{action: 'app.settings', group: 'app', label: 'Open settings', default: {key: '/'}},
+		{action: 'app.search', group: 'app', label: 'Search', hint: 'Also finds pages, settings and actions.', keywords: 'command palette find', default: {key: 'k', ctrl: true}},
+		{action: 'app.searchSlash', group: 'app', label: 'Search (second key)', default: {key: '/'}},
+		{action: 'app.searchAlt', group: 'app', label: 'Search (third key)', default: {key: 'q', ctrl: true}},
+		{action: 'app.shortcuts', group: 'app', label: 'Show keyboard shortcuts', keywords: 'hotkeys keys cheat sheet', default: {key: '?'}},
+		{action: 'app.settings', group: 'app', label: 'Open settings', default: {key: ',', ctrl: true}},
 		{action: 'app.home', group: 'app', label: 'Go to the start page', default: null},
 		{action: 'app.back', group: 'app', label: 'Go back', hint: 'Follows the back link on the page, like "Back to planner".', default: {key: 'Escape'}},
 	];
+
+	private static isMac(): boolean
+	{
+		return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+	}
 
 	public static readonly GROUPS: {group: HotkeyGroup; label: string; description: string}[] = [
 		{group: 'graph', label: 'Canvas', description: 'Act on the selected nodes.'},

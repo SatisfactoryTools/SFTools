@@ -4,6 +4,9 @@
 	} @else if (state.flatResults().length === 0) {
 		<p class="text-secondary small mb-0">Nothing in the {{ state.scopeLabel() }} matches &ldquo;{{ state.query() }}&rdquo;@if (state.modFilter.active()) { among the selected mods}.</p>
 	} @else {
+		@if (state.correctedQuery(); as corrected) {
+			<p class="text-secondary small mb-2">Showing results for <em class="text-light">{{ corrected }}</em></p>
+		}
 		@for (group of state.groups(); track group.label) {
 			@if (state.groups().length > 1) {
 				<div class="text-secondary small text-uppercase mt-2 mb-1">{{ group.label }}</div>
@@ -17,7 +20,7 @@
 					>
 						<span class="result-icons">
 							@for (icon of result.icons; track $index) {
-								<game-icon [hash]="icon" [size]="24" [alt]="result.name"></game-icon>
+								<game-icon [hash]="icon" [size]="24"></game-icon>
 							}
 						</span>
 						<span class="result-text">

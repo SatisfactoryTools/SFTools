@@ -6,7 +6,7 @@
 					#searchInput
 					class="form-control"
 					type="search"
-					placeholder="Search plans, items, recipes, versions, help&hellip;"
+					placeholder="Search items, plans, pages, settings&hellip;"
 					aria-label="Search everything"
 					autocomplete="off"
 					[value]="state.query()"
@@ -20,13 +20,16 @@
 		</div>
 		<!-- fitViewport: with the on-screen keyboard up the window keeps its height and the list would run on underneath it. -->
 		<div class="search-results" fitViewport [fitViewportReserve]="60" [fitViewportMin]="200" [fitViewportMax]="4000">
+			<search-status class="d-block pt-1" [state]="state"/>
 			@if (state.tooShort()) {
 				<div class="text-center text-muted py-5 px-3">
 					<fa-icon [icon]="faMagnifyingGlass" size="2x" class="d-block mb-3 opacity-50"></fa-icon>
-					Search your plans, items, recipes, buildings, versions and the help articles.
+					Search your plans, items, recipes, buildings, pages, settings and the help articles.
 				</div>
 			} @else if (state.results().length === 0) {
-				<div class="text-center text-muted py-5 px-3">No results for &ldquo;{{ state.query() }}&rdquo;</div>
+				@if (!state.loadingVersionData()) {
+					<div class="text-center text-muted py-5 px-3">No results for &ldquo;{{ state.query() }}&rdquo;</div>
+				}
 			} @else {
 				<search-result-list
 					class="py-1"
@@ -35,6 +38,7 @@
 					[large]="true"
 					(highlight)="state.setActiveResult($event)"
 					(select)="open($event)"
+					(openInNewTab)="openInNewTab($event)"
 				/>
 			}
 		</div>

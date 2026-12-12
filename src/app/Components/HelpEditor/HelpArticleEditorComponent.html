@@ -59,7 +59,7 @@
 						</div>
 						<div class="col-4">
 							<label class="form-label" for="article-position">Order</label>
-							<input id="article-position" type="number" class="form-control" [(ngModel)]="position">
+							<input id="article-position" numberInput integer class="form-control" [(ngModel)]="position">
 						</div>
 					</div>
 
@@ -97,7 +97,7 @@
 								<img [src]="imageUrl(image)" [alt]="image.fileName">
 								<span class="flex-grow-1 text-truncate small">{{ image.fileName }}</span>
 								<button type="button" class="btn btn-sm btn-outline-secondary" (click)="insertImage(image)">Insert</button>
-								<button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteImage(image)">
+								<button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete picture" (click)="deleteImage(image)">
 									<fa-icon [icon]="faTrash"></fa-icon>
 								</button>
 							</div>
@@ -146,7 +146,7 @@
 									<option [value]="section.id">{{ section.title }}</option>
 								}
 							</select>
-							<button type="button" class="btn btn-sm btn-outline-danger" (click)="removeTopic($index)">
+							<button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove topic" (click)="removeTopic($index)">
 								<fa-icon [icon]="faTrash"></fa-icon>
 							</button>
 						</div>

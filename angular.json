@@ -53,7 +53,11 @@
 							}
 						],
 						"styles": [
-							"src/styles/styles.scss"
+							{
+								"input": "src/styles/styles.scss",
+								"bundleName": "styles",
+								"inject": false
+							}
 						],
 						"scripts": [],
 						"webWorkerTsConfig": "tsconfig.worker.json",

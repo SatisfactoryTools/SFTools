@@ -1,171 +1,196 @@
 <div class="p-2 d-flex flex-column gap-2">
 
-	<info-note>The calculation keeps the total cost of the enabled goals as low as possible. Raw resource and input weights are set next to the resources and inputs themselves.</info-note>
-
-	@if (noneEnabled) {
-		<info-note kind="warning">
-			Enable at least one goal. Otherwise nothing can be calculated.
-			@if (inputsEnabled && !hasInputs) {
-				Input weights only matter when the plan has inputs.
-			}
-		</info-note>
-	}
-
-	<div class="card">
-		<div class="card-header py-1 px-2 fw-semibold">Goals</div>
-		<table class="table table-dark table-sm align-middle mb-0 table-stack">
-			<tbody>
-				<tr>
-					<td class="stack-full fw-semibold" style="width: 170px;"><span class="goal-name" [class.text-secondary]="!resourcesEnabled">Raw resources</span></td>
-					<td class="text-secondary stack-grow">
-						Cost of each unit mined.
-						<span class="d-block" [class.text-light]="resourcesEnabled">{{ resourcesSummary }}</span>
-					</td>
-					<td style="width: 100px;"><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('resources')">Change</button></td>
-				</tr>
-				<tr>
-					<td class="stack-full fw-semibold"><span class="goal-name" [class.text-secondary]="!inputsEnabled">Input weights</span></td>
-					<td class="text-secondary stack-grow">
-						Cost of each unit taken from an input.
-						<span class="d-block" [class.text-light]="inputsEnabled">{{ inputsSummary }}</span>
-					</td>
-					<td><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('input')">Change</button></td>
-				</tr>
-				<tr>
-					<td class="stack-full">
-						<div class="form-check mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="opt-power"
-								[checked]="powerEnabled"
-								(change)="togglePower()"
-							/>
-							<label class="form-check-label fw-semibold" for="opt-power">Power</label>
-						</div>
-					</td>
-					<td class="text-secondary stack-grow">Cost of 1 MW</td>
-					<td>
-						<input
-							type="number"
-							class="form-control form-control-sm bg-dark text-light border-secondary"
-							style="width: 90px;"
-							min="0"
-							step="any"
-							[disabled]="!powerEnabled"
-							[value]="powerWeight"
-							(change)="setPowerWeight(+$any($event.target).value)"
-						/>
-					</td>
-				</tr>
-				<tr>
-					<td class="stack-full">
-						<div class="form-check mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="opt-machines"
-								[checked]="machinesEnabled"
-								(change)="toggleMachines()"
-							/>
-							<label class="form-check-label fw-semibold" for="opt-machines">Machine count</label>
-						</div>
-					</td>
-					<td class="text-secondary stack-grow">Cost of 1 machine. Machines listed below use their own cost.</td>
-					<td>
-						<input
-							type="number"
-							class="form-control form-control-sm bg-dark text-light border-secondary"
-							style="width: 90px;"
-							min="0"
-							step="any"
-							[disabled]="!machinesEnabled"
-							[value]="machinesWeight"
-							(change)="setMachinesWeight(+$any($event.target).value)"
-						/>
-					</td>
-				</tr>
-			</tbody>
-		</table>
+	<div class="preset-cards" role="radiogroup" aria-label="Optimise for">
+		<div class="preset-title fw-semibold">Optimise for</div>
+		@for (preset of presets; track preset.id) {
+			<label class="preset-card" [class.active]="checkedPreset() === preset.id">
+				<input class="form-check-input" type="radio" name="optimise-for" [checked]="checkedPreset() === preset.id" (change)="choosePreset(preset.id)"/>
+				<span>
+					<span class="d-block fw-semibold">{{ preset.label }}</span>
+					<span class="d-block small text-secondary">{{ preset.description }}</span>
+				</span>
+			</label>
+		}
+		<label class="preset-card" [class.active]="checkedPreset() === 'custom'">
+			<input class="form-check-input" type="radio" name="optimise-for" [checked]="checkedPreset() === 'custom'" (change)="chooseCustom()"/>
+			<span>
+				<span class="d-block fw-semibold">Custom…</span>
+				<span class="d-block small text-secondary">Turn each goal on or off and set its cost yourself.</span>
+			</span>
+		</label>
 	</div>
 
-	<div class="card" [class.opacity-50]="!machinesEnabled">
-		<div class="card-header py-1 px-2 fw-semibold">Machine count</div>
-		<div class="card-body p-2">
-			@for (option of machineCountingOptions; track option.value) {
-				<div class="form-check">
-					<input
-						class="form-check-input"
-						type="radio"
-						name="machine-counting"
-						[id]="'machine-counting-' + option.value"
-						[checked]="machineCounting === option.value"
-						[disabled]="!machinesEnabled"
-						(change)="setMachineCounting(option.value)"
-					/>
-					<label class="form-check-label" [for]="'machine-counting-' + option.value">
-						{{ option.label }}
-						<span class="text-secondary">- {{ option.description }}</span>
-					</label>
-				</div>
-			}
-		</div>
-		<div class="border-top border-secondary px-2 pt-2 pb-1">
-			<div class="fw-semibold">Custom cost per machine <span class="fw-normal text-secondary">(optional)</span></div>
-			<div class="text-secondary">Add a machine to make it cost more or less than the rest, for example to prefer blenders over refineries.</div>
-		</div>
-		<table class="table table-dark table-sm align-middle mb-0 table-stack">
-			<thead>
-				<tr>
-					<th>Machine</th>
-					<th style="width: 100px;">Cost</th>
-					<th style="width: 36px;"></th>
-				</tr>
-			</thead>
-			<tbody>
-				@for (row of machineWeightRows; track $index; let i = $index) {
+	@if (checkedPreset() === 'custom') {
+
+		<info-note>The calculation keeps the total cost of the enabled goals as low as possible. Raw resource and input weights are set next to the resources and inputs themselves.</info-note>
+
+		@if (noneEnabled) {
+			<info-note kind="warning">
+				Enable at least one goal. Otherwise nothing can be calculated.
+				@if (inputsEnabled && !hasInputs) {
+					Input weights only matter when the plan has inputs.
+				}
+			</info-note>
+		}
+
+		<div class="card">
+			<div class="card-header py-1 px-2 fw-semibold">Goals</div>
+			<table class="table table-dark table-sm align-middle mb-0 table-stack">
+				<tbody>
+					<tr>
+						<td class="stack-full fw-semibold" style="width: 170px;"><span class="goal-name" [class.text-secondary]="!resourcesEnabled">Raw resources</span></td>
+						<td class="text-secondary stack-grow">
+							Cost of each unit mined.
+							<span class="d-block" [class.text-light]="resourcesEnabled">{{ resourcesSummary }}</span>
+						</td>
+						<td style="width: 100px;"><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('resources')">Change</button></td>
+					</tr>
+					<tr>
+						<td class="stack-full fw-semibold"><span class="goal-name" [class.text-secondary]="!inputsEnabled">Input weights</span></td>
+						<td class="text-secondary stack-grow">
+							Cost of each unit taken from an input.
+							<span class="d-block" [class.text-light]="inputsEnabled">{{ inputsSummary }}</span>
+						</td>
+						<td><button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="openTab('input')">Change</button></td>
+					</tr>
 					<tr>
 						<td class="stack-full">
-							<item-picker
-								[options]="machineWeightOptions"
-								[value]="row.machineClassName"
-								placeholder="- select machine -"
-								(valueChange)="onMachineWeightMachineChange(row, $event)"
-							></item-picker>
+							<div class="form-check mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="opt-power"
+									[checked]="powerEnabled"
+									(change)="togglePower()"
+								/>
+								<label class="form-check-label fw-semibold" for="opt-power">Power</label>
+							</div>
 						</td>
-						<td class="stack-grow">
+						<td class="text-secondary stack-grow">Cost of 1 MW</td>
+						<td>
 							<input
-								type="number"
+								numberInput
 								class="form-control form-control-sm bg-dark text-light border-secondary"
 								style="width: 90px;"
 								min="0"
-								step="any"
-								[disabled]="!machinesEnabled"
-								[value]="row.weight"
-								(change)="onMachineWeightChange(row, +$any($event.target).value)"
+								[disabled]="!powerEnabled"
+								aria-label="Cost of 1 MW"
+								[numberValue]="powerWeight"
+								(numberChange)="setPowerWeight($event)"
 							/>
 						</td>
+					</tr>
+					<tr>
+						<td class="stack-full">
+							<div class="form-check mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="opt-machines"
+									[checked]="machinesEnabled"
+									(change)="toggleMachines()"
+								/>
+								<label class="form-check-label fw-semibold" for="opt-machines">Machine count</label>
+							</div>
+						</td>
+						<td class="text-secondary stack-grow">Cost of 1 machine. Machines listed below use their own cost.</td>
 						<td>
-							<button
-								class="btn btn-sm btn-outline-danger px-2"
-								type="button"
+							<input
+								numberInput
+								class="form-control form-control-sm bg-dark text-light border-secondary"
+								style="width: 90px;"
+								min="0"
 								[disabled]="!machinesEnabled"
-								(click)="removeMachineWeightRow(i)"
-							><fa-icon [icon]="faXmark"></fa-icon></button>
+								aria-label="Cost of 1 machine"
+								[numberValue]="machinesWeight"
+								(numberChange)="setMachinesWeight($event)"
+							/>
 						</td>
 					</tr>
-				}
-			</tbody>
-		</table>
-		<div class="card-footer p-2">
-			<button class="btn btn-sm btn-outline-success w-100" type="button" [disabled]="!machinesEnabled" (click)="addMachineWeightRow()">
-				+ Add machine
-			</button>
+				</tbody>
+			</table>
 		</div>
-	</div>
 
-	@if (machinesEnabled && machineCounting === 'whole') {
-		<info-note kind="warning">Counting whole machines can make the calculation much slower on larger plans.</info-note>
+		<div class="card" [class.opacity-50]="!machinesEnabled">
+			<div class="card-header py-1 px-2 fw-semibold">Machine count</div>
+			<div class="card-body p-2">
+				@for (option of machineCountingOptions; track option.value) {
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="radio"
+							name="machine-counting"
+							[id]="'machine-counting-' + option.value"
+							[checked]="machineCounting === option.value"
+							[disabled]="!machinesEnabled"
+							(change)="setMachineCounting(option.value)"
+						/>
+						<label class="form-check-label" [for]="'machine-counting-' + option.value">
+							{{ option.label }}
+							<span class="text-secondary">- {{ option.description }}</span>
+						</label>
+					</div>
+				}
+			</div>
+			<div class="border-top border-secondary px-2 pt-2 pb-1">
+				<div class="fw-semibold">Custom cost per machine <span class="fw-normal text-secondary">(optional)</span></div>
+				<div class="text-secondary">Add a machine to make it cost more or less than the rest, for example to prefer blenders over refineries.</div>
+			</div>
+			<table class="table table-dark table-sm align-middle mb-0 table-stack">
+				<thead>
+					<tr>
+						<th>Machine</th>
+						<th style="width: 100px;">Cost</th>
+						<th style="width: 36px;"></th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (row of machineWeightRows; track $index; let i = $index) {
+						<tr>
+							<td class="stack-full">
+								<item-picker
+									[options]="machineWeightOptions"
+									[value]="row.machineClassName"
+									placeholder="- select machine -"
+									(valueChange)="onMachineWeightMachineChange(row, $event)"
+								></item-picker>
+							</td>
+							<td class="stack-grow">
+								<input
+									numberInput
+									class="form-control form-control-sm bg-dark text-light border-secondary"
+									style="width: 90px;"
+									min="0"
+									[disabled]="!machinesEnabled"
+									aria-label="Cost"
+									[numberValue]="row.weight"
+									(numberChange)="onMachineWeightChange(row, $event)"
+								/>
+							</td>
+							<td>
+								<button
+									class="btn btn-sm btn-row-remove px-2"
+									type="button"
+									[disabled]="!machinesEnabled"
+									aria-label="Remove"
+									(click)="removeMachineWeightRow(i)"
+								><fa-icon [icon]="faXmark"></fa-icon></button>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+			<div class="card-footer p-2">
+				<button class="btn btn-sm btn-outline-success w-100" type="button" [disabled]="!machinesEnabled" (click)="addMachineWeightRow()">
+					+ Add machine
+				</button>
+			</div>
+		</div>
+
+		@if (machinesEnabled && machineCounting === 'whole') {
+			<info-note kind="warning">Counting whole machines can make the calculation much slower on larger plans.</info-note>
+		}
+
 	}
 
 </div>

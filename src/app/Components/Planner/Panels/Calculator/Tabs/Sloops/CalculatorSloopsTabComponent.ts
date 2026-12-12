@@ -1,4 +1,5 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -12,7 +13,7 @@ import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 	selector: 'calculator-sloops-tab',
 	templateUrl: './CalculatorSloopsTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [GameIconComponent, InfoNoteComponent],
+	imports: [NumberInputDirective, GameIconComponent, InfoNoteComponent],
 })
 export class CalculatorSloopsTabComponent
 {

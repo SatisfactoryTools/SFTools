@@ -67,13 +67,12 @@
 			<aside class="card border-secondary side-card">
 				<div class="card-header">
 					<div class="fw-semibold">Sign in</div>
-					<div class="small text-secondary">Sync your plans, custom versions and settings between devices.</div>
+					<div class="small text-secondary">Keep your plans, versions and settings on every device.</div>
 				</div>
 				<div class="card-body">
 					<oauth-provider-buttons verb="Sign in with" returnUrl="/"></oauth-provider-buttons>
-					<info-note class="mt-2 side-note">Steam cannot create a new account. Sign in another way first, then connect Steam on your account page.</info-note>
-					<div class="text-center small mt-2">
-						<a routerLink="/auth/login" [queryParams]="{method: 'password'}">Sign in with username &amp; password</a>
+					<div class="small text-center mt-2">
+						<a routerLink="/auth/login">More ways to sign in</a>
 						<span class="text-secondary"> · </span>
 						<a routerLink="/auth/register">Create account</a>
 					</div>
@@ -96,10 +95,11 @@
 				</div>
 				<div class="card-body quick-links">
 					<a routerLink="/create-version">Create a custom version</a>
-					<a routerLink="/mods">Manage mods</a>
+					<a routerLink="/supported-mods">Supported mods</a>
 					<a routerLink="/account">Account &amp; sign-in methods</a>
 				</div>
-				<div class="card-footer d-flex justify-content-end">
+				<div class="card-footer d-flex justify-content-between align-items-center gap-2">
+					<a class="small text-secondary" routerLink="/mods">Write mod data</a>
 					<button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2" (click)="logout()">
 						<fa-icon [icon]="faRightFromBracket"></fa-icon> Sign out
 					</button>
@@ -114,12 +114,7 @@
 			<p>Pick the game version you play.</p>
 		</div>
 		@if (versionsFailed) {
-			<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
-				<span class="flex-grow-1">Could not load the game versions. The server may be updating. Try again in a minute, or check the <server-status-link [alert]="true"/>.</span>
-				<button type="button" class="btn btn-outline-light btn-sm flex-shrink-0" (click)="retryVersions()" [disabled]="versionsLoading">
-					{{ versionsLoading ? 'Trying…' : 'Try again' }}
-				</button>
-			</div>
+			<server-unreachable class="mb-3" what="the game versions" [retrying]="versionsLoading" (retry)="retryVersions()"/>
 		}
 		<div class="version-grid">
 			@for (version of publicVersions; track version.id) {
@@ -141,7 +136,7 @@
 			</div>
 			<div class="mods-strip-actions">
 				<a class="btn btn-sm btn-primary" routerLink="/supported-mods">See supported mods</a>
-				<a class="btn btn-sm btn-outline-light" routerLink="/supported-mods">Suggest a mod</a>
+				<a class="btn btn-sm btn-outline-light" routerLink="/supported-mods" fragment="suggest">Suggest a mod</a>
 			</div>
 		</div>
 		@if (modPreview.length > 0) {
@@ -188,10 +183,16 @@
 							<a [routerLink]="mapLink(featured, topic)">{{ topic.label }}</a>
 						}
 					</div>
-					<a class="btn btn-primary" [routerLink]="mapLink(featured)">
-						<fa-icon [icon]="faMap"></fa-icon>
-						Open the map
-					</a>
+					<div class="d-flex flex-wrap gap-2">
+						<a class="btn btn-primary" [routerLink]="mapLink(featured)">
+							<fa-icon [icon]="faMap"></fa-icon>
+							Open the map
+						</a>
+						<a class="btn btn-outline-light" [routerLink]="mapLink(featured)" [queryParams]="{open: 'save'}">
+							<fa-icon [icon]="faFileImport"></fa-icon>
+							Load your save
+						</a>
+					</div>
 				</div>
 			</div>
 		</section>

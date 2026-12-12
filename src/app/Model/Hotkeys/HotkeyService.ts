@@ -51,7 +51,7 @@ export class HotkeyService
 		return map;
 	});
 
-	private readonly handlers = new Map<HotkeyAction, (() => void)[]>();
+	private readonly handlers = new Map<HotkeyAction, (() => void | boolean)[]>();
 
 	private readonly sources: HotkeyItemSource[] = [];
 
@@ -81,7 +81,14 @@ export class HotkeyService
 		return label === '' ? '' : ` (${label})`;
 	}
 
-	public register(action: HotkeyAction, handler: () => void): HotkeyRegistration
+	public ariaShortcut(action: HotkeyAction | undefined): string | null
+	{
+		const binding = action === undefined ? null : this.binding(action);
+		return binding === null ? null : this.formatter.aria(binding);
+	}
+
+	/** A handler returning false passes the key on, so the browser does its own thing with it. */
+	public register(action: HotkeyAction, handler: () => void | boolean): HotkeyRegistration
 	{
 		const handlers = this.handlers.get(action) ?? [];
 		handlers.push(handler);
@@ -105,6 +112,18 @@ export class HotkeyService
 				}
 			},
 		};
+	}
+
+	/** 'ready' when pressing the key now would do something, 'disabled' when the action is here but cannot run, null when nothing answers it. */
+	public availability(action: HotkeyAction): 'ready' | 'disabled' | null
+	{
+		for (const source of this.sources) {
+			const item = source.hotkeyItems().find(candidate => candidate.hotkey === action);
+			if (item) {
+				return item.disabled ? 'disabled' : 'ready';
+			}
+		}
+		return (this.handlers.get(action) ?? []).length > 0 ? 'ready' : null;
 	}
 
 	public block(): HotkeyRegistration
@@ -152,8 +171,7 @@ export class HotkeyService
 		if (!handler) {
 			return false;
 		}
-		handler();
-		return true;
+		return handler() !== false;
 	}
 
 	private isTyping(): boolean

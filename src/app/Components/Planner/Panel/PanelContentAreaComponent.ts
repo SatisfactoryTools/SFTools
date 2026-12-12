@@ -2,7 +2,7 @@ import {AfterViewChecked, AfterViewInit, Component, ElementRef, Input, OnDestroy
 import {NgComponentOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
-import {faAnglesRight, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faAnglesRight, faDownLeftAndUpRightToCenter, faUpRightAndDownLeftFromCenter, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
@@ -10,6 +10,7 @@ import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutServi
 import {PanelSide} from '@src/Components/Planner/Panel/PanelSide';
 import {TabArrangement} from '@src/Components/Planner/Panel/TabArrangement';
 import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeasurer';
+import {PanelContentHeight} from '@src/Components/Planner/Panel/PanelContentHeight';
 
 @Component({
 	selector: 'panel-content-area',
@@ -53,7 +54,7 @@ import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeas
 			gap: 5px;
 			padding: 0 7px 0 12px;
 			border-right: 1px solid #263646;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 1rem;
 			cursor: grab;
 			white-space: nowrap;
@@ -84,7 +85,7 @@ import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeas
 			cursor: pointer;
 			flex: none;
 		}
-		.tab:hover .tab-close, .tab.active .tab-close { color: #9fb0c0; }
+		.tab:hover .tab-close, .tab.active .tab-close { color: var(--sf-muted); }
 		.tab-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
 		.tab-help {
 			display: flex;
@@ -93,6 +94,20 @@ import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeas
 			padding: 0 0.4rem;
 		}
 		.tab-overflow { display: flex; flex: none; }
+		.tab-maximize {
+			width: 30px;
+			flex: none;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			border: none;
+			background: transparent;
+			color: var(--sf-muted);
+			font-size: 12px;
+			cursor: pointer;
+		}
+		.tab-maximize:hover { background: rgba(255,255,255,0.05); color: #d5dde6; }
+		.maximized .resize-handle { display: none; }
 		.tab-more {
 			width: 30px;
 			display: flex;
@@ -101,7 +116,7 @@ import {TabOverflowMeasurer} from '@src/Components/Planner/Panel/TabOverflowMeas
 			border: none;
 			border-left: 1px solid #263646;
 			background: transparent;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 12px;
 			cursor: pointer;
 		}
@@ -151,12 +166,16 @@ export class PanelContentAreaComponent implements AfterViewInit, AfterViewChecke
 
 	public readonly faAnglesRight = faAnglesRight;
 	public readonly faXmark = faXmark;
+	public readonly faMaximize = faUpRightAndDownLeftFromCenter;
+	public readonly faRestore = faDownLeftAndUpRightToCenter;
 
 	public isResizing = false;
 
 	@ViewChild('tabbarEl') private tabbarRef?: ElementRef<HTMLElement>;
 	@ViewChild('measureEl') private measureRef?: ElementRef<HTMLElement>;
 	@ViewChild('helpEl', {read: ElementRef}) private helpRef?: ElementRef<HTMLElement>;
+	@ViewChild('maximizeEl') private maximizeRef?: ElementRef<HTMLElement>;
+	@ViewChild('scrollEl') private scrollRef?: ElementRef<HTMLElement>;
 
 	private readonly measurer = new TabOverflowMeasurer();
 	private resizeObserver: ResizeObserver | null = null;
@@ -230,7 +249,7 @@ export class PanelContentAreaComponent implements AfterViewInit, AfterViewChecke
 		if (!bar || !measure) return;
 		const widths = Array.from(measure.children).map(child => child.getBoundingClientRect().width);
 		// The help button takes a fixed slice of the bar, so only the rest is for tabs.
-		const available = bar.clientWidth - (this.helpRef?.nativeElement.offsetWidth ?? 0);
+		const available = bar.clientWidth - (this.helpRef?.nativeElement.offsetWidth ?? 0) - (this.maximizeRef?.nativeElement.offsetWidth ?? 0);
 		const previous = this.measuredSignal();
 		if (previous.available !== available || previous.widths.length !== widths.length || previous.widths.some((width, index) => width !== widths[index])) {
 			this.measuredSignal.set({widths, available});
@@ -249,6 +268,26 @@ export class PanelContentAreaComponent implements AfterViewInit, AfterViewChecke
 	public get tabs(): PanelDefinition[]
 	{
 		return this.layout.tabsFor(this.side);
+	}
+
+	public get maximized(): boolean
+	{
+		return this.layout.isMaximizedSide(this.side);
+	}
+
+	public toggleMaximized(): void
+	{
+		this.layout.toggleMaximizedSide(this.side);
+	}
+
+	/** Like autofit in a spreadsheet: only on request, never by itself, so the graph does not jump around. */
+	public fitToContent(): void
+	{
+		const scroll = this.scrollRef?.nativeElement;
+		if (this.side !== 'top' || !scroll) {
+			return;
+		}
+		this.layout.fitHeight({kind: 'side', side: 'top'}, PanelContentHeight.of(scroll));
 	}
 
 	public get borderClass(): string

@@ -2,14 +2,14 @@
 	@if (followedParent(); as parent) {
 		<info-note class="mb-2">
 			The size of this subplan follows "{{ parent.name }}": whenever "{{ parent.name }}" is calculated, these rates are changed to what it needs.
-			To keep your own rates, set its size to Fixed or Whole copies in the subplan node's Inspector.
+			To keep your own rates, set its size to Set count or Whole copies in the subplan node's Inspector.
 		</info-note>
 	}
 	<table class="table table-dark table-sm align-middle mb-2 table-stack">
 		<thead>
 			<tr>
 				<th>Item</th>
-				<th style="width: 300px;">Rate</th>
+				<th style="width: 400px;">Goal</th>
 				<th style="width: 36px;"></th>
 			</tr>
 		</thead>
@@ -17,74 +17,92 @@
 			@for (row of rows; track $index; let i = $index) {
 				<tr>
 					<td class="stack-full">
-						<item-picker
-							[options]="itemOptions"
-							[value]="row.itemClassName"
-							placeholder="- select item -"
-							(valueChange)="onItemChange(row, $event)"
-						></item-picker>
+						<div class="d-flex align-items-center gap-1">
+							<item-picker
+								class="flex-grow-1 min-w-0"
+								[options]="itemOptions"
+								[value]="row.itemClassName"
+								placeholder="- select item -"
+								(valueChange)="onItemChange(row, $event)"
+							></item-picker>
+							@if (hasCodexPage(row)) {
+								<a
+									class="btn btn-sm btn-link text-secondary px-1 flex-shrink-0 codex-row-link"
+									[codexPanelLink]="'items/' + row.itemClassName"
+									tooltip="Show in codex" container="body" placement="top"
+									aria-label="Show in codex"
+								><fa-icon [icon]="faBook"></fa-icon></a>
+							}
+						</div>
 					</td>
 					<td class="stack-grow">
-						<div class="input-group input-group-sm flex-nowrap">
-							@if (modeOf(row) === 'rate') {
-								@if (row.itemClassName === powerTargetClass) {
-									<input
-										type="number"
-										class="form-control form-control-sm bg-dark text-light border-secondary"
-										[name]="'rate-' + i"
-										[ngModel]="powerRateOf(row)"
-										(ngModelChange)="setPowerRate(row, $event)"
-										min="0"
-										step="any"
-									>
+						<div class="goal-cell">
+							<select
+								class="form-select form-select-sm bg-dark text-light border-secondary goal-select"
+								[name]="'goal-' + i"
+								aria-label="Goal"
+								[ngModel]="modeOf(row)"
+								(ngModelChange)="setMode(row, $event)"
+							>
+								<option value="rate">Make this much</option>
+								<option value="maximise" [disabled]="maximiseDisabled(row)">Make as much as possible</option>
+							</select>
+							<div class="input-group input-group-sm flex-nowrap goal-amount">
+								@if (modeOf(row) === 'rate') {
+									@if (row.itemClassName === powerTargetClass) {
+										<input
+											numberInput
+											class="form-control form-control-sm bg-dark text-light border-secondary"
+											[name]="'rate-' + i"
+											aria-label="Power"
+											data-rate-input
+											[precision]="followedParent() ? 'amount' : null"
+											[ngModel]="powerRateOf(row)"
+											(ngModelChange)="setPowerRate(row, $event)"
+											min="0"
+										>
+										<select
+											class="form-select bg-dark text-light border-secondary"
+											style="flex: 0 0 auto; width: auto;"
+											[name]="'unit-' + i"
+											aria-label="Unit"
+											[ngModel]="row.powerUnit ?? 'MW'"
+											(ngModelChange)="setPowerUnit(row, $event)"
+										>
+											<option value="MW">MW</option>
+											<option value="GW">GW</option>
+											<option value="TW">TW</option>
+										</select>
+									} @else {
+										<input
+											numberInput
+											class="form-control form-control-sm bg-dark text-light border-secondary"
+											[name]="'rate-' + i"
+											aria-label="Rate"
+											data-rate-input
+											[precision]="followedParent() ? 'amount' : null"
+											[(ngModel)]="row.ratePerMinute"
+											(ngModelChange)="sync()"
+											min="0"
+											negativeHint="To use up an item you already have, use the Input tab."
+										>
+										<span class="input-group-text bg-dark text-secondary border-secondary">{{ rateUnit(row.itemClassName) }}</span>
+									}
 								} @else {
-									<input
-										type="number"
-										class="form-control form-control-sm bg-dark text-light border-secondary"
-										[name]="'rate-' + i"
-										[(ngModel)]="row.ratePerMinute"
-										(ngModelChange)="sync()"
-										min="0"
-										step="any"
-									>
+									<span
+										class="input-group-text bg-dark text-secondary border-secondary flex-grow-1"
+										[tooltip]="achievedFor(row) === null ? 'Shown after the next calculation' : 'Result of the last calculation'"
+										container="body" placement="bottom"
+									>{{ achievedFor(row) ?? '?' }}</span>
 								}
-							} @else {
-								<span
-									class="input-group-text bg-dark text-secondary border-secondary flex-grow-1"
-									[title]="achievedFor(row) === null ? 'Shown after the next calculation' : 'Result of the last calculation'"
-								>{{ achievedFor(row) ?? '?' }}</span>
-							}
-							@if (row.itemClassName === powerTargetClass) {
-								<select
-									class="form-select bg-dark text-light border-secondary"
-									style="flex: 0 0 auto; width: auto;"
-									[name]="'mode-' + i"
-									[ngModel]="powerSelectionOf(row)"
-									(ngModelChange)="setPowerSelection(row, $event)"
-								>
-									<option value="MW">MW</option>
-									<option value="GW">GW</option>
-									<option value="TW">TW</option>
-									<option value="maximise" [disabled]="maximiseDisabled(row)">maximise</option>
-								</select>
-							} @else {
-								<select
-									class="form-select bg-dark text-light border-secondary"
-									style="flex: 0 0 auto; width: auto;"
-									[name]="'mode-' + i"
-									[ngModel]="modeOf(row)"
-									(ngModelChange)="setMode(row, $event)"
-								>
-									<option value="rate">{{ rateUnit(row.itemClassName) }}</option>
-									<option value="maximise" [disabled]="maximiseDisabled(row)">maximise</option>
-								</select>
-							}
+							</div>
 						</div>
 					</td>
 					<td>
 						<button
-							class="btn btn-sm btn-outline-danger px-2"
+							class="btn btn-sm btn-row-remove px-2"
 							type="button"
+							aria-label="Remove item"
 							(click)="removeRow(i)"
 						><fa-icon [icon]="faXmark"></fa-icon></button>
 					</td>
@@ -93,9 +111,16 @@
 		</tbody>
 	</table>
 
-	<button class="btn btn-sm btn-outline-success w-100" type="button" (click)="addRow()">
+	<button class="btn btn-sm btn-success w-100" type="button" (click)="addRow()">
 		+ Add Item
 	</button>
+
+	@if (showMapLimitsNote()) {
+		<info-note class="mt-2">
+			Limited only by every node on the map.
+			<button class="btn btn-link btn-sm p-0 align-baseline" type="button" (click)="openResources()">Set how much ore you have →</button>
+		</info-note>
+	}
 
 	@if (showSloopWarning) {
 		<info-note kind="warning" class="mt-2">

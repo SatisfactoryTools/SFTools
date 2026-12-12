@@ -1,45 +1,51 @@
 <div class="p-2 d-flex flex-column gap-2">
-	<div class="d-flex align-items-center gap-2 flex-wrap">
-		<div class="form-check mb-0" [tooltip]="weightsLock() ?? 'Count the cost of each unit mined. The calculation keeps the total cost as low as possible.'" container="body" placement="top">
-			<input
-				class="form-check-input"
-				type="checkbox"
-				id="resource-weights-enabled"
-				[checked]="weightsEnabled()"
-				[disabled]="weightsLock() !== null"
-				(change)="setWeightsEnabled($any($event.target).checked)"
-			/>
-			<label class="form-check-label text-nowrap" for="resource-weights-enabled">Resource weights</label>
-		</div>
-		@if (weightsLock() !== null) {
-			<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
-		}
-		<!-- container="body": the panel's overflow container would clip the menu. -->
-		<div class="btn-group" dropdown container="body" placement="bottom left" [isDisabled]="!weightsEnabled()">
-			<button
-				id="resource-weight-mode"
-				type="button"
-				class="btn btn-sm btn-outline-secondary dropdown-toggle"
-				aria-label="Resource weight mode"
-				[disabled]="!weightsEnabled()"
-				dropdownToggle
-			>{{ modeLabel }}</button>
-			<div *dropdownMenu class="dropdown-menu" style="width: 360px; max-width: calc(100vw - 32px);" role="menu">
-				@for (option of modeOptions; track option.mode) {
-					<button
-						type="button"
-						class="dropdown-item text-wrap"
-						role="menuitem"
-						[class.active]="option.mode === weightMode()"
-						(click)="setMode(option.mode)"
-					>
-						{{ option.label }}
-						<span class="d-block opacity-75 small">{{ option.description }}</span>
-					</button>
-				}
+	@if (weightsShown()) {
+		<div class="d-flex align-items-center gap-2 flex-wrap">
+			<div class="form-check mb-0" [tooltip]="weightsLock() ?? 'Count the cost of each unit mined. The calculation keeps the total cost as low as possible.'" container="body" placement="top">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					id="resource-weights-enabled"
+					[checked]="weightsEnabled()"
+					[disabled]="weightsLock() !== null"
+					(change)="setWeightsEnabled($any($event.target).checked)"
+				/>
+				<label class="form-check-label text-nowrap" for="resource-weights-enabled">Resource weights</label>
 			</div>
+			@if (weightsLock() !== null) {
+				<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
+			}
+			<!-- container="body": the panel's overflow container would clip the menu. -->
+			<div class="btn-group" dropdown container="body" placement="bottom left" [isDisabled]="!weightsEnabled()">
+				<button
+					id="resource-weight-mode"
+					type="button"
+					class="btn btn-sm btn-outline-secondary dropdown-toggle"
+					aria-label="Resource weight mode"
+					[disabled]="!weightsEnabled()"
+					dropdownToggle
+				>{{ modeLabel }}</button>
+				<div *dropdownMenu class="dropdown-menu" style="width: 360px; max-width: calc(100vw - 32px);" role="menu">
+					@for (option of modeOptions; track option.mode) {
+						<button
+							type="button"
+							class="dropdown-item text-wrap"
+							role="menuitem"
+							[class.active]="option.mode === weightMode()"
+							(click)="setMode(option.mode)"
+						>
+							{{ option.label }}
+							<span class="d-block opacity-75 small">{{ option.description }}</span>
+						</button>
+					}
+				</div>
+			</div>
+			<span class="small text-secondary">Higher weight = the calculation avoids using it.</span>
+			@if (!weightsForced()) {
+				<button type="button" class="btn btn-sm btn-link p-0 ms-auto text-decoration-none" (click)="toggleWeights()">Hide weights</button>
+			}
 		</div>
-	</div>
+	}
 
 	@if (poolStatus(); as statuses) {
 		<table class="table table-dark table-sm align-middle mb-0 table-stack">
@@ -48,7 +54,7 @@
 					<th>Raw resource</th>
 					<th class="text-end" style="width: 120px;">Folder limit</th>
 					<th class="text-end" style="width: 120px;">This plan</th>
-					@if (weightsEnabled()) {
+					@if (weightColumn()) {
 						<th class="text-end" style="width: 90px;">Weight</th>
 					}
 					<th style="width: 34%;">Share of the pool</th>
@@ -59,13 +65,13 @@
 					<tr [class.table-danger]="status.overUse" [class.resource-disabled]="status.disabled">
 						<td class="stack-full">
 							<span class="d-inline-flex align-items-center gap-2">
-								<game-icon [hash]="status.item.icon" [size]="20" [alt]="status.item.name"></game-icon>
+								<game-icon [hash]="status.item.icon" [size]="20"></game-icon>
 								{{ status.item.name }}<mod-label class="ms-1" [mod]="status.item.mod"/>
 							</span>
 						</td>
 						<td class="text-end text-nowrap" data-label="Folder limit"><item-rate [amount]="status.limit" [item]="status.item"></item-rate></td>
 						<td class="text-end text-nowrap" data-label="This plan" [class.text-danger]="status.overUse"><item-rate [amount]="status.usedByPlan" [item]="status.item"></item-rate></td>
-						@if (weightsEnabled()) {
+						@if (weightColumn()) {
 							<td class="text-end text-nowrap" data-label="Weight">{{ weightText(status.item.className) }}</td>
 						}
 						<td class="stack-full">
@@ -96,13 +102,39 @@
 			<span><span class="pool-legend pool-others"></span> other plans</span>
 			<span><span class="pool-legend pool-plan"></span> this plan</span>
 			<span><span class="pool-legend pool-free"></span> free</span>
+			@if (!weightsShown()) {
+				<button type="button" class="btn btn-sm btn-link p-0 ms-auto text-decoration-none" (click)="toggleWeights()">Show weights</button>
+			}
 		</div>
 	} @else {
-		@if (area()) {
+		@if (area(); as area) {
 			<info-note kind="warning">
-				<div class="mb-2">The limits are set from an area on the map. Remove the area to change them by hand. Weights can still be changed.</div>
+				<div class="mb-2">
+					The limits are set from an area on the map, counted from {{ area.freeOnly ? 'the free nodes inside it' : 'every node inside it' }}.
+					Remove the area to change them by hand. Weights can still be changed.
+				</div>
 				<div class="d-flex gap-2 flex-wrap">
 					<button type="button" class="btn btn-sm btn-outline-light" (click)="showArea()"><fa-icon [icon]="faMap"></fa-icon> Show on the map</button>
+					@if (worldNodesLoaded()) {
+						@if (game(); as game) {
+							<!-- container="body": the panel's overflow container would clip the menu. -->
+							<div class="btn-group" dropdown container="body" placement="bottom left">
+								<button type="button" class="btn btn-sm btn-outline-light dropdown-toggle" dropdownToggle><fa-icon [icon]="faRotate"></fa-icon> Recount the area</button>
+								<div *dropdownMenu class="dropdown-menu" style="min-width: 260px;" role="menu">
+									<button type="button" class="dropdown-item text-wrap" role="menuitem" [class.active]="!area.freeOnly" (click)="recountArea(false)">
+										Every node
+										<span class="d-block opacity-75 small">All the nodes inside the area.</span>
+									</button>
+									<button type="button" class="dropdown-item text-wrap" role="menuitem" [class.active]="area.freeOnly === true" (click)="recountArea(true)">
+										Only free nodes in "{{ gameName(game) }}"
+										<span class="d-block opacity-75 small">Leaves out the nodes that already have a miner in your game.</span>
+									</button>
+								</div>
+							</div>
+						} @else {
+							<button type="button" class="btn btn-sm btn-outline-light" tooltip="Count every node inside the area again" container="body" placement="top" (click)="recountArea(false)"><fa-icon [icon]="faRotate"></fa-icon> Recount the area</button>
+						}
+					}
 					<button type="button" class="btn btn-sm btn-outline-light" (click)="removeArea()"><fa-icon [icon]="faLockOpen"></fa-icon> Remove the area</button>
 				</div>
 			</info-note>
@@ -139,14 +171,37 @@
 					><fa-icon [icon]="faDrawPolygon"></fa-icon> Select from the map</button>
 				}
 				@if (mapLimits && area() === null) {
-					<button
-						type="button"
-						class="btn btn-sm btn-outline-info py-0 text-nowrap"
-						tooltip="Limit every resource to what the map can supply. Water stays unlimited."
-						container="body"
-						placement="top"
-						(click)="setFromMapLimits()"
-					><fa-icon [icon]="faMap"></fa-icon> Set from map limits</button>
+					<!-- container="body": the panel's overflow container would clip the menu. -->
+					<div class="btn-group" dropdown container="body" placement="bottom right">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-info py-0 text-nowrap"
+							tooltip="Limit every resource to what every node on the map gives. Water stays unlimited."
+							container="body"
+							placement="top"
+							(click)="setFromMapLimits()"
+						><fa-icon [icon]="faMap"></fa-icon> Set from map limits</button>
+						@if (worldNodesLoaded() && game(); as game) {
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-info py-0 dropdown-toggle dropdown-toggle-split"
+								aria-label="Other ways to set the limits from the map"
+								dropdownToggle
+							></button>
+							<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 260px;" role="menu">
+								<button type="button" class="dropdown-item text-wrap" role="menuitem" (click)="setFromMapLimits()">
+									Every node on the map
+								</button>
+								<button type="button" class="dropdown-item text-wrap" role="menuitem" (click)="setFromFreeNodes()">
+									Only free nodes in "{{ gameName(game) }}"
+									<span class="d-block opacity-75 small">Leaves out the nodes that already have a miner in your game.</span>
+								</button>
+							</div>
+						}
+					</div>
+				}
+				@if (!weightsShown()) {
+					<button type="button" class="btn btn-sm btn-outline-secondary py-0 text-nowrap" tooltip="How much each resource costs the calculation" container="body" placement="top" (click)="toggleWeights()">Show weights</button>
 				}
 			</span>
 		</div>
@@ -156,7 +211,7 @@
 					<th style="width: 32px;"></th>
 					<th>Raw resource</th>
 					<th style="width: 260px;">Limit</th>
-					@if (weightsEnabled()) {
+					@if (weightColumn()) {
 						<th style="width: 120px;">Weight</th>
 					}
 					@if (folderUsage() !== null) {
@@ -186,22 +241,22 @@
 						</td>
 						<td class="stack-grow">
 							<span class="d-inline-flex align-items-center gap-2">
-								<game-icon [hash]="iconHash(row.className)" [size]="20" [alt]="row.name"></game-icon>
+								<game-icon [hash]="iconHash(row.className)" [size]="20"></game-icon>
 								{{ row.name }}<mod-label class="ms-1" [of]="row.className"/>
 							</span>
 						</td>
 						<td class="stack-grow" data-label="Limit">
 							<div class="input-group input-group-sm flex-nowrap">
 								<input
-									type="number"
+									numberInput
 									class="form-control form-control-sm bg-dark text-light border-secondary"
 									[name]="'limit-' + row.className"
+									[attr.aria-label]="'Limit for ' + row.name"
 									[ngModel]="row.infinite ? null : row.limit"
 									(ngModelChange)="row.limit = $event ?? 0; sync()"
 									[disabled]="row.infinite || !row.enabled || area() !== null"
 									[placeholder]="row.infinite ? 'unlimited' : ''"
 									min="0"
-									step="any"
 								>
 								<span class="input-group-text unit-addon bg-dark text-secondary border-secondary">{{ rateUnit(row.className) }}</span>
 								<button
@@ -216,19 +271,19 @@
 								>∞</button>
 							</div>
 						</td>
-						@if (weightsEnabled()) {
+						@if (weightColumn()) {
 							<td class="weight-cell" data-label="Weight">
 								@if (manual) {
 									<input
-										type="number"
+										numberInput
 										class="form-control form-control-sm bg-dark text-light border-secondary"
 										style="min-width: 90px;"
 										[name]="'weight-' + row.className"
+										[attr.aria-label]="'Weight for ' + row.name"
 										[(ngModel)]="row.weight"
 										(ngModelChange)="sync()"
 										[disabled]="!row.enabled"
 										min="0"
-										step="any"
 									>
 								} @else {
 									<span class="text-nowrap">{{ weightText(row.className) }}</span>

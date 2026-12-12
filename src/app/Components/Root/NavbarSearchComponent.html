@@ -4,31 +4,41 @@
 		#searchInput
 		class="form-control w-100"
 		type="search"
-		placeholder="Search plans, items, recipes, versions, help&hellip;"
+		placeholder="Search items, plans, pages, settings, actions&hellip;"
 		aria-label="Search everything"
 		autocomplete="off"
+		[attr.aria-keyshortcuts]="ariaShortcut()"
 		[value]="state.query()"
 		(input)="onInput($event)"
 		(focus)="onFocus()"
 		(blur)="onBlur()"
 		(keydown)="onKeydown($event)"
 	/>
+	@if (shortcutLabel(); as shortcut) {
+		@if (state.query() === '') {
+			<kbd class="search-shortcut" aria-hidden="true">{{ shortcut }}</kbd>
+		}
+	}
 	@if (showResults) {
 		<div
 			class="position-absolute bg-dark border border-secondary rounded shadow mt-1 py-1 w-100"
 			style="z-index: 1060; left: 0;"
 			fitViewport [fitViewportReserve]="120" [fitViewportMax]="520"
 		>
+			<search-status [state]="state"/>
 			@if (state.tooShort()) {
 				<div class="px-3 py-2 text-muted small">Start typing to search&hellip;</div>
 			} @else if (state.results().length === 0) {
-				<div class="px-3 py-2 text-muted small">No results for &ldquo;{{ state.query() }}&rdquo;</div>
+				@if (!state.loadingVersionData()) {
+					<div class="px-3 py-2 text-muted small">No results for &ldquo;{{ state.query() }}&rdquo;</div>
+				}
 			} @else {
 				<search-result-list
 					[results]="state.results()"
 					[active]="state.activeResult()"
 					(highlight)="state.setActiveResult($event)"
 					(select)="open($event)"
+					(openInNewTab)="openInNewTab($event)"
 				/>
 			}
 		</div>

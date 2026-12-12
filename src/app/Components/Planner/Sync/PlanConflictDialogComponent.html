@@ -1,0 +1,27 @@
+@if (planManager.syncConflict()) {
+	<app-modal [padded]="true" [sheetOnPhone]="true" [closeOnBackdrop]="false" [closeOnEscape]="false">
+		<div class="conflict-card card" role="alertdialog" aria-modal="true" aria-labelledby="plan-conflict-title">
+			<div class="card-header d-flex align-items-center gap-2">
+				<fa-icon [icon]="faCodeCompare" class="text-info"></fa-icon>
+				<span id="plan-conflict-title" class="fw-semibold">This plan was changed somewhere else</span>
+			</div>
+			<div class="card-body">
+				<p class="mb-3">&ldquo;{{ name() }}&rdquo; was saved from another tab or device after you opened it here. Your latest changes here are not saved yet. Which version do you want?</p>
+				<div class="d-flex flex-column gap-2">
+					<button type="button" class="btn btn-secondary choice" (click)="choose('remote')">
+						Use the newer version
+						<small>Your changes here are dropped.</small>
+					</button>
+					<button type="button" class="btn btn-secondary choice" (click)="choose('local')">
+						Keep mine
+						<small>The other changes are replaced with yours.</small>
+					</button>
+					<button type="button" class="btn btn-primary choice" focusOnInit (click)="choose('both')">
+						Keep both
+						<small>Yours is saved as &ldquo;{{ name() }} (this device)&rdquo;.</small>
+					</button>
+				</div>
+			</div>
+		</div>
+	</app-modal>
+}

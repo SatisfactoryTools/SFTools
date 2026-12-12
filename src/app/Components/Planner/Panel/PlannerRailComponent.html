@@ -2,8 +2,9 @@
 	<button
 		class="rail-btn"
 		[class.active]="layout.isOpen(panel.id)"
+		[attr.aria-pressed]="layout.isOpen(panel.id)"
 		type="button"
-		[tooltip]="panel.label + hotkeys.suffix(panel.hotkey)"
+		[tooltip]="panel.label + hotkeys.suffix(panel.hotkey)" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut(panel.hotkey)"
 		placement="right"
 		(click)="layout.toggleFromRail(panel.id)"
 	><fa-icon [icon]="panel.icon"></fa-icon></button>
@@ -14,7 +15,7 @@
 <button
 	class="rail-btn rail-btn-new"
 	type="button"
-	[tooltip]="'New plan' + hotkeys.suffix('plans.newPlan')"
+	[tooltip]="'New plan' + hotkeys.suffix('plans.newPlan')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('plans.newPlan')"
 	placement="right"
 	(click)="planCreator.createPlan()"
 ><fa-icon [icon]="faPlus"></fa-icon></button>
@@ -22,6 +23,7 @@
 	<button
 		class="rail-btn rail-btn-accent"
 		type="button"
+		aria-label="Share"
 		[disabled]="shareDialog.activeTarget() === null"
 		(click)="shareDialog.openActive()"
 	>@if (shareDialog.working()) {<span class="spinner-border share-spinner" role="status" aria-label="Making the link"></span>} @else {<fa-icon [icon]="faShareNodes"></fa-icon>}</button>

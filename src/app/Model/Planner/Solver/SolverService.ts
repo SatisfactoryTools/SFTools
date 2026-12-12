@@ -1,4 +1,4 @@
-import {Injectable, OnDestroy} from '@angular/core';
+import {Injectable, OnDestroy, Signal, signal} from '@angular/core';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {HighsSolution} from '@src/Model/Planner/Solver/HighsSolution';
@@ -23,6 +23,10 @@ export class SolverService implements OnDestroy
 	private readonly queue: SolverJob[] = [];
 	private activeJob: SolverJob | null = null;
 	private nextId = 0;
+
+	/** True while a calculation waits for the calculation engine to download (only ever the first one). */
+	private readonly preparingSignal = signal(false);
+	public readonly preparing: Signal<boolean> = this.preparingSignal.asReadonly();
 
 	public constructor()
 	{
@@ -75,12 +79,14 @@ export class SolverService implements OnDestroy
 		}
 		if (message.type === 'progress') {
 			job.stage = message.stage;
+			this.preparingSignal.set(message.stage === 'loading');
 			if (message.stage === 'solving') {
 				job.startTimer(job.solveTimeoutMs, () => this.timeOut(job));
 			}
 			return;
 		}
 		this.activeJob = null;
+		this.preparingSignal.set(false);
 		if (message.error !== null) {
 			job.fail(new Error(message.error));
 		} else {
@@ -128,6 +134,7 @@ export class SolverService implements OnDestroy
 			return;
 		}
 		this.activeJob = null;
+		this.preparingSignal.set(false);
 		if (job.stage === 'solving') {
 			this.restartWorker();
 		} else {
@@ -152,6 +159,7 @@ export class SolverService implements OnDestroy
 			console.error('[SolverWorker] Worker crashed:', event.message, event);
 			const job = this.activeJob;
 			this.activeJob = null;
+			this.preparingSignal.set(false);
 			this.restartWorker();
 			job?.fail(new Error(`The calculation crashed: ${event.message}`));
 			this.runNext();

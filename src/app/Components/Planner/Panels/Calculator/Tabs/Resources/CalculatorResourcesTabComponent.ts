@@ -1,13 +1,21 @@
-import {Component, OnDestroy, ChangeDetectionStrategy, Signal, computed} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy, Optional, Signal, computed} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faDrawPolygon, faLink, faLockOpen, faMap} from '@fortawesome/free-solid-svg-icons';
+import {faDrawPolygon, faLink, faLockOpen, faMap, faRotate} from '@fortawesome/free-solid-svg-icons';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
+import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
+import {PlanHistoryService} from '@src/Components/Planner/PlanHistoryService';
+import {Game} from '@src/Model/Game/Game';
+import {GameLabels} from '@src/Model/Game/GameLabels';
+import {GameManager} from '@src/Model/Game/GameManager';
+import {ResourceAreaCalculator} from '@src/Model/Map/ResourceAreaCalculator';
+import {WorldNodesManager} from '@src/Model/Map/WorldNodesManager';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {ItemRateComponent} from '@src/Components/Common/ItemRateComponent';
@@ -34,7 +42,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 	selector: 'calculator-resources-tab',
 	templateUrl: './CalculatorResourcesTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, FaIconComponent, FormsModule, BsDropdownModule, GameIconComponent, ItemRateComponent, AppTooltipDirective, InfoNoteComponent],
+	imports: [NumberInputDirective, ModLabelComponent, FaIconComponent, FormsModule, BsDropdownModule, GameIconComponent, ItemRateComponent, AppTooltipDirective, InfoNoteComponent],
 	styles: [`
 		tr.resource-row { cursor: pointer; }
 		tr.resource-row:hover > td { background-color: rgba(255, 255, 255, 0.04); }
@@ -66,6 +74,9 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	public readonly faLockOpen = faLockOpen;
 	public readonly faLink = faLink;
 	public readonly faMap = faMap;
+	public readonly faRotate = faRotate;
+
+	private static readonly WEIGHTS_SECTION = 'resources.weights';
 
 	public rows: ResourceLimitRow[] = [];
 
@@ -108,6 +119,18 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 		return settings && data ? this.weightResolver.resolve(settings, this.limitsInForce(), data) : {};
 	});
 
+	/** Manual weights and a switched-off goal are the plan's own choices, so they always show. */
+	public readonly weightsForced: Signal<boolean> = computed(() => this.weightMode() === 'manual' || !this.weightsEnabled());
+
+	public readonly weightsShown: Signal<boolean> = computed(() =>
+		this.weightsForced() || this.collapsedSections.isOpen(CalculatorResourcesTabComponent.WEIGHTS_SECTION, false));
+
+	public readonly weightColumn: Signal<boolean> = computed(() => this.weightsShown() && this.weightsEnabled());
+
+	public readonly game: Signal<Game | null>;
+
+	public readonly worldNodesLoaded: Signal<boolean> = computed(() => this.worldNodes.nodes() !== null);
+
 	private loadedKey: string | null = null;
 	private readonly subscription = new Subscription();
 
@@ -121,9 +144,16 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 		private readonly panelLayout: PanelLayoutService,
 		private readonly mapPanelRequests: MapPanelRequests,
 		public readonly rateFormatter: RateFormatter,
+		private readonly collapsedSections: CollapsedSectionsService,
+		private readonly games: GameManager,
+		private readonly gameLabels: GameLabels,
+		private readonly worldNodes: WorldNodesManager,
+		private readonly areaCalculator: ResourceAreaCalculator,
+		@Optional() private readonly history: PlanHistoryService | null,
 	)
 	{
 		this.weightsEnabled = goals.rawResources;
+		this.game = games.activeGame;
 		this.loadFrom(this.planManager.activeSettings());
 
 		this.subscription.add(
@@ -139,6 +169,16 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	public get manual(): boolean
 	{
 		return this.weightMode() === 'manual';
+	}
+
+	public toggleWeights(): void
+	{
+		this.collapsedSections.toggle(CalculatorResourcesTabComponent.WEIGHTS_SECTION, false);
+	}
+
+	public gameName(game: Game): string
+	{
+		return this.gameLabels.name(game);
 	}
 
 	public setWeightsEnabled(enabled: boolean): void
@@ -237,6 +277,52 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 	{
 		const limits = this.mapLimits;
 		if (!limits || this.area() !== null) return;
+		this.applyLimits(limits);
+		this.history?.note('Set the limits from every node on the map');
+		this.sync();
+	}
+
+	/** One-off: the limits and geothermal generators stay as counted now, whatever happens in the game later. */
+	public setFromFreeNodes(): void
+	{
+		const limits = this.mapLimits;
+		const world = this.worldNodes.nodes();
+		const data = this.versionManager.activeVersionData();
+		const game = this.game();
+		const settings = this.planManager.activeSettings();
+		if (!limits || world === null || data === null || game === null || settings === null || this.area() !== null) return;
+		const summary = this.areaCalculator.freeWorldSummary(world, data, this.games.taken());
+		const free = {...limits};
+		summary.limits.forEach((limit, className) => {
+			if (limit !== null) {
+				free[className] = limit;
+			}
+		});
+		this.applyLimits(free);
+		this.history?.note(`Set the limits from the free nodes in "${this.gameName(game)}"`);
+		this.sync({geothermalGenerators: this.areaCalculator.capGeysers(settings.geothermalGenerators, summary.geysers)});
+	}
+
+	public recountArea(freeOnly: boolean): void
+	{
+		const settings = this.planManager.activeSettings();
+		const area = this.area();
+		const world = this.worldNodes.nodes();
+		const data = this.versionManager.activeVersionData();
+		if (settings === null || area === null || world === null || data === null) return;
+		const counted = this.areaCalculator.recount(
+			{...settings, resourceArea: {points: area.points, waterWells: area.waterWells, ...(freeOnly ? {freeOnly: true} : {})}},
+			world,
+			data,
+			this.games.taken(),
+		);
+		const game = this.game();
+		this.history?.note(freeOnly && game !== null ? `Counted the area again, only free nodes in "${this.gameName(game)}"` : 'Counted the area again, every node');
+		this.planManager.updateActiveSettings(counted);
+	}
+
+	private applyLimits(limits: Record<string, number>): void
+	{
 		this.rows.forEach(row => {
 			const limit = row.className === SpecialClasses.WaterItem ? undefined : limits[row.className];
 			row.infinite = limit === undefined;
@@ -244,7 +330,6 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 				row.limit = limit;
 			}
 		});
-		this.sync();
 	}
 
 	public toggleInfinite(row: ResourceLimitRow): void
@@ -274,7 +359,7 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 		this.setEnabled(row, !row.enabled);
 	}
 
-	public sync(): void
+	public sync(extra: Partial<PlanSettings> = {}): void
 	{
 		const settings = this.planManager.activeSettings();
 		if (!settings) return;
@@ -297,6 +382,7 @@ export class CalculatorResourcesTabComponent implements OnDestroy
 			disabledResources: disabled.length > 0 ? disabled.sort() : undefined,
 			// Only manual mode stores weights; the other modes derive them.
 			resourceWeights: this.manual ? weights : undefined,
+			...extra,
 		};
 		this.loadedKey = this.key(updated);
 		this.planManager.updateActiveSettings(updated);

@@ -28,7 +28,7 @@ import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService'
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			font-size: 0.85rem;
 			flex-shrink: 0;
 		}

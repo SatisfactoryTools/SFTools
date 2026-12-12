@@ -52,8 +52,7 @@ export class EdgeContextMenu extends PlannerContextMenu
 		];
 		return [
 			...inspectorButtons,
-			this.amountItem('Minimise', faCompress, this.minimise),
-			this.amountItem('Maximise', faExpand, this.maximise),
+			...this.amountItems(),
 			{
 				label: 'Delete connection',
 				icon: faTrashCan,
@@ -63,17 +62,25 @@ export class EdgeContextMenu extends PlannerContextMenu
 		];
 	}
 
-	private amountItem(fallbackLabel: string, icon: ContextMenuItem['icon'], action: EdgeAmountAction | null): ContextMenuItem
+	/** Only the ones that would change the amount are listed. */
+	private amountItems(): ContextMenuItem[]
+	{
+		const items: ContextMenuItem[] = [];
+		if (this.minimise !== null) {
+			items.push(this.amountItem(faCompress, this.minimise));
+		}
+		if (this.maximise !== null) {
+			items.push(this.amountItem(faExpand, this.maximise));
+		}
+		return items;
+	}
+
+	private amountItem(icon: ContextMenuItem['icon'], action: EdgeAmountAction): ContextMenuItem
 	{
 		return {
-			label: action?.label ?? fallbackLabel,
+			label: action.label,
 			icon,
-			disabled: action === null,
-			action: () => {
-				if (action) {
-					this.actions.requestEdgeAmount({edge: this.edge, amount: action.amount});
-				}
-			},
+			action: () => this.actions.requestEdgeAmount({edge: this.edge, amount: action.amount}),
 		};
 	}
 

@@ -19,7 +19,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 export class GraphTooltipPresenter
 {
 
-	public static readonly INDICATOR_SELECTOR = '.pn-lock, .pn-input-warning, .pn-output-warning, .pn-capacity-warning';
+	public static readonly INDICATOR_SELECTOR = '.pn-badge';
 
 	public constructor(
 		private readonly versionManager: VersionManager,
@@ -50,20 +50,25 @@ export class GraphTooltipPresenter
 	/** For one of the indicators matched by INDICATOR_SELECTOR; null when there is nothing to tell. */
 	public indicatorTooltip(indicator: Element, node: Node, warnings: GraphNodeWarnings | undefined): NodeTooltipContent | null
 	{
-		if (indicator.classList.contains('pn-lock')) {
+		const badge = indicator.closest('.pn-badge') ?? indicator;
+		if (badge.classList.contains('pn-badge-lock')) {
 			return this.lockTooltip(node);
+		}
+		if (badge.classList.contains('pn-badge-done')) {
+			return {title: `${node.getDisplayName()} - done`, lines: ['Marked as done.', 'Unmark it from the right-click menu.']};
+		}
+		if (badge.classList.contains('pn-badge-sloop')) {
+			return this.sloopTooltip(node);
 		}
 		if (!warnings) {
 			return null;
 		}
-		const [suffix, details]: [string, GraphWarningDetail[]] = indicator.classList.contains('pn-capacity-warning') ? ['machines', this.capacityDetails(warnings)]
-			: indicator.classList.contains('pn-input-warning') ? ['input', this.inputDetails(warnings)]
-			: ['output', this.outputDetails(warnings)];
+		const details = [...this.inputDetails(warnings), ...this.outputDetails(warnings), ...this.capacityDetails(warnings)];
 		if (details.length === 0) {
 			return null;
 		}
 		return {
-			title: `${node.getDisplayName()} - ${suffix}`,
+			title: `${node.getDisplayName()} - ${details.length === 1 ? 'problem' : `${details.length} problems`}`,
 			lines: details.map(detail => `${detail.title} - ${detail.text}`),
 		};
 	}
@@ -89,6 +94,15 @@ export class GraphTooltipPresenter
 		return {title: item?.name ?? port.itemClassName, lines: [line]};
 	}
 
+	private sloopTooltip(node: Node): NodeTooltipContent | null
+	{
+		if (!(node instanceof RecipeNode)) {
+			return null;
+		}
+		const sloops = node.groups.reduce((sum, group) => sum + group.machines * group.sloops, 0);
+		return {title: `${node.getDisplayName()} - sloops`, lines: [`Uses ${sloops} ${sloops === 1 ? 'sloop' : 'sloops'}.`]};
+	}
+
 	private lockTooltip(node: Node): NodeTooltipContent
 	{
 		if (node instanceof SubplanNode) {
@@ -98,10 +112,10 @@ export class GraphTooltipPresenter
 					'Subplans are always locked.',
 					...(node.idle
 						? ['Not used: the last calculation needed none of it.']
-						: node.buildCount > 1 ? [`Built ${node.buildCount} times here.`] : []),
+						: node.buildCount > 1 ? [`${node.buildCount} copies here.`] : []),
 					node.sizing === 'follows' ? 'Its size follows this plan.'
 						: node.sizing === 'copies' ? 'This plan picks how many copies to build.'
-						: 'Fixed size.',
+						: 'Its count is set by hand.',
 					'Double-click to open it.',
 				],
 			};

@@ -1,0 +1,13 @@
+<div class="d-flex align-items-center flex-wrap column-gap-2 row-gap-1">
+	<button type="button" class="btn btn-sm btn-success" (click)="make(true)">
+		<fa-icon [icon]="faIndustry" class="me-1"></fa-icon>Make this in a new plan
+	</button>
+	@if (target(); as target) {
+		@if (alreadyInPlan()) {
+			<span class="small text-secondary">Already in &ldquo;{{ planName() }}&rdquo;.</span>
+		} @else {
+			<button type="button" class="btn btn-sm btn-outline-light add-to" (click)="make(false)">Add to &ldquo;{{ planName() }}&rdquo;</button>
+		}
+	}
+	<span class="small text-secondary">Starts at 10 per minute.</span>
+</div>

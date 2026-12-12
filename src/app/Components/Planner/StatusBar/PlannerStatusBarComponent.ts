@@ -1,19 +1,25 @@
+import {CalculationStateBannerComponent} from '@src/Components/Planner/Failure/CalculationStateBannerComponent';
+import {PlanSyncStatusComponent} from '@src/Components/Planner/Sync/PlanSyncStatusComponent';
 import {AfterViewInit, Component, computed, ElementRef, OnDestroy, signal, ChangeDetectionStrategy, Signal, untracked, ViewChild} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faBolt, faCaretUp, faChartSimple, faDiagramProject, faIndustry, faLayerGroup, faMapLocationDot, faTriangleExclamation} from '@fortawesome/free-solid-svg-icons';
+import {faBolt, faCaretUp, faChartSimple, faDiagramProject, faIndustry, faLayerGroup, faMapLocationDot, faTriangleExclamation, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsService';
 import {PlannerGraphService} from '@src/Components/Planner/PlannerGraphService';
+import {ElkGraphLayouter} from '@src/Components/Planner/Canvas/ElkGraphLayouter';
+import {SolverService} from '@src/Model/Planner/Solver/SolverService';
 import {BuildCostBreakdown} from '@src/Model/Planner/Breakdown/BuildCostBreakdown';
 import {PlanBreakdownService} from '@src/Model/Planner/Breakdown/PlanBreakdownService';
 import {SubplanBuildCounter} from '@src/Model/Planner/SubplanBuildCounter';
 import {PowerBreakdown} from '@src/Model/Planner/Breakdown/PowerBreakdown';
 import {GraphWarningEntry} from '@src/Model/Planner/Graph/GraphWarningEntry';
 import {GraphWarningKind} from '@src/Model/Planner/Graph/GraphWarningKind';
-import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
+import {MapPageComponent} from '@src/Components/Map/MapPageComponent';
+import {PageMapTargetSource} from '@src/Components/Map/PageMapTargetSource';
+import {Router} from '@angular/router';
 import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PowerDraw} from '@src/Model/Planner/PowerDraw';
@@ -25,13 +31,14 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 import {StatusBarLayout} from '@src/Components/Planner/StatusBar/StatusBarLayout';
 import {StatusBarStatsMode} from '@src/Components/Planner/StatusBar/StatusBarStatsMode';
 import {WarningKindFilter} from '@src/Components/Planner/StatusBar/WarningKindFilter';
+import {ResultsTab} from '@src/Components/Planner/Panels/Results/ResultsTab';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 
 @Component({
 	selector: 'planner-status-bar',
 	templateUrl: './PlannerStatusBarComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, FaIconComponent, BsDropdownModule, GameIconComponent, AppTooltipDirective, NgTemplateOutlet],
+	imports: [CalculationStateBannerComponent, PlanSyncStatusComponent, ModLabelComponent, FaIconComponent, BsDropdownModule, GameIconComponent, AppTooltipDirective, NgTemplateOutlet],
 	styles: [`
 		:host {
 			display: flex;
@@ -45,7 +52,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			background: #1b2834;
 			border-top: 1px solid #34475a;
 			font-size: 1rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			user-select: none;
 			container-type: inline-size;
 		}
@@ -68,7 +75,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			background: rgba(255, 255, 255, 0.05);
 			border: 1px solid #34475a;
 			padding: 1px 8px;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			white-space: nowrap;
 		}
 		.summary-toggle b { color: #dfe5ec; font-weight: 600; }
@@ -84,7 +91,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 		}
 		.summary-table { width: 100%; margin: 4px 0; }
 		.summary-table th, .summary-table td { padding: 3px 10px; white-space: nowrap; }
-		.summary-table th { font-weight: 400; color: #9fb0c0; }
+		.summary-table th { font-weight: 400; color: var(--sf-muted); }
 		.summary-table td { text-align: right; }
 		.summary-table b { color: #dfe5ec; font-weight: 600; }
 		.measure {
@@ -100,8 +107,21 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 		}
 		.right-measure { gap: 14px; }
 		.state-wrap { display: inline-flex; min-width: 0; }
-		.state-wrap.no-text .state-text { display: none; }
-		.state-wrap.no-text .dot { margin-right: 0; }
+		.stat-button {
+			background: none;
+			border: 0;
+			padding: 0;
+			font: inherit;
+			color: inherit;
+			cursor: pointer;
+		}
+		.stat-button:hover b, .stat-button:hover .lbl { text-decoration: underline; }
+		.summary-links {
+			display: flex;
+			flex-direction: column;
+			padding: 4px 0;
+			border-top: 1px solid #34475a;
+		}
 		.right {
 			margin-left: auto;
 			display: inline-flex;
@@ -126,6 +146,24 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			margin-right: 5px;
 			vertical-align: middle;
 		}
+		.state-button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+		.state-button:hover .state-text { text-decoration: underline; }
+		.state-cancel {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			margin-left: 8px;
+			padding: 1px 8px;
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid #34475a;
+			color: #dfe5ec;
+			white-space: nowrap;
+		}
+		.state-cancel:hover { background: rgba(255, 255, 255, 0.1); }
+		.stats-stale .stat b, .stats-stale .stat .range { color: #7c8a98 !important; }
+		.last-result { color: #e58a72; font-size: 0.875em; }
+		/* Rendered into the body (container="body"), so addressed by class only. */
+		.failure-menu { padding: 0; border: 0; background: transparent; min-width: 22rem; max-width: 34rem; }
 		.state-solved { color: #7bc98a; }
 		.state-solved .dot { background: #4f9d69; }
 		.state-modified { color: #e0b56a; }
@@ -274,7 +312,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			font-size: 0.9rem;
 			color: #dfe5ec;
 		}
-		.row-text { font-size: 0.8rem; line-height: 1.35; color: #9fb0c0; }
+		.row-text { font-size: 0.8rem; line-height: 1.35; color: var(--sf-muted); }
 		.row-kind {
 			flex-shrink: 0;
 			align-self: center;
@@ -293,7 +331,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 		.warnings-hint {
 			padding: 2px 8px 8px;
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		@media (max-width: 480px) {
 			.row-kind { display: none; }
@@ -305,12 +343,14 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 
 	/** Fullest first; the bar shows the first one that fits. */
 	private static readonly LAYOUTS: readonly StatusBarLayout[] = [
-		{stats: 'full', spotLabel: true, stateText: true},
-		{stats: 'compact', spotLabel: true, stateText: true},
-		{stats: 'compact', spotLabel: false, stateText: true},
-		{stats: 'compact', spotLabel: false, stateText: false},
-		{stats: 'summary', spotLabel: false, stateText: false},
-		{stats: 'menu', spotLabel: false, stateText: false},
+		{stats: 'full', spot: 'label', shortState: false},
+		{stats: 'full', spot: 'icon', shortState: false},
+		{stats: 'plain', spot: 'icon', shortState: false},
+		{stats: 'compact', spot: 'icon', shortState: false},
+		{stats: 'compact', spot: 'icon', shortState: true},
+		{stats: 'summary', spot: 'icon', shortState: true},
+		{stats: 'menu', spot: 'icon', shortState: true},
+		{stats: 'menu', spot: 'none', shortState: true},
 	];
 	private static readonly GAP = 16;
 
@@ -319,16 +359,18 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 
 	private readonly layoutSignal = signal<StatusBarLayout>(PlannerStatusBarComponent.LAYOUTS[0]);
 	public readonly statsMode: Signal<StatusBarStatsMode> = computed(() => this.layoutSignal().stats);
-	public readonly spotLabel: Signal<boolean> = computed(() => this.layoutSignal().spotLabel);
-	public readonly stateText: Signal<boolean> = computed(() => this.layoutSignal().stateText);
+	public readonly spot: Signal<'label' | 'icon' | 'none'> = computed(() => this.layoutSignal().spot);
+	public readonly shortState: Signal<boolean> = computed(() => this.layoutSignal().shortState);
 
 	@ViewChild('measureFull') private measureFull?: ElementRef<HTMLElement>;
+	@ViewChild('measurePlain') private measurePlain?: ElementRef<HTMLElement>;
 	@ViewChild('measureCompact') private measureCompact?: ElementRef<HTMLElement>;
 	@ViewChild('measureSummary') private measureSummary?: ElementRef<HTMLElement>;
 	@ViewChild('measureMenu') private measureMenu?: ElementRef<HTMLElement>;
 	@ViewChild('measureRightFull') private measureRightFull?: ElementRef<HTMLElement>;
 	@ViewChild('measureRightIcon') private measureRightIcon?: ElementRef<HTMLElement>;
 	@ViewChild('measureRightMin') private measureRightMin?: ElementRef<HTMLElement>;
+	@ViewChild('measureRightNone') private measureRightNone?: ElementRef<HTMLElement>;
 
 	private resizeObserver: ResizeObserver | null = null;
 
@@ -444,10 +486,18 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 	/** Chips are listed in the order trouble usually needs fixing in. */
 	private static readonly KIND_ORDER: GraphWarningKind[] = ['input', 'output', 'capacity', 'surplus', 'pool'];
 
+	public readonly failure = computed(() => this.planManager.activePlanFailure() !== null);
+
+	public readonly faXmark = faXmark;
+
 	public readonly recalculationNeeded = computed(() =>
 		this.planManager.activePlan()?.metadata?.recalculationNeeded ?? false);
 
 	public readonly graphDirty: Signal<boolean>;
+
+	/** The first calculation can wait for the calculation or graph engine to download. */
+	public readonly preparing: Signal<boolean>;
+	public readonly busyLabel: Signal<string>;
 
 	public readonly automaticPaused = computed(() =>
 		(this.planManager.activeSettings()?.calculationMode ?? 'automatic') === 'automatic'
@@ -461,8 +511,8 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 		const parent = this.subplanBuildCounter.parentOf(this.planManager.activePlan());
 		const builds = this.subplanBuilds();
 		return parent
-			? `This subplan is built ${builds} times in ${parent.name}.`
-			: `This subplan is built ${builds} times in its parent plan.`;
+			? `${builds} copies of this subplan are built in ${parent.name}.`
+			: `${builds} copies of this subplan are built in its parent plan.`;
 	});
 
 	public constructor(
@@ -474,11 +524,15 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 		public readonly rateFormatter: RateFormatter,
 		private readonly versionManager: VersionManager,
 		private readonly subplanBuildCounter: SubplanBuildCounter,
-		private readonly mapPanelRequests: MapPanelRequests,
+		private readonly router: Router,
 		private readonly panelLayout: PanelLayoutService,
 		private readonly host: ElementRef<HTMLElement>,
+		solver: SolverService,
+		layouter: ElkGraphLayouter,
 	)
 	{
+		this.preparing = computed(() => solver.preparing() || layouter.preparing());
+		this.busyLabel = computed(() => this.preparing() ? 'preparing the calculator…' : 'calculating…');
 		this.graphDirty = planManager.activePlanGraphDirty;
 		this.warningEntries = plannerGraph.warningEntries;
 	}
@@ -501,12 +555,22 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 	}
 
 	public readonly buildingsTooltip = computed(() => this.builtBuildings() > 0
-		? `Buildings, ${this.rateFormatter.amount(this.builtBuildings())} marked as done`
-		: 'Buildings');
+		? `${this.rateFormatter.amount(this.builtBuildings())} marked as done. Show the build cost in Results`
+		: 'Show the build cost in Results');
+
+	public readonly powerTooltip = computed(() => {
+		const range = this.powerRangeText();
+		return (range ? `Varies ${range}. ` : '') + 'Show power in Results';
+	});
+
+	public openResults(tab: ResultsTab): void
+	{
+		this.panelLayout.focusPanel(tab);
+	}
 
 	private measureElements(): HTMLElement[]
 	{
-		return [this.measureFull, this.measureCompact, this.measureSummary, this.measureMenu, this.measureRightFull, this.measureRightIcon, this.measureRightMin]
+		return [this.measureFull, this.measurePlain, this.measureCompact, this.measureSummary, this.measureMenu, this.measureRightFull, this.measureRightIcon, this.measureRightMin, this.measureRightNone]
 			.filter((ref): ref is ElementRef<HTMLElement> => ref !== undefined)
 			.map(ref => ref.nativeElement);
 	}
@@ -520,12 +584,15 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 		const width = (ref: ElementRef<HTMLElement> | undefined): number => ref?.nativeElement.scrollWidth ?? 0;
 		const stats: Record<StatusBarStatsMode, number> = {
 			full: width(this.measureFull),
+			plain: width(this.measurePlain),
 			compact: width(this.measureCompact),
 			summary: width(this.measureSummary),
 			menu: width(this.measureMenu),
 		};
 		const right = (layout: StatusBarLayout): number => width(
-			layout.spotLabel ? this.measureRightFull : layout.stateText ? this.measureRightIcon : this.measureRightMin,
+			layout.spot === 'label' ? this.measureRightFull
+				: layout.spot === 'none' ? this.measureRightNone
+				: layout.shortState ? this.measureRightMin : this.measureRightIcon,
 		);
 		const layouts = PlannerStatusBarComponent.LAYOUTS;
 		const fitting = layouts.find(layout => stats[layout.stats] + PlannerStatusBarComponent.GAP + right(layout) <= available);
@@ -537,13 +604,21 @@ export class PlannerStatusBarComponent implements AfterViewInit, OnDestroy
 
 	public openFactorySites(): void
 	{
-		this.mapPanelRequests.request('sites');
-		this.panelLayout.focusPanel('map');
+		const version = this.versionManager.activeVersion();
+		const plan = this.planManager.activePlan();
+		if (version === null || plan === null) {
+			return;
+		}
+		void this.router.navigate(['/', this.versionManager.urlSlug(version), 'map'], {queryParams: {
+			[PageMapTargetSource.PLAN_PARAM]: plan.id,
+			[MapPageComponent.OPEN_PARAM]: MapPageComponent.OPEN_VIABILITY,
+		}});
 	}
 
 	public focusWarning(entry: GraphWarningEntry): void
 	{
 		this.plannerGraph.focusNode(entry.nodeId);
+		this.plannerGraph.focusCanvas();
 	}
 
 	public selectWarningFilter(kind: GraphWarningKind): void

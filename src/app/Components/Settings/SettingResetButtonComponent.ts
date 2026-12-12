@@ -1,9 +1,11 @@
-import {Component, ChangeDetectionStrategy, Input} from '@angular/core';
+import {Component, ChangeDetectionStrategy, ElementRef, Input, afterRenderEffect} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faRotateLeft} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
+import {SettingsJumpService} from '@src/Components/Settings/SettingsJumpService';
 import {SettingsCategory} from '@src/Model/Settings/SettingsCategory';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
+import {ReducedMotion} from '@src/Model/ReducedMotion';
 
 /** Shows only while the setting differs from its default, so it doubles as the "changed" marker. */
 @Component({
@@ -33,7 +35,7 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 			text-decoration: none;
 		}
 		.setting-reset:hover {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 	`],
 })
@@ -46,8 +48,32 @@ export class SettingResetButtonComponent
 
 	public readonly faRotateLeft = faRotateLeft;
 
-	public constructor(private readonly settings: SettingsManager)
+	public constructor(
+		private readonly settings: SettingsManager,
+		jump: SettingsJumpService,
+		host: ElementRef<HTMLElement>,
+	)
 	{
+		// The reset button sits in every setting's row, so it is the one place that knows where a setting is drawn.
+		afterRenderEffect(() => {
+			const target = jump.target();
+			if (target === null || target !== SettingsJumpService.keyOf(this.category, this.field, this.key)) {
+				return;
+			}
+			jump.clear();
+			const row = host.nativeElement.parentElement?.closest<HTMLElement>('.form-check, .mb-3, [class*="col-"]') ?? host.nativeElement.parentElement;
+			if (row === null) {
+				return;
+			}
+			// Later than the router's own scroll to the top of the new page, which would undo this one.
+			setTimeout(() => {
+				row.scrollIntoView({block: 'center', behavior: ReducedMotion.scrollBehavior()});
+				row.classList.remove('setting-jump');
+				void row.offsetWidth;
+				row.classList.add('setting-jump');
+				setTimeout(() => row.classList.remove('setting-jump'), 2400);
+			}, 150);
+		});
 	}
 
 	public get isDefault(): boolean

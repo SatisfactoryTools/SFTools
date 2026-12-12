@@ -1,0 +1,49 @@
+@if (visible()) {
+	<app-modal [padded]="true" [sheetOnPhone]="true" [closeOnBackdrop]="false" (dismiss)="notNow()">
+		<div class="move-card card" role="dialog" aria-modal="true" aria-labelledby="move-plans-title">
+			<div class="card-header d-flex align-items-center gap-2">
+				<fa-icon [icon]="faLaptop" class="text-info"></fa-icon>
+				<span id="move-plans-title" class="fw-semibold">Move your plans into your account?</span>
+			</div>
+			@if (!choosing()) {
+				<div class="card-body">
+					<p class="mb-2">You have {{ planCount() | plural: 'plan' }} on {{ platform.device }}. Move them into your account to open them anywhere you sign in.</p>
+					<p class="mb-0 small text-secondary">If you don't, they stay here under &ldquo;On this device&rdquo; in the Plans panel, and you can't edit them while you're signed in.</p>
+				</div>
+				<div class="card-footer d-flex flex-wrap justify-content-end gap-2">
+					<button type="button" class="btn btn-sm btn-secondary me-auto" (click)="notNow()">Not now</button>
+					@if (entries().length > 1) {
+						<button type="button" class="btn btn-sm btn-secondary" (click)="choose()">Choose&hellip;</button>
+					}
+					@if (accountEmpty()) {
+						<button type="button" class="btn btn-sm btn-primary" focusOnInit (click)="moveAll()">Move all</button>
+					} @else {
+						<button type="button" class="btn btn-sm btn-primary" (click)="moveAll()">Move all</button>
+					}
+				</div>
+			} @else {
+				<div class="card-body">
+					<p class="mb-2">Pick what to move. Folders move with everything inside.</p>
+					<div class="entry-list">
+						@for (entry of entries(); track entry.id) {
+							<label class="entry">
+								<input type="checkbox" class="form-check-input mt-0" [checked]="isSelected(entry.id)" (change)="toggle(entry.id)">
+								@if (entry.folder) {
+									<fa-icon [icon]="faFolder" class="text-secondary"></fa-icon>
+								}
+								<span class="name">{{ entry.name }}</span>
+								@if (entry.folder) {
+									<span class="small text-secondary">{{ entry.planCount | plural: 'plan' }}</span>
+								}
+							</label>
+						}
+					</div>
+				</div>
+				<div class="card-footer d-flex justify-content-end gap-2">
+					<button type="button" class="btn btn-sm btn-secondary me-auto" (click)="back()">Back</button>
+					<button type="button" class="btn btn-sm btn-primary" [disabled]="selectedCount() === 0" (click)="moveSelected()">Move {{ selectedCount() | plural: 'plan' }}</button>
+				</div>
+			}
+		</div>
+	</app-modal>
+}

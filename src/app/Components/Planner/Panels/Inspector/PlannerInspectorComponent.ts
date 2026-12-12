@@ -1,3 +1,4 @@
+import {CalculationStateBannerComponent} from '@src/Components/Planner/Failure/CalculationStateBannerComponent';
 import {Component, ChangeDetectionStrategy, Signal, computed} from '@angular/core';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {PlannerGraphService} from '@src/Components/Planner/PlannerGraphService';
@@ -13,13 +14,13 @@ import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
-import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
+import {MultiNodeEditorComponent} from '@src/Components/Planner/Panels/Inspector/MultiNodeEditor/MultiNodeEditorComponent';
 
 @Component({
 	selector: 'planner-inspector',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerInspectorComponent.html',
-	imports: [InspectorMenuButtonComponent, EdgeEditorComponent, AmountNodeEditorComponent, RecipeNodeEditorComponent, SubplanNodeEditorComponent, InfoNoteComponent],
+	imports: [CalculationStateBannerComponent, MultiNodeEditorComponent, EdgeEditorComponent, AmountNodeEditorComponent, RecipeNodeEditorComponent, SubplanNodeEditorComponent, InfoNoteComponent],
 })
 export class PlannerInspectorComponent
 {
@@ -32,6 +33,7 @@ export class PlannerInspectorComponent
 
 	public readonly isAugmenterNode: Signal<boolean>;
 	public readonly readOnly: Signal<boolean>;
+	public readonly failed: Signal<boolean>;
 	public readonly readOnlyNote: Signal<string>;
 
 	public constructor(
@@ -42,6 +44,7 @@ export class PlannerInspectorComponent
 		this.selectedNodes = plannerGraph.selectedNodes;
 		this.selectedEdge = plannerGraph.selectedEdge;
 		this.readOnly = planManager.activePlanReadOnly;
+		this.failed = computed(() => planManager.activePlanFailure() !== null);
 		this.readOnlyNote = computed(() => planManager.activePlanShared()
 			? 'This shared plan is read-only.'
 			: 'This plan is only on this device. Add it to your plans to edit it.');
@@ -53,7 +56,7 @@ export class PlannerInspectorComponent
 			const nodes = this.selectedNodes();
 			return nodes.length === 1 && nodes[0] instanceof SubplanNode ? nodes[0] : null;
 		});
-		// Augmenters are a Power tab setting the solver restates as a node, so there is nothing to edit here.
+		// Augmenters are a Generators tab setting the solver restates as a node, so there is nothing to edit here.
 		this.isAugmenterNode = computed(() => {
 			const nodes = this.selectedNodes();
 			return nodes.length === 1 && nodes[0] instanceof AugmenterNode;

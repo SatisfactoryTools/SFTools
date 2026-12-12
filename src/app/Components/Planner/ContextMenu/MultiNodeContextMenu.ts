@@ -32,20 +32,10 @@ export class MultiNodeContextMenu extends PlannerContextMenu
 		const allLocked = lockable.length > 0 && lockable.every(node => node.locked);
 		return [
 			{
-				label: 'Convert to subplan',
-				icon: faDiagramProject,
-				hotkey: 'graph.convertToSubplan',
-				// A subplan node's plan has this plan as parent - nesting it under a new subplan would break that.
-				disabled: this.nodes.some(node => node instanceof SubplanNode),
-				action: () => this.actions.requestSubplanConvert(this.nodes.map(node => node.id)),
-			},
-			{
-				label: 'Merge nodes',
-				icon: faCodeMerge,
-				hotkey: 'graph.mergeNodes',
-				disabled: this.mergeBlocker !== null,
-				hint: this.mergeBlocker ?? `Merges ${this.nodes.length} nodes into one and adds up their amounts.`,
-				action: () => this.actions.requestNodeMerge(this.nodes.map(node => node.id)),
+				label: allDone ? 'Mark all as not done' : 'Mark all as done',
+				hotkey: 'graph.toggleDone',
+				icon: allDone ? faRotateLeft : faCheck,
+				action: () => this.actions.requestNodeDone({nodeIds: this.nodes.map(node => node.id), done: !allDone}),
 			},
 			{
 				label: 'Lock all',
@@ -62,10 +52,20 @@ export class MultiNodeContextMenu extends PlannerContextMenu
 				action: () => this.actions.requestNodeLock({nodeIds: lockableIds, locked: false}),
 			},
 			{
-				label: allDone ? 'Mark all as not done' : 'Mark all as done',
-				hotkey: 'graph.toggleDone',
-				icon: allDone ? faRotateLeft : faCheck,
-				action: () => this.actions.requestNodeDone({nodeIds: this.nodes.map(node => node.id), done: !allDone}),
+				label: 'Merge nodes',
+				icon: faCodeMerge,
+				hotkey: 'graph.mergeNodes',
+				disabled: this.mergeBlocker !== null,
+				hint: this.mergeBlocker ?? `Merges ${this.nodes.length} nodes into one and adds up their amounts.`,
+				action: () => this.actions.requestNodeMerge(this.nodes.map(node => node.id)),
+			},
+			{
+				label: 'Convert to subplan',
+				icon: faDiagramProject,
+				hotkey: 'graph.convertToSubplan',
+				// A subplan node's plan has this plan as parent - nesting it under a new subplan would break that.
+				disabled: this.nodes.some(node => node instanceof SubplanNode),
+				action: () => this.actions.requestSubplanConvert(this.nodes.map(node => node.id)),
 			},
 			{
 				label: `Delete ${this.nodes.length} nodes`,

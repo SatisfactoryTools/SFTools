@@ -1,4 +1,5 @@
 import {Component, computed, ChangeDetectionStrategy} from '@angular/core';
+import {CodexCategories} from '@src/Components/Codex/CodexCategories';
 import {CodexEntry} from '@src/Components/Codex/CodexEntry';
 import {CodexEntryListComponent} from '@src/Components/Codex/CodexEntryListComponent';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -12,6 +13,8 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 export class CodexRecipesComponent
 {
 
+	protected readonly filters = CodexCategories.RECIPES;
+
 	// Build-gun recipes are the buildings' build costs, not production recipes.
 	protected readonly entries = computed<CodexEntry[]>(() =>
 		(this.versionManager.activeVersionData()?.recipes ?? [])
@@ -22,6 +25,7 @@ export class CodexRecipesComponent
 				icons: recipe.products.map(product => product.item?.icon ?? null),
 				name: recipe.name,
 				mod: recipe.mod,
+				category: CodexCategories.recipe(recipe),
 			})),
 	);
 

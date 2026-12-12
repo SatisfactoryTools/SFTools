@@ -1,5 +1,6 @@
 import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {VersionWorldEditor} from '@src/Components/Versions/VersionWorldEditor';
@@ -10,7 +11,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	selector: 'version-world-editor',
 	templateUrl: './VersionWorldEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, GameIconComponent, InfoNoteComponent],
+	imports: [NumberInputDirective, FormsModule, GameIconComponent, InfoNoteComponent],
 	// The theme leaves Bootstrap's table text color dark - force the themed color.
 	styles: `
 		.table {

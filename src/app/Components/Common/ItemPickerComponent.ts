@@ -1,4 +1,4 @@
-import {Component, ElementRef, Input, Output, EventEmitter, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, Input, Output, EventEmitter, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {BsDropdownModule, BsDropdownDirective} from 'ngx-bootstrap/dropdown';
 import {FitViewportDirective} from '@src/Components/Common/FitViewportDirective';
@@ -27,15 +27,27 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 		}
 	`],
 })
-export class ItemPickerComponent
+export class ItemPickerComponent implements AfterViewInit
 {
 
 	@Input() public options: ItemPickerOption[] = [];
 	@Input() public value = '';
 	@Input() public placeholder = '- select -';
+	/** Opt-in: Tab in the search box closes the menu and emits instead of moving focus (true = Shift+Tab). */
+	@Input() public captureTab = false;
 	@Output() public valueChange = new EventEmitter<string>();
+	@Output() public tabPress = new EventEmitter<boolean>();
+	/** Emitted after valueChange when the pick came from Enter, so keyboard flows can move on. */
+	@Output() public enterPick = new EventEmitter<string>();
 
 	@ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+	@ViewChild('dropdown', {static: true}) private dropdown?: BsDropdownDirective;
+	@ViewChild('toggle', {static: true}) private toggle?: ElementRef<HTMLButtonElement>;
+
+	private static nextId = 0;
+
+	public readonly id = `item-picker-${ItemPickerComponent.nextId++}`;
+	public readonly listId = `${this.id}-list`;
 
 	public search = '';
 
@@ -55,11 +67,38 @@ export class ItemPickerComponent
 		return this.matcher.rank(this.options, this.search, option => option.label);
 	}
 
+	/** The dropdown toggle binds a constant aria-haspopup="true" once; this overrides it after that first binding. */
+	public ngAfterViewInit(): void
+	{
+		this.toggle?.nativeElement.setAttribute('aria-haspopup', 'listbox');
+	}
+
+	public open(): void
+	{
+		this.dropdown?.show();
+	}
+
+	public optionId(index: number): string
+	{
+		return `${this.id}-option-${index}`;
+	}
+
 	public select(option: ItemPickerOption, dropdown: BsDropdownDirective): void
 	{
 		this.value = option.value;
+		this.close(dropdown);
 		this.valueChange.emit(option.value);
+	}
+
+	/** The search box goes away with the menu; without this the focus would drop to the page body. */
+	private close(dropdown: BsDropdownDirective): void
+	{
+		const focusInMenu = document.activeElement === this.searchInput?.nativeElement
+			|| document.activeElement?.closest('.dropdown-menu.show') !== null;
 		dropdown.hide();
+		if (focusInMenu) {
+			this.toggle?.nativeElement.focus({preventScroll: true});
+		}
 	}
 
 	public onSearchChange(search: string): void
@@ -94,12 +133,21 @@ export class ItemPickerComponent
 				const option = options[this.highlighted];
 				if (option) {
 					this.select(option, dropdown);
+					this.enterPick.emit(option.value);
 				}
 				break;
 			}
 			case 'Escape':
+				// Only the menu closes; a dialog around the picker stays open until the next Escape.
+				event.stopPropagation();
+				this.close(dropdown);
+				break;
 			case 'Tab':
-				dropdown.hide();
+				this.close(dropdown);
+				if (this.captureTab) {
+					event.preventDefault();
+					this.tabPress.emit(event.shiftKey);
+				}
 				break;
 		}
 	}

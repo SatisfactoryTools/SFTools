@@ -19,7 +19,7 @@ export class BackToPlannerResolver
 	public constructor(
 		private readonly versionManager: VersionManager,
 		private readonly plannerLocation: PlannerLocationService,
-		router: Router,
+		private readonly router: Router,
 	)
 	{
 		this.currentUrl = toSignal(
@@ -49,7 +49,11 @@ export class BackToPlannerResolver
 				return null;
 			}
 			const link = ['/', slug, 'planner'];
-			if (location !== null && location.versionSlug === slug && location.planId !== null) {
+			// The map page opened for a plan goes back to that plan.
+			const mapPlan = this.isOn(`/${slug}/map`) ? this.router.parseUrl(this.currentUrl()).queryParamMap.get('plan') : null;
+			if (mapPlan !== null) {
+				link.push(mapPlan);
+			} else if (location !== null && location.versionSlug === slug && location.planId !== null) {
 				link.push(location.planId);
 			}
 			return link;

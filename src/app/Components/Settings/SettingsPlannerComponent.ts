@@ -18,6 +18,7 @@ import {faTableColumns} from '@fortawesome/free-solid-svg-icons';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
 import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreComponent';
+import {PlannerLayoutModeService} from '@src/Components/Planner/Panel/PlannerLayoutModeService';
 
 @Component({
 	selector: 'settings-planner',
@@ -40,6 +41,14 @@ export class SettingsPlannerComponent
 
 	public readonly moreTabsFields: readonly SettingsFieldRef[] = [{category: 'planner', field: 'moreTabs'}];
 
+	public readonly tabsAndBarsFields: readonly SettingsFieldRef[] = [
+		{category: 'planner', field: 'railSize'},
+		{category: 'planner', field: 'tabLabels'},
+		{category: 'planner', field: 'tabBadges'},
+		{category: 'planner', field: 'groupTabs'},
+		{category: 'planner', field: 'moreTabs'},
+	];
+
 	public readonly unmakeableItemsOptions: SettingOption<UnmakeableItemsDisplay>[] = [
 		{
 			value: 'show',
@@ -61,6 +70,7 @@ export class SettingsPlannerComponent
 	public constructor(
 		private readonly settings: SettingsManager,
 		private readonly confirmDialog: ConfirmDialogService,
+		public readonly layoutMode: PlannerLayoutModeService,
 	)
 	{
 	}
@@ -86,7 +96,7 @@ export class SettingsPlannerComponent
 	];
 
 	public readonly tabLabelsOptions: SettingOption<TabLabelsMode>[] = [
-		{value: 'auto', label: 'Fit to width', description: 'Labels when they fit, icons when they don\'t.'},
+		{value: 'auto', label: 'Fit to width', description: 'Labels when they fit. When they don\'t, the last tabs move under More first, then counts go, then labels.'},
 		{value: 'icons', label: 'Icons only', description: 'Icons, with a label only on the open tab.'},
 		{value: 'labels', label: 'Always labels', description: 'A label on every tab, on more rows when needed.'},
 	];

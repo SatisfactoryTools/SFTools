@@ -45,9 +45,11 @@ export class RateFormatter
 		return this.format(clockSpeed, this.settings.numbers().clockSpeedPrecision);
 	}
 
+	/** A rough figure: weights only compare resources, so 7.4878 reads as 7.5 and 43.86 as 44. */
 	public weight(weight: number): string
 	{
-		return this.format(weight, 4);
+		const size = Math.abs(weight);
+		return this.format(weight, size >= 10 ? 0 : size >= 1 ? 1 : 2);
 	}
 
 	public percent(fraction: number): string

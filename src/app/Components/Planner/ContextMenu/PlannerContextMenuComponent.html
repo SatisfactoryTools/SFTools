@@ -7,31 +7,58 @@
 		[style.top.px]="top"
 		[style.max-height.px]="maxHeight"
 		[style.visibility]="size() ? 'visible' : 'hidden'"
+		(keydown)="onMenuKeyDown($event)"
 	>
 		@if (menu.getTitle(); as title) {
 			<h6 class="dropdown-header">{{ title }}</h6>
 		}
 		@for (item of menu.getItems(); track item.label) {
-			<!-- The hint sits on the wrapper: a disabled .dropdown-item takes no
-			     pointer events, so its own title would never show. -->
-			<span class="d-block" [attr.title]="item.hint ?? null">
-				<button
-					type="button"
-					class="dropdown-item d-flex align-items-center gap-2"
-					[disabled]="item.disabled"
-					(click)="run(item)"
-				>
-					@if (item.icon) {
-						<fa-icon [icon]="item.icon" [fixedWidth]="true"></fa-icon>
+			@if (item.children) {
+				@let shown = applicable(item);
+				@if (shown.length > 0) {
+					<button
+						type="button"
+						class="dropdown-item d-flex align-items-center gap-2"
+						[attr.aria-expanded]="isOpen(menu, item)"
+						(click)="toggle(menu, item)"
+					>
+						@if (item.icon) {
+							<fa-icon [icon]="item.icon" [fixedWidth]="true"></fa-icon>
+						}
+						<span>{{ item.label }}</span>
+						<fa-icon class="menu-chevron" [icon]="isOpen(menu, item) ? faChevronDown : faChevronRight" [fixedWidth]="true"></fa-icon>
+					</button>
+					@if (isOpen(menu, item)) {
+						@for (child of shown; track child.label) {
+							<ng-container *ngTemplateOutlet="entry; context: {$implicit: child, nested: true}"></ng-container>
+						}
 					}
-					<span>{{ item.label }}</span>
-					@if (hotkeys.label(item.hotkey); as key) {
-						<span class="menu-hotkey">{{ key }}</span>
-					} @else if (item.hotkey) {
-						<span class="menu-hotkey menu-hotkey-unset" title="No hotkey set. You can set one in Settings, Hotkeys.">not set</span>
-					}
-				</button>
-			</span>
+				}
+			} @else {
+				<ng-container *ngTemplateOutlet="entry; context: {$implicit: item, nested: false}"></ng-container>
+			}
 		}
 	</div>
 }
+
+<ng-template #entry let-item let-nested="nested">
+	<!-- The hint sits on the wrapper: a disabled .dropdown-item takes no
+	     pointer events, so its own title would never show. -->
+	<span class="d-block" [attr.title]="item.hint ?? null">
+		<button
+			type="button"
+			class="dropdown-item d-flex align-items-center gap-2"
+			[class.menu-nested]="nested"
+			[disabled]="item.disabled"
+			(click)="run(item)"
+		>
+			@if (item.icon) {
+				<fa-icon [icon]="item.icon" [fixedWidth]="true"></fa-icon>
+			}
+			<span>{{ item.label }}</span>
+			@if (hotkeys.label(item.hotkey); as key) {
+				<span class="menu-hotkey">{{ key }}</span>
+			}
+		</button>
+	</span>
+</ng-template>

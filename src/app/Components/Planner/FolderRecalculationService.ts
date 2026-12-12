@@ -1,3 +1,5 @@
+import {SolveFailureDiagnoser} from '@src/Model/Planner/Solver/SolveFailureDiagnoser';
+import {SolveSettingsError} from '@src/Model/Planner/Solver/SolveSettingsError';
 import {Injectable, Signal, signal} from '@angular/core';
 import {Plural} from '@src/Model/Plural';
 import {Observable, Subject, Subscription} from 'rxjs';
@@ -143,17 +145,30 @@ export class FolderRecalculationService
 			return null;
 		}
 
+		// Stored like a failed calculation of the open plan, so the plans tree and the plan itself show it.
+		const precheck = this.solver.precheck({...plan, requests: validRequests}, lockedNodes);
+		if (precheck !== null) {
+			this.planManager.setCalculationFailure(plan.id, precheck);
+			return precheck.problems[0]?.text ?? precheck.message;
+		}
 		let result: SolverResponse;
 		try {
 			result = await this.solveOnce({...plan, requests: validRequests}, lockedNodes);
 		} catch (err) {
-			return this.cancelled ? 'cancelled' : String(err instanceof Error ? err.message : err);
+			if (this.cancelled) {
+				return 'cancelled';
+			}
+			if (err instanceof SolveSettingsError) {
+				this.planManager.setCalculationFailure(plan.id, {message: err.message, problems: [], tabs: err.tabs});
+			}
+			return String(err instanceof Error ? err.message : err);
 		}
 		if (this.cancelled) {
 			return 'cancelled';
 		}
 		if (result.status !== 'Optimal') {
-			return result.status;
+			this.planManager.setCalculationFailure(plan.id, SolveFailureDiagnoser.GENERIC);
+			return 'no solution';
 		}
 
 		const sized = existing === null ? null : this.subplanSizes.apply(existing, result.subplanSizes);

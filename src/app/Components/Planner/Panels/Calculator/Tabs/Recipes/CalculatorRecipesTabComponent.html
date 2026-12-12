@@ -1,4 +1,10 @@
 <div class="p-2 d-flex flex-column gap-2">
+	<div class="d-flex align-items-center flex-wrap gap-2">
+		<button class="btn btn-sm btn-outline-secondary" type="button" (click)="openProgress()">
+			<fa-icon [icon]="faFlagCheckered"></fa-icon> Set from your progress…
+		</button>
+		<span class="small text-secondary">Pick your tier or load a game save.</span>
+	</div>
 	<info-note>Crossed-out recipes need a machine that is disabled in the Machines tab.</info-note>
 	<div class="d-flex align-items-center gap-2">
 		<input

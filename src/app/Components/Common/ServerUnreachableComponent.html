@@ -1,0 +1,20 @@
+<div class="unreachable" role="alert">
+	<fa-icon class="icon flex-shrink-0" [icon]="faPlugCircleXmark"></fa-icon>
+	<div class="flex-grow-1">
+		@if (pageTitle) {
+			<h1>Satisfactory Tools can't reach its server</h1>
+		} @else {
+			<h2>Satisfactory Tools can't reach its server</h2>
+		}
+		<p>
+			@if (what) {
+				Could not load {{ what }}.
+			}
+			Your plans on {{ platform.device }} are safe. It's usually back within a few minutes.
+		</p>
+		<div class="d-flex flex-wrap align-items-center gap-3">
+			<button type="button" class="btn btn-primary btn-sm" [disabled]="retrying" (click)="retry.emit()">{{ retrying ? 'Trying…' : 'Try again' }}</button>
+			<span class="links small">Updates on <a [href]="discordUrl" target="_blank" rel="noopener">Discord</a> · <server-status-link label="Server status"/></span>
+		</div>
+	</div>
+</div>

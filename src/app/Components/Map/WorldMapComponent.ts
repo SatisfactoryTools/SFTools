@@ -1,11 +1,10 @@
 import {ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, OnDestroy, Optional, signal, untracked, ViewChild} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faCircleNodes, faDrawPolygon, faFilter, faFolderTree, faImage, faIndustry, faLayerGroup, faRulerHorizontal} from '@fortawesome/free-solid-svg-icons';
+import {faCaretDown, faCaretUp, faCircleNodes, faDrawPolygon, faFilter, faFolderTree, faImage, faIndustry, faLayerGroup, faRulerHorizontal, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {FactorySiteService} from '@src/Components/Map/FactorySiteService';
 import {MapAreaComponent} from '@src/Components/Map/MapAreaComponent';
-import {MapConveyorsComponent} from '@src/Components/Map/MapConveyorsComponent';
 import {MapExportComponent} from '@src/Components/Map/MapExportComponent';
 import {MapFactorySiteComponent} from '@src/Components/Map/MapFactorySiteComponent';
 import {MapFolderPlans} from '@src/Components/Map/MapFolderPlans';
@@ -14,10 +13,12 @@ import {MapFolderPlansComponent} from '@src/Components/Map/MapFolderPlansCompone
 import {MapGameComponent} from '@src/Components/Map/MapGameComponent';
 import {MapLayersComponent} from '@src/Components/Map/MapLayersComponent';
 import {MapLocation} from '@src/Components/Map/MapLocation';
+import {MapMarkerFacts} from '@src/Components/Map/MapMarkerFacts';
 import {MapMarkerSource} from '@src/Components/Map/MapMarkerSource';
 import {MapOverlayLayout} from '@src/Components/Map/MapOverlayLayout';
 import {MapOverlays} from '@src/Components/Map/MapOverlays';
 import {MapPanelRequests} from '@src/Components/Map/MapPanelRequests';
+import {MapPlanDock} from '@src/Components/Map/MapPlanDock';
 import {MapPlanSettingsService} from '@src/Components/Map/MapPlanSettingsService';
 import {MapPointTool} from '@src/Components/Map/MapPointTool';
 import {MapResourceAreaService} from '@src/Components/Map/MapResourceAreaService';
@@ -31,13 +32,19 @@ import {LoadFromSaveDialogComponent} from '@src/Components/Planner/Panels/Calcul
 import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTreeIconComponent';
 import {FileDownloader} from '@src/Model/Export/FileDownloader';
 import {GameEditor} from '@src/Model/Game/GameEditor';
+import {GameLabels} from '@src/Model/Game/GameLabels';
 import {GameManager} from '@src/Model/Game/GameManager';
+import {PendingGameImport} from '@src/Model/Game/PendingGameImport';
+import {VersionManager} from '@src/Model/Data/VersionManager';
+import {WorldSettingsLabels} from '@src/Model/Data/WorldSettingsLabels';
+import {WorldNodesManager} from '@src/Model/Map/WorldNodesManager';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {FactorySiteExplanation} from '@src/Model/Map/FactorySite/FactorySiteExplanation';
 import {FactorySiteSpot} from '@src/Model/Map/FactorySite/FactorySiteSpot';
 import {MapBackgroundManager} from '@src/Model/Map/MapBackgroundManager';
 import {MapCoordinateFormatter} from '@src/Model/Map/MapCoordinateFormatter';
 import {MapDistanceFormatter} from '@src/Model/Map/MapDistanceFormatter';
+import {MapExportRequest} from '@src/Model/Map/MapExportRequest';
 import {MapFolderPlan} from '@src/Model/Map/MapFolderPlan';
 import {MapImageExporter} from '@src/Model/Map/MapImageExporter';
 import {MapLayerState} from '@src/Model/Map/MapLayerState';
@@ -58,9 +65,9 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 	selector: 'world-map',
 	templateUrl: './WorldMapComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	providers: [MapMarkerSource, MapPlanSettingsService, MapResourceAreaService, FactorySiteService, MapUsedResources, MapFolderPlans, MapOverlays, MapSearch, MapFocus],
+	providers: [MapMarkerSource, MapPlanSettingsService, MapPlanDock, MapResourceAreaService, FactorySiteService, MapUsedResources, MapFolderPlans, MapOverlays, MapSearch, MapFocus, MapMarkerFacts],
 	imports: [
-		FaIconComponent, AppTooltipDirective, InfoNoteComponent, MapAreaComponent, MapConveyorsComponent, MapExportComponent, MapFactorySiteComponent,
+		FaIconComponent, AppTooltipDirective, InfoNoteComponent, MapAreaComponent, MapExportComponent, MapFactorySiteComponent,
 		MapFolderPlansComponent, MapGameComponent, MapLayersComponent, MapSearchComponent, MapSiteCardComponent, MapViewComponent, LoadFromSaveDialogComponent,
 		PlanTreeIconComponent,
 	],
@@ -94,6 +101,17 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 		}
 		.map-game-extra {
 			display: contents;
+		}
+		.map-filter-chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			max-width: 260px;
+			height: 31px;
+			padding: 0 6px 0 10px;
+			font-size: 0.875rem;
+			background: #df691a;
+			color: #fff;
 		}
 		/* Sized by the map, not the window: a panel docked to one side is much narrower. */
 		/* Between the measured top bar and bottom strip (MapOverlayLayout), so it never covers either. */
@@ -132,6 +150,10 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 		}
 		map-site-card {
 			width: 300px;
+		}
+		.map-plan-toggle {
+			flex: none !important;
+			align-self: flex-end;
 		}
 		.map-plan-strip {
 			flex: none !important;
@@ -193,6 +215,8 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 export class WorldMapComponent implements OnDestroy
 {
 
+	public readonly faCaretDown = faCaretDown;
+	public readonly faCaretUp = faCaretUp;
 	public readonly faImage = faImage;
 	public readonly faDrawPolygon = faDrawPolygon;
 	public readonly faFilter = faFilter;
@@ -201,6 +225,7 @@ export class WorldMapComponent implements OnDestroy
 	public readonly faIndustry = faIndustry;
 	public readonly faLayerGroup = faLayerGroup;
 	public readonly faRulerHorizontal = faRulerHorizontal;
+	public readonly faXmark = faXmark;
 
 	@ViewChild(MapViewComponent) private view: MapViewComponent | undefined;
 
@@ -323,6 +348,11 @@ export class WorldMapComponent implements OnDestroy
 
 	public readonly coordinates = computed(() => new MapCoordinateFormatter(this.settings.map().coordinates));
 
+	public readonly gameName = computed(() => {
+		const game = this.games.activeGame();
+		return game === null ? null : this.gameLabels.name(game);
+	});
+
 	private readonly distances = new MapDistanceFormatter();
 
 	public constructor(
@@ -335,21 +365,44 @@ export class WorldMapComponent implements OnDestroy
 		public readonly mapFocus: MapFocus,
 		public readonly sites: FactorySiteService,
 		public readonly planSettings: MapPlanSettingsService,
+		public readonly dock: MapPlanDock,
 		public readonly targets: MapTargetSource,
 		private readonly used: MapUsedResources,
 		private readonly planIcons: PlanIconResolver,
 		private readonly notifications: NotificationService,
 		public readonly games: GameManager,
 		private readonly gameEditor: GameEditor,
+		private readonly gameLabels: GameLabels,
 		private readonly exporter: MapImageExporter,
 		private readonly downloader: FileDownloader,
 		private readonly settings: SettingsManager,
 		hotkeys: HotkeyService,
 		host: ElementRef<HTMLElement>,
+		pendingGames: PendingGameImport,
+		versionManager: VersionManager,
+		worldNodes: WorldNodesManager,
 		@Optional() requests: MapPanelRequests | null,
 	)
 	{
 		this.layout = new MapOverlayLayout(host.nativeElement);
+		// A save read in a version with another world, brought here to the version that has its world.
+		effect(() => {
+			const pending = pendingGames.pending();
+			const version = versionManager.activeVersion();
+			const world = worldNodes.world();
+			if (pending === null || version === null || world === null || version.id === pending.fromVersionId || !this.games.loaded()) {
+				return;
+			}
+			untracked(() => {
+				pendingGames.clear();
+				if (pending.save.world === null || !WorldSettingsLabels.same(pending.save.world, world)) {
+					return;
+				}
+				const continued = this.games.gameOfSave(pending.save.saveIdentifier);
+				this.gameEditor.importSave(pending.save, continued, continued !== null ? 'update' : 'replace');
+				this.notifications.showSuccess(pending.save.sessionName ? `Loaded your game "${pending.save.sessionName}" from the save file.` : 'Loaded your game from the save file.');
+			});
+		});
 		this.draw = new MapPointTool(hotkeys, 3);
 		this.measure = new MapPointTool(hotkeys, 2);
 		effect(() => this.sites.setActive(this.overlays.sitesShown() || this.planPanelSignal() === 'site'));
@@ -362,9 +415,15 @@ export class WorldMapComponent implements OnDestroy
 				}
 				untracked(() => {
 					requests.clear();
+					if (request === 'save') {
+						this.openSaveDialog();
+						return;
+					}
+					this.dock.show();
 					if (request === 'draw') {
 						this.startDrawing();
 					} else if (request === 'sites') {
+						this.setPlanPanel('site');
 						this.showSites();
 					} else {
 						this.showArea();
@@ -427,6 +486,12 @@ export class WorldMapComponent implements OnDestroy
 	public closeSidePanel(): void
 	{
 		this.sidePanelSignal.set(null);
+	}
+
+	public hideDock(): void
+	{
+		this.setPlanPanel(null);
+		this.dock.hide();
 	}
 
 	public closePlanPanel(): void
@@ -574,7 +639,7 @@ export class WorldMapComponent implements OnDestroy
 		}
 	}
 
-	public async exportImage(options: {scope: 'view' | 'whole'; width: number}): Promise<void>
+	public async exportImage(options: MapExportRequest): Promise<void>
 	{
 		const background = this.backgrounds.background();
 		const bounds = options.scope === 'view'
@@ -583,10 +648,12 @@ export class WorldMapComponent implements OnDestroy
 		if (background === null || bounds === null) {
 			return;
 		}
+		const photo = this.photo();
 		this.exportingSignal.set(true);
 		try {
 			const blob = await this.exporter.export(
-				background, this.photo(), {bounds, width: options.width}, this.markers.visibleMarkers(), this.overlays.areas(), this.overlays.pins(), this.overlays.heatmap(),
+				background, photo, {bounds, width: options.width, legend: options.legend, credit: options.credit && photo !== null ? `${photo.credit} (${new URL(photo.creditUrl).host})` : null},
+				this.markers.visibleMarkers(), this.overlays.areas(), this.overlays.pins(), this.overlays.heatmap(),
 			);
 			const name = this.overlays.targetName() ?? (this.games.activeGame()?.sessionName || 'Map');
 			await this.downloader.download(blob, this.downloader.safeName(`${name} map`, 'png', 'Map'));

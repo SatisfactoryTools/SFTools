@@ -29,6 +29,8 @@ export class MapMarker
 		public readonly collected: boolean = false,
 		/** Crash sites: what opening it takes, when the data says. */
 		public readonly unlock: MapUnlockCost | null = null,
+		/** Resource nodes and wells: the item's class name. */
+		public readonly resource: string | null = null,
 	)
 	{
 	}

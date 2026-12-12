@@ -1,8 +1,9 @@
-import {Component, OnDestroy, ChangeDetectionStrategy, computed} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy, Signal, computed, signal} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faXmark} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
 import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
@@ -12,6 +13,9 @@ import {MachineWeight} from '@src/Model/Planner/MachineWeight';
 import {MachineCountingOption} from '@src/Components/Planner/Panels/Calculator/Tabs/Optimisation/MachineCountingOption';
 import {OptimisationDefaults} from '@src/Model/Planner/OptimisationDefaults';
 import {OptimisationSettings} from '@src/Model/Planner/OptimisationSettings';
+import {OptimisationPreset} from '@src/Model/Planner/OptimisationPreset';
+import {OptimisationPresetId} from '@src/Model/Planner/OptimisationPresetId';
+import {OptimisationPresets} from '@src/Model/Planner/OptimisationPresets';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {Plural} from '@src/Model/Plural';
 import {OptimisationGoals} from '@src/Model/Planner/OptimisationGoals';
@@ -24,10 +28,29 @@ import {ResourceWeightModeOptions} from '@src/Components/Planner/Panels/Calculat
 	selector: 'calculator-optimisation-tab',
 	templateUrl: './CalculatorOptimisationTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, InfoNoteComponent, ItemPickerComponent],
+	imports: [NumberInputDirective, FaIconComponent, InfoNoteComponent, ItemPickerComponent],
 	styles: [`
 		/* Lines up with the labels of the goals that keep their checkbox here. */
 		.goal-name { padding-left: var(--bs-form-check-padding-start, 1.5em); }
+		.preset-cards {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+			gap: 0.5rem;
+		}
+		.preset-title { grid-column: 1 / -1; }
+		.preset-card {
+			display: flex;
+			align-items: flex-start;
+			gap: 0.5rem;
+			margin: 0;
+			padding: 0.5rem 0.6rem;
+			border: 1px solid #4e5d6c;
+			background: rgba(0, 0, 0, 0.15);
+			cursor: pointer;
+		}
+		.preset-card .form-check-input { flex: none; margin-top: 0.2em; }
+		.preset-card:hover { border-color: #7a8a9a; }
+		.preset-card.active { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), 0.12); }
 	`],
 })
 export class CalculatorOptimisationTabComponent implements OnDestroy
@@ -41,6 +64,16 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 	];
 
 	public machineWeightRows: MachineWeight[] = [];
+
+	public readonly presets: readonly OptimisationPreset[] = OptimisationPresets.ALL;
+
+	/** Custom… shows the controls even while the values still match a preset. */
+	private readonly customOpenSignal = signal(false);
+
+	public readonly checkedPreset: Signal<OptimisationPresetId | 'custom'> = computed(() => {
+		const preset = OptimisationPresets.match(this.planManager.activeSettings());
+		return preset === null || this.customOpenSignal() ? 'custom' : preset;
+	});
 
 	private loadedOwnerId: string | null = null;
 	private readonly subscription = new Subscription();
@@ -63,6 +96,7 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 			toObservable(this.ownerId).subscribe(ownerId => {
 				if (ownerId === this.loadedOwnerId) return;
 				this.loadedOwnerId = ownerId;
+				this.customOpenSignal.set(false);
 				this.loadMachineWeightRows();
 			}),
 		);
@@ -115,6 +149,21 @@ export class CalculatorOptimisationTabComponent implements OnDestroy
 		}
 		const count = (plan.inputs ?? []).filter(input => input.itemClassName !== '').length;
 		return count === 0 ? 'On · no inputs yet' : `On · ${Plural.count(count, 'input')}`;
+	}
+
+	public choosePreset(id: OptimisationPresetId): void
+	{
+		this.customOpenSignal.set(false);
+		const settings = this.planManager.activeSettings();
+		if (settings !== null && OptimisationPresets.match(settings) !== id) {
+			this.planManager.patchActiveSettings(OptimisationPresets.apply(id, settings));
+			this.loadMachineWeightRows();
+		}
+	}
+
+	public chooseCustom(): void
+	{
+		this.customOpenSignal.set(true);
 	}
 
 	public openTab(tab: CalculatorTab): void

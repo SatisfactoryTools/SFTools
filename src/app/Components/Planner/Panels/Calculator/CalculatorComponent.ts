@@ -1,21 +1,25 @@
-import {Component, ElementRef, OnDestroy, Signal, ViewChild, computed, effect, signal, ChangeDetectionStrategy, untracked} from '@angular/core';
+import {Component, ElementRef, HostListener, OnDestroy, Signal, ViewChild, computed, effect, signal, ChangeDetectionStrategy, untracked} from '@angular/core';
+import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
 import {DatePipe, NgTemplateOutlet} from '@angular/common';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {ReadOnlyPlanBannerComponent} from '@src/Components/Planner/Panels/Calculator/ReadOnlyPlanBannerComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
-import {TabStripWidth} from '@src/Components/Planner/Panel/TabStripWidth';
 import {CalculatorTabsMode} from '@src/Components/Planner/Panels/Calculator/CalculatorTabsMode';
-import {faCopy, faEllipsis, faFileImport, faLink, faPlay, faRotate, faRotateLeft, faShareNodes, faSitemap, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {CalculatorTabMeasure} from '@src/Components/Planner/Panels/Calculator/CalculatorTabMeasure';
+import {CalculatorTabBadge} from '@src/Components/Planner/Panels/Calculator/CalculatorTabBadge';
+import {faClone, faCopy, faEllipsis, faFileExport, faFileImport, faLink, faPlay, faRotate, faRotateLeft, faShareNodes, faSliders, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {CalculationModeOption} from '@src/Components/Planner/Panels/Calculator/CalculationModeOption';
+import {CalculationModeOptions} from '@src/Components/Planner/Panels/Calculator/CalculationModeOptions';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {HelpTopicId} from '@src/Model/Help/HelpTopicId';
 import {CalculatorTab} from '@src/Components/Planner/Panels/Calculator/CalculatorTab';
 import {CalculatorTabBadgeResolver} from '@src/Components/Planner/Panels/Calculator/CalculatorTabBadgeResolver';
 import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
-import {FolderRecalculationService} from '@src/Components/Planner/FolderRecalculationService';
-import {FolderRecalculationProgress} from '@src/Components/Planner/FolderRecalculationProgress';
+import {FolderHeaderComponent} from '@src/Components/Planner/Panels/Calculator/Folder/FolderHeaderComponent';
+import {FolderSettingsActions} from '@src/Components/Planner/Panels/Calculator/Folder/FolderSettingsActions';
+import {FolderSettingsDisclosure} from '@src/Components/Planner/Panels/Calculator/Folder/FolderSettingsDisclosure';
 import {CalculatorTabDefinition} from '@src/Components/Planner/Panels/Calculator/CalculatorTabDefinition';
 import {CalculatorTabDefinitions} from '@src/Components/Planner/Panels/Calculator/CalculatorTabDefinitions';
 import {LoadFromSaveDialogComponent} from '@src/Components/Planner/Panels/Calculator/LoadFromSaveDialogComponent';
@@ -50,15 +54,23 @@ import {ActivePlanLinkManager} from '@src/Model/PlanLinks/ActivePlanLinkManager'
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 import {CalculatorQuickStartComponent} from '@src/Components/Planner/Panels/Calculator/CalculatorQuickStartComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
-import {Plural} from '@src/Model/Plural';
-import {PluralPipe} from '@src/Components/Common/PluralPipe';
-import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
+import {CalculationStateBannerComponent} from '@src/Components/Planner/Failure/CalculationStateBannerComponent';
+import {RearrangeButtonComponent} from '@src/Components/Planner/Rearrange/RearrangeButtonComponent';
+import {ProgressDialogRequests} from '@src/Components/Planner/Panels/Calculator/ProgressDialogRequests';
+import {CalculatorTabUsageResolver} from '@src/Components/Planner/Panels/Calculator/CalculatorTabUsageResolver';
+import {PlanFileDialogService} from '@src/Model/PlanFiles/PlanFileDialogService';
+import {BulkResetKind} from '@src/Model/Planner/BulkReset/BulkResetKind';
+import {PlanBulkResetter} from '@src/Model/Planner/BulkReset/PlanBulkResetter';
+import {PlanSerializer} from '@src/Model/Planner/PlanSerializer';
+import {Graph} from '@src/Model/Planner/Graph/Graph';
 
 @Component({
 	selector: 'planner-calculator',
 	templateUrl: './CalculatorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [
+		CalculationStateBannerComponent,
+		FolderHeaderComponent,
 		CalculatorQuickStartComponent,
 		BsDropdownModule,
 		DatePipe,
@@ -80,8 +92,7 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 		LoadFromSaveDialogComponent,
 		AppTooltipDirective,
 		ReadOnlyPlanBannerComponent,
-		PluralPipe,
-		PluralWordPipe,
+		RearrangeButtonComponent,
 	],
 	styles: [`
 		.req-controls {
@@ -99,7 +110,12 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 				display: none;
 			}
 		}
+		/* Sticky: the tabs stay in reach while a long tab scrolls under them. */
 		.calc-tabs-wrap {
+			position: sticky;
+			top: 0;
+			z-index: 5;
+			background: #213040;
 			padding: 8px 10px 0;
 		}
 		/* Natural-width copies of the strip, measured to pick the mode. */
@@ -111,6 +127,33 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 			width: max-content;
 			visibility: hidden;
 			pointer-events: none;
+		}
+		/* Blue like the rail Share, as an outline so it doesn't compete with Calculate. */
+		.btn-share-outline {
+			--bs-btn-color: #6aaef0;
+			--bs-btn-border-color: #6aaef0;
+			--bs-btn-hover-color: #fff;
+			--bs-btn-hover-bg: #2f6fb8;
+			--bs-btn-hover-border-color: #6aaef0;
+			--bs-btn-active-color: #fff;
+			--bs-btn-active-bg: #2f6fb8;
+			--bs-btn-active-border-color: #6aaef0;
+			--bs-btn-disabled-color: #6aaef0;
+			--bs-btn-disabled-border-color: #6aaef0;
+			--bs-btn-focus-shadow-rgb: 106, 174, 240;
+		}
+		/* The open tab from More and the More button read as one split control. */
+		.calc-tabs .more-split {
+			margin-left: -2px;
+		}
+		.calc-tabs .more-split .nav-link,
+		.calc-tabs .more-split-toggle {
+			padding-left: 8px;
+			padding-right: 8px;
+			border-left: 1px solid #6a7d91;
+		}
+		.calc-tabs .more-open .nav-link.active {
+			border-right-color: transparent;
 		}
 		.tab-badge {
 			font-size: 0.7em;
@@ -124,6 +167,47 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 			background: rgba(var(--bs-primary-rgb), 0.35);
 			color: #fff;
 		}
+		.source-line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: 6px;
+			padding: 6px 12px 0;
+			font-size: 0.875rem;
+			color: var(--bs-secondary-color);
+		}
+		.source-line strong {
+			color: var(--bs-body-color);
+			font-weight: 600;
+		}
+		.source-action {
+			font-size: inherit;
+			vertical-align: baseline;
+		}
+		.tab-badge.from-elsewhere {
+			position: relative;
+		}
+		.tab-badge.from-elsewhere::after {
+			content: '';
+			position: absolute;
+			top: -3px;
+			right: -3px;
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background: var(--bs-info);
+			box-shadow: 0 0 0 1.5px var(--bs-body-bg);
+		}
+		.tab-badge.from-elsewhere.empty {
+			width: 7px;
+			height: 7px;
+			padding: 0;
+			background: transparent;
+		}
+		.tab-badge.from-elsewhere.empty::after {
+			top: 0;
+			right: 0;
+		}
 		.calc-tabs-wrap.menu {
 			margin-top: 6px;
 			padding-top: 8px;
@@ -134,23 +218,43 @@ import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 export class CalculatorComponent implements OnDestroy
 {
 
+	/** "Fit to width" moves tabs under More only while this many stay in the main row. */
+	private static readonly MIN_MAIN_TABS = 3;
+	private static nextId = 0;
+
+	private readonly idPrefix = `calc-tabs-${CalculatorComponent.nextId++}`;
+	public readonly tabPanelId = `${this.idPrefix}-panel`;
+	public readonly moreTabElementId = `${this.idPrefix}-more`;
+
 	private tabsResizeObserver: ResizeObserver | null = null;
 	private tabsWrapElement: HTMLElement | null = null;
-	private measureFullElement: HTMLElement | null = null;
-	private measureIconsElement: HTMLElement | null = null;
-	private measureFullActiveElement: HTMLElement | null = null;
-	private measureIconsActiveElement: HTMLElement | null = null;
-	private readonly stripWidth = new TabStripWidth();
+	private measuresElement: HTMLElement | null = null;
 	private readonly tabsModeSignal = signal<CalculatorTabsMode>('full');
 	public readonly tabsMode: Signal<CalculatorTabsMode> = this.tabsModeSignal.asReadonly();
+	/** How many of the last main-row tabs "Fit to width" has moved under More. */
+	private readonly overflowSignal = signal(0);
+	private readonly countsShownSignal = signal(true);
+	public readonly countsShown: Signal<boolean> = this.countsShownSignal.asReadonly();
+
+	public readonly measureLooks: readonly CalculatorTabMeasure[] = [
+		{id: 'full', label: true, counts: true, active: false, icons: false},
+		{id: 'full-active', label: true, counts: true, active: true, icons: false},
+		{id: 'bare', label: true, counts: false, active: false, icons: false},
+		{id: 'bare-active', label: true, counts: false, active: true, icons: false},
+		{id: 'icons', label: false, counts: true, active: false, icons: true},
+		{id: 'icons-active', label: true, counts: true, active: true, icons: true},
+		{id: 'icons-bare', label: false, counts: false, active: false, icons: true},
+		{id: 'icons-bare-active', label: true, counts: false, active: true, icons: true},
+	];
 
 	public readonly faCopy = faCopy;
 	public readonly faFileImport = faFileImport;
 	public readonly faLink = faLink;
 	public readonly faSliders = faSliders;
+	public readonly faClone = faClone;
+	public readonly faFileExport = faFileExport;
 	public readonly faPlay = faPlay;
 	public readonly faRotateLeft = faRotateLeft;
-	public readonly faSitemap = faSitemap;
 	public readonly faRotate = faRotate;
 	public readonly faShareNodes = faShareNodes;
 	public readonly faXmark = faXmark;
@@ -158,22 +262,30 @@ export class CalculatorComponent implements OnDestroy
 
 	public readonly activeTab: Signal<CalculatorTab>;
 
-	public readonly badges: Signal<ReadonlyMap<CalculatorTab, string | null>>;
+	public readonly badges: Signal<ReadonlyMap<CalculatorTab, CalculatorTabBadge | null>>;
 
-	public readonly tabs: readonly CalculatorTabDefinition[] = CalculatorTabDefinitions.ALL;
+	private static readonly FOLDER_TABS: readonly CalculatorTabDefinition[] = CalculatorTabDefinitions.ALL
+		.filter(tab => !CalculatorTabStateService.PLAN_ONLY.includes(tab.id));
+
+	public readonly modeHints = FolderSettingsActions.MODE_HINTS;
+
+	public get tabs(): readonly CalculatorTabDefinition[]
+	{
+		return this.planManager.activeFolder() !== null ? CalculatorComponent.FOLDER_TABS : CalculatorTabDefinitions.ALL;
+	}
 
 	public readonly mainTabs: Signal<readonly CalculatorTabDefinition[]>;
 
 	public readonly moreTabs: Signal<readonly CalculatorTabDefinition[]>;
 
+	/** The split the user chose (plus tabs the plan uses), before "Fit to width" moves any. */
+	private readonly chosenMainTabs: Signal<readonly CalculatorTabDefinition[]>;
+
+	private readonly chosenMoreTabs: Signal<readonly CalculatorTabDefinition[]>;
+
 	public readonly moreTabActive: Signal<boolean>;
 
-	public readonly modeOptions: CalculationModeOption[] = [
-		{mode: 'automatic', label: 'Automatic', description: 'Recalculates after every change'},
-		{mode: 'manual-fresh', label: 'Manual (replace)', description: 'Replaces the current graph'},
-		{mode: 'manual-upgrade', label: 'Manual (merge)', description: 'Adds to the current graph. Matching nodes are combined.'},
-		{mode: 'manual-append', label: 'Manual (add)', description: 'Adds the result next to the current graph. Nothing is combined.'},
-	];
+	public readonly modeOptions: readonly CalculationModeOption[] = CalculationModeOptions.ALL;
 
 	public readonly activePlan: Signal<Plan | null>;
 	public readonly activePlanLocal: Signal<boolean>;
@@ -187,6 +299,7 @@ export class CalculatorComponent implements OnDestroy
 
 	public readonly folderHasCustomSettings: Signal<boolean>;
 
+	/** What a folder without its own settings uses. */
 	public readonly parentLabel: Signal<string>;
 
 	public readonly modeLabel: Signal<string>;
@@ -207,16 +320,14 @@ export class CalculatorComponent implements OnDestroy
 
 	public readonly fixGroupsBlocker: Signal<string | null>;
 
-	public readonly innerPlans: Signal<Plan[]>;
+	/** The plan or folder the progress dialog applies to; null closes it. */
+	public readonly progressTargetName: Signal<string | null>;
 
-	public readonly outdatedPlans: Signal<Plan[]>;
+	/** Where "Copy settings from" copies from: the parent plan, or the nearest folder above with its own settings. */
+	public readonly copySource: Signal<{label: string; settings: PlanSettings} | null>;
 
-	public readonly skippedOutdatedPlans: Signal<Plan[]>;
-
-	public readonly recalculationProgress: Signal<FolderRecalculationProgress | null>;
-
-	private readonly loadFromSaveSignal = signal<{name: string} | null>(null);
-	public readonly loadFromSave = this.loadFromSaveSignal.asReadonly();
+	/** Plan-wide resets with how many nodes each would touch; only those that would change something. */
+	public readonly resetItems: Signal<{kind: BulkResetKind; label: string}[]>;
 
 	public constructor(
 		private readonly confirmDialog: ConfirmDialogService,
@@ -229,28 +340,47 @@ export class CalculatorComponent implements OnDestroy
 		public readonly activeShare: ActiveShareManager,
 		public readonly shareDialog: ShareDialogService,
 		public readonly planLink: ActivePlanLinkManager,
-		private readonly folderRecalculation: FolderRecalculationService,
 		private readonly tabState: CalculatorTabStateService,
 		private readonly badgeResolver: CalculatorTabBadgeResolver,
 		private readonly versionManager: VersionManager,
 		private readonly settingsManager: SettingsManager,
+		public readonly progressRequests: ProgressDialogRequests,
+		private readonly usage: CalculatorTabUsageResolver,
+		private readonly planFiles: PlanFileDialogService,
+		private readonly serializer: PlanSerializer,
+		private readonly bulkResetter: PlanBulkResetter,
+		public readonly panelLayout: PanelLayoutService,
+		private readonly folderActions: FolderSettingsActions,
+		private readonly folderSettings: FolderSettingsDisclosure,
 	)
 	{
 		this.activeTab = tabState.activeTab;
 		// Reading the preference here re-runs updateTabsMode on a change even when nothing resized.
-		this.moreTabs = computed(() => {
+		// A tab under More that the plan uses shows in the main row while it does; the stored list never changes.
+		this.chosenMoreTabs = computed(() => {
 			const planner = this.settingsManager.planner();
-			return planner.groupTabs ? this.tabs.filter(tab => planner.moreTabs.includes(tab.id)) : [];
+			if (!planner.groupTabs) {
+				return [];
+			}
+			const plan = this.planManager.activePlan();
+			const settings = this.planManager.activeSettings();
+			const data = this.versionManager.activeVersionData();
+			return this.tabs.filter(tab => planner.moreTabs.includes(tab.id) && !this.usage.inUse(tab.id, plan, settings, data));
 		});
-		this.mainTabs = computed(() => this.tabs.filter(tab => !this.moreTabs().includes(tab)));
+		this.chosenMainTabs = computed(() => this.tabs.filter(tab => !this.chosenMoreTabs().includes(tab)));
+		this.mainTabs = computed(() => {
+			const main = this.chosenMainTabs();
+			return main.slice(0, main.length - this.overflowSignal());
+		});
+		this.moreTabs = computed(() => this.tabs.filter(tab => !this.mainTabs().includes(tab)));
 		this.moreTabActive = computed(() => this.moreTabs().some(tab => tab.id === this.activeTab()));
 		effect(() => {
 			this.settingsManager.planner().tabLabels;
-			this.moreTabs();
-			this.updateTabsMode();
+			this.chosenMoreTabs();
+			untracked(() => this.updateTabsMode());
 		});
 		this.badges = computed(() => {
-			const badges = new Map<CalculatorTab, string | null>();
+			const badges = new Map<CalculatorTab, CalculatorTabBadge | null>();
 			if (!this.settingsManager.planner().tabBadges) {
 				return badges;
 			}
@@ -284,19 +414,6 @@ export class CalculatorComponent implements OnDestroy
 			const folder = planManager.activeFolder();
 			return folder ? planManager.fixGroupsBlocker(folder.id) : null;
 		});
-		this.innerPlans = computed(() => {
-			const folder = planManager.activeFolder();
-			return folder ? planManager.innerPlans(folder.id) : [];
-		});
-		this.outdatedPlans = computed(() => {
-			const folder = planManager.activeFolder();
-			return folder ? folderRecalculation.outdatedPlans(folder.id) : [];
-		});
-		this.skippedOutdatedPlans = computed(() => {
-			const folder = planManager.activeFolder();
-			return folder ? folderRecalculation.skippedOutdatedPlans(folder.id) : [];
-		});
-		this.recalculationProgress = folderRecalculation.progress;
 
 		this.activePlan = planManager.activePlan;
 		this.activePlanLocal = planManager.activePlanLocal;
@@ -320,17 +437,55 @@ export class CalculatorComponent implements OnDestroy
 			? 'Build the graph again. Only locked nodes keep your hand edits.'
 			: this.modeOptions.find(option => option.mode === this.mode())?.description ?? '');
 		this.folderHasCustomSettings = computed(() => (this.activeFolder()?.settings ?? null) !== null);
-		this.parentLabel = computed(() => {
+		this.progressTargetName = computed(() => {
+			const plan = this.activePlan();
+			if (plan) {
+				return this.planNames.displayName(plan);
+			}
+			return this.activeFolder()?.name ?? null;
+		});
+		this.copySource = computed(() => {
 			const plan = this.activePlan();
 			if (plan?.parentPlanId) {
 				const parent = this.planManager.plans().find(p => p.id === plan.parentPlanId);
-				if (parent) {
-					return `"${parent.name}"`;
-				}
+				return parent ? {label: `"${this.planNames.displayName(parent)}"`, settings: parent.settings} : null;
 			}
-			const folderId = plan ? plan.folderId : this.activeFolder()?.parentId ?? null;
+			let folderId = plan ? plan.folderId : this.activeFolder()?.parentId ?? null;
+			const seen = new Set<string>();
+			while (folderId !== null && !seen.has(folderId)) {
+				seen.add(folderId);
+				const folder = this.planManager.folders().find(f => f.id === folderId);
+				if (!folder) {
+					break;
+				}
+				if (folder.settings) {
+					return {label: `folder "${folder.name}"`, settings: folder.settings};
+				}
+				folderId = folder.parentId;
+			}
+			return null;
+		});
+		this.resetItems = computed(() => {
+			const plan = this.planManager.activePlan();
+			if (plan === null || plan.graph === null || plan.graph.nodes.length === 0 || this.planManager.activePlanReadOnly()
+				|| plan.metadata.calculationFailure !== undefined) {
+				return [];
+			}
+			let graph: Graph;
+			try {
+				graph = this.serializer.reviveGraph(plan.graph);
+			} catch {
+				return [];
+			}
+			const counts = this.bulkResetter.counts(graph, plan.settings);
+			return (Object.keys(PlanBulkResetter.LABELS) as BulkResetKind[])
+				.filter(kind => counts[kind] > 0)
+				.map(kind => ({kind, label: `${PlanBulkResetter.LABELS[kind]} (${counts[kind]})`}));
+		});
+		this.parentLabel = computed(() => {
+			const folderId = this.activeFolder()?.parentId ?? null;
 			const folder = this.planManager.folders().find(f => f.id === folderId);
-			return folder ? `"${folder.name}"` : 'the defaults';
+			return folder ? `the settings of "${folder.name}"` : 'your defaults';
 		});
 	}
 
@@ -342,31 +497,10 @@ export class CalculatorComponent implements OnDestroy
 		this.observeTabs();
 	}
 
-	@ViewChild('measureFull')
-	private set measureFull(element: ElementRef<HTMLElement> | undefined)
+	@ViewChild('measureBox')
+	private set measuresRef(element: ElementRef<HTMLElement> | undefined)
 	{
-		this.measureFullElement = element?.nativeElement ?? null;
-		this.observeTabs();
-	}
-
-	@ViewChild('measureIcons')
-	private set measureIcons(element: ElementRef<HTMLElement> | undefined)
-	{
-		this.measureIconsElement = element?.nativeElement ?? null;
-		this.observeTabs();
-	}
-
-	@ViewChild('measureFullActive')
-	private set measureFullActive(element: ElementRef<HTMLElement> | undefined)
-	{
-		this.measureFullActiveElement = element?.nativeElement ?? null;
-		this.observeTabs();
-	}
-
-	@ViewChild('measureIconsActive')
-	private set measureIconsActive(element: ElementRef<HTMLElement> | undefined)
-	{
-		this.measureIconsActiveElement = element?.nativeElement ?? null;
+		this.measuresElement = element?.nativeElement ?? null;
 		this.observeTabs();
 	}
 
@@ -375,44 +509,121 @@ export class CalculatorComponent implements OnDestroy
 		this.tabsResizeObserver?.disconnect();
 	}
 
+	/** On a phone the keyboard takes half the screen, so the toolbar steps aside while a field is being typed in. */
+	public readonly planFailed = computed(() => this.planManager.activePlanFailure() !== null);
+
+	public readonly toolbarFolded = computed(() => this.panelLayout.isMobile() && this.typingSignal());
+
+	private readonly typingSignal = signal(false);
+
+	@HostListener('focusin', ['$event'])
+	public onFocusIn(event: FocusEvent): void
+	{
+		this.typingSignal.set(CalculatorComponent.isTextField(event.target));
+	}
+
+	@HostListener('focusout')
+	public onFocusOut(): void
+	{
+		this.typingSignal.set(false);
+	}
+
+	private static isTextField(target: EventTarget | null): boolean
+	{
+		if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+			return true;
+		}
+		return target instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'range', 'color', 'file'].includes(target.type);
+	}
+
 	private observeTabs(): void
 	{
 		this.tabsResizeObserver?.disconnect();
 		this.tabsResizeObserver = null;
-		const elements = [this.tabsWrapElement, this.measureFullElement, this.measureIconsElement, this.measureFullActiveElement, this.measureIconsActiveElement];
-		if (elements.some(element => element === null) || typeof ResizeObserver === 'undefined') {
+		const wrap = this.tabsWrapElement;
+		const measures = this.measuresElement;
+		if (wrap === null || measures === null || typeof ResizeObserver === 'undefined') {
 			return;
 		}
 		// Firefox has fired this while a computed was mid-evaluation, where the signal write throws NG0600.
 		this.tabsResizeObserver = new ResizeObserver(() => untracked(() => this.updateTabsMode()));
-		elements.forEach(element => this.tabsResizeObserver?.observe(element as HTMLElement));
+		this.tabsResizeObserver.observe(wrap);
+		Array.from(measures.children).forEach(element => this.tabsResizeObserver?.observe(element));
 		this.updateTabsMode();
 	}
 
+	/**
+	 * "Fit to width" gives things up in this order: the last tabs of the main row move under More (while three stay),
+	 * then the counts go, then the labels. The other choices keep their look until not even the icons fit.
+	 */
 	private updateTabsMode(): void
 	{
 		const wrap = this.tabsWrapElement;
-		const full = this.measureFullElement;
-		const icons = this.measureIconsElement;
-		const fullActive = this.measureFullActiveElement;
-		const iconsActive = this.measureIconsActiveElement;
-		if (!wrap || !full || !icons || !fullActive || !iconsActive) {
+		const measures = this.measuresElement;
+		if (wrap === null || measures === null) {
 			return;
 		}
 		// A couple of pixels of slack keep sub-pixel rounding from wrapping the last tab.
 		const style = getComputedStyle(wrap);
 		const available = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
+		const fits = (plain: string, active: string, overflow: number) => this.stripWidth(measures, plain, active, overflow) <= available;
 		const preference = this.settingsManager.planner().tabLabels;
-		// When not even the icon strip fits, every preference ends in the dropdown.
-		if (this.stripWidth.widest(icons, iconsActive) > available) {
-			this.tabsModeSignal.set('menu');
+		const maxOverflow = preference === 'auto' ? Math.max(0, this.chosenMainTabs().length - CalculatorComponent.MIN_MAIN_TABS) : 0;
+		const apply = (mode: CalculatorTabsMode, overflow: number, counts: boolean) => {
+			this.tabsModeSignal.set(mode);
+			this.overflowSignal.set(overflow);
+			this.countsShownSignal.set(counts);
+		};
+		if (preference !== 'auto') {
+			if (!fits('icons', 'icons-active', 0)) {
+				apply('menu', 0, true);
+			} else {
+				apply(preference === 'labels' ? 'full' : 'icons', 0, true);
+			}
 			return;
 		}
-		if (preference === 'labels' || (preference === 'auto' && this.stripWidth.widest(full, fullActive) <= available)) {
-			this.tabsModeSignal.set('full');
+		for (let overflow = 0; overflow <= maxOverflow; overflow++) {
+			if (fits('full', 'full-active', overflow)) {
+				apply('full', overflow, true);
+				return;
+			}
+		}
+		if (fits('bare', 'bare-active', maxOverflow)) {
+			apply('full', maxOverflow, false);
 			return;
 		}
-		this.tabsModeSignal.set('icons');
+		for (let overflow = 0; overflow <= maxOverflow; overflow++) {
+			if (fits('icons-bare', 'icons-bare-active', overflow)) {
+				apply('icons', overflow, false);
+				return;
+			}
+		}
+		apply('menu', 0, true);
+	}
+
+	/** Width of the strip with `overflow` tabs moved under More, with its widest tab open, so the look changes at one width whichever tab is open. */
+	private stripWidth(measures: HTMLElement, plainId: string, activeId: string, overflow: number): number
+	{
+		const plain = this.measuredWidths(measures, plainId);
+		const active = this.measuredWidths(measures, activeId);
+		const main = this.chosenMainTabs();
+		const shown = main.slice(0, main.length - overflow);
+		const underMore = this.tabs.filter(tab => !shown.includes(tab));
+		const moreWidth = underMore.length > 0 ? plain.get('more') ?? 0 : 0;
+		const width = shown.reduce((sum, tab) => sum + (plain.get(tab.id) ?? 0), moreWidth);
+		const growth = [
+			...shown.map(tab => (active.get(tab.id) ?? 0) - (plain.get(tab.id) ?? 0)),
+			...underMore.map(tab => (active.get('more:' + tab.id) ?? 0) - moreWidth),
+		];
+		return width + Math.max(0, ...growth);
+	}
+
+	private measuredWidths(measures: HTMLElement, id: string): Map<string, number>
+	{
+		const widths = new Map<string, number>();
+		measures.querySelectorAll<HTMLElement>(`[data-measure="${id}"] > [data-tab]`)
+			.forEach(item => widths.set(item.dataset['tab'] ?? '', item.getBoundingClientRect().width));
+		return widths;
 	}
 
 	public activeTabHelpTopic(): HelpTopicId
@@ -430,6 +641,48 @@ export class CalculatorComponent implements OnDestroy
 		this.tabState.setActiveTab(tab);
 	}
 
+	public tabElementId(tab: CalculatorTab): string
+	{
+		return `${this.idPrefix}-${tab}`;
+	}
+
+	public get tabPanelLabelledBy(): string | null
+	{
+		if (this.tabsMode() === 'menu') {
+			return null;
+		}
+		return this.moreTabActive() ? this.moreTabElementId : this.tabElementId(this.activeTab());
+	}
+
+	public onTabKeydown(event: KeyboardEvent): void
+	{
+		const tabs = this.mainTabs();
+		if (tabs.length === 0 || !(event.target instanceof HTMLElement) || event.target.getAttribute('role') !== 'tab') {
+			return;
+		}
+		const index = tabs.findIndex(tab => tab.id === this.activeTab());
+		let next: number;
+		switch (event.key) {
+			case 'ArrowRight':
+				next = index < 0 ? 0 : (index + 1) % tabs.length;
+				break;
+			case 'ArrowLeft':
+				next = index < 0 ? tabs.length - 1 : (index - 1 + tabs.length) % tabs.length;
+				break;
+			case 'Home':
+				next = 0;
+				break;
+			case 'End':
+				next = tabs.length - 1;
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		this.setTab(tabs[next].id);
+		document.getElementById(this.tabElementId(tabs[next].id))?.focus();
+	}
+
 	public addLocalPlanToMyPlans(plan: Plan): void
 	{
 		this.planManager.moveLocalToAccount(plan.id, 'plan');
@@ -442,11 +695,6 @@ export class CalculatorComponent implements OnDestroy
 		if (share !== null) {
 			this.activeShare.addToMyPlans(share.share);
 		}
-	}
-
-	public relayout(): void
-	{
-		this.actions.requestRelayout();
 	}
 
 	public setMode(mode: CalculationMode): void
@@ -470,18 +718,44 @@ export class CalculatorComponent implements OnDestroy
 
 	public async resetSettings(): Promise<void>
 	{
-		if (!await this.confirmDialog.ask({message: 'Set all settings back to the defaults?', confirmLabel: 'Reset', danger: true})) {
+		if (!await this.confirmDialog.ask({message: 'Set all settings back to your defaults?', confirmLabel: 'Reset', danger: true})) {
 			return;
 		}
 		this.planManager.updateActiveSettings(this.planManager.defaultSettings());
 	}
 
-	public async inheritSettings(): Promise<void>
+	public async copySettings(): Promise<void>
 	{
-		if (!await this.confirmDialog.ask({message: `Replace all settings with those of ${this.parentLabel()}?`, confirmLabel: 'Replace'})) {
+		const source = this.copySource();
+		if (source === null || !await this.confirmDialog.ask({message: `Replace all settings with a copy of the settings of ${source.label}?`, confirmLabel: 'Replace'})) {
 			return;
 		}
-		this.planManager.updateActiveSettings(this.parentSettings());
+		this.planManager.updateActiveSettings(this.planManager.cloneSettings(source.settings));
+	}
+
+	public exportPlan(): void
+	{
+		const plan = this.activePlan();
+		if (plan) {
+			this.planFiles.openExport({source: 'account', target: {type: 'plan', id: plan.id}});
+		}
+	}
+
+	public clonePlan(): void
+	{
+		const plan = this.activePlan();
+		if (!plan) {
+			return;
+		}
+		const clone = this.planManager.clonePlan(plan.id, this.planNames.displayName(plan));
+		if (clone) {
+			this.planManager.setActivePlan(clone.id);
+		}
+	}
+
+	public bulkReset(kind: BulkResetKind): void
+	{
+		this.actions.requestBulkReset(kind);
 	}
 
 	public enableFolderSettings(): void
@@ -501,41 +775,35 @@ export class CalculatorComponent implements OnDestroy
 		this.planManager.setFolderSettings(folder.id, null);
 	}
 
-	public openLoadFromSave(): void
+	public openProgress(): void
 	{
-		const plan = this.activePlan();
-		const folder = this.activeFolder();
-		if (plan) {
-			this.loadFromSaveSignal.set({name: this.planNames.displayName(plan)});
-		} else if (folder) {
-			this.loadFromSaveSignal.set({name: folder.name});
-		}
+		this.progressRequests.open('save');
 	}
 
 	/** Applied to the settings as they are now: loading the map's part may have just counted a resource area again. */
 	public onLoadFromSaveApply(patch: Partial<PlanSettings> | null): void
 	{
-		const target = this.loadFromSaveSignal();
+		const target = this.progressTargetName();
 		const plan = this.activePlan();
 		const folder = this.activeFolder();
-		if (target) {
+		if (target !== null) {
 			if (patch === null) {
 				this.notifications.showSuccess('Loaded your game from the save file.');
 			} else if (plan) {
 				this.planManager.updateActiveSettings({...plan.settings, ...patch});
-				this.notifications.showSuccess(`Loaded settings from the save file into "${target.name}".`);
+				this.notifications.showSuccess(`Updated the settings of "${target}" to your progress.`);
 			} else if (folder) {
 				// effectiveFolderSettings covers a folder still inheriting; applying the save then gives it custom settings.
 				this.planManager.setFolderSettings(folder.id, {...this.planManager.effectiveFolderSettings(folder.id), ...patch});
-				this.notifications.showSuccess(`Loaded settings from the save file into "${target.name}".`);
+				this.notifications.showSuccess(`Updated the settings of "${target}" to your progress.`);
 			}
 		}
-		this.loadFromSaveSignal.set(null);
+		this.progressRequests.close();
 	}
 
 	public closeLoadFromSave(): void
 	{
-		this.loadFromSaveSignal.set(null);
+		this.progressRequests.close();
 	}
 
 	public isGroupTab(tab: CalculatorTab): tab is SettingsGroup
@@ -590,34 +858,17 @@ export class CalculatorComponent implements OnDestroy
 	}
 
 	/** The name is repeated even when the tab shows it: the tooltip is what carries the tab's hotkey. */
-	public tabTooltip(tab: CalculatorTabDefinition, locks: boolean): string
-	{
-		const parts: string[] = [tab.label + this.hotkeys.suffix(tab.hotkey)];
-		if (locks && this.isLockedTab(tab.id)) {
-			parts.push(this.fixedTabTooltip(tab.id));
-		}
-		return parts.join(' - ');
-	}
-
-	public moreTooltip(): string
-	{
-		if (this.moreTabActive()) {
-			return this.tabTooltip(this.activeTabDefinition, false);
-		}
-		return 'More tabs';
-	}
-
 	public fixedTabTooltip(tab: CalculatorTab): string
 	{
 		const folder = this.fixedFolder();
 		if (this.isParentTab(tab)) {
-			return `Same as parent plan "${this.parentPlan()?.name ?? ''}"`;
+			return `From parent "${this.parentPlan()?.name ?? ''}"`;
 		}
 		if (!folder || !this.isGroupTab(tab)) {
 			return '';
 		}
 		const pool = tab === 'resources' && folder.resourcePool ? ' (shared pool)' : '';
-		return `Set by folder "${folder.name}"${pool}`;
+		return `From folder "${folder.name}"${pool}`;
 	}
 
 	public groupMode(group: SettingsGroup): FolderGroupMode
@@ -629,34 +880,14 @@ export class CalculatorComponent implements OnDestroy
 	public async setGroupMode(group: SettingsGroup, mode: FolderGroupMode): Promise<void>
 	{
 		const folder = this.activeFolder();
-		if (!folder || this.groupMode(group) === mode) {
-			return;
+		if (folder) {
+			await this.folderActions.setGroupMode(folder.id, group, mode);
 		}
-		if (mode !== 'default' && this.fixGroupsBlocker() !== null) {
-			return;
-		}
-		if (this.groupMode(group) === 'default') {
-			const count = this.innerPlans().length;
-			if (count > 0 && !await this.confirmDialog.ask({
-				message: `Apply the folder's ${this.groupLabel(group)} settings to the ${Plural.count(count, 'plan')} inside "${folder.name}"? `
-					+ `Their own ${this.groupLabel(group)} settings are replaced.`,
-				confirmLabel: 'Apply',
-			})) {
-				return;
-			}
-		}
-		this.planManager.setFolderGroupMode(folder.id, group, mode);
 	}
 
-	public fixedGroupsSummary(): string
+	public openFolderSettings(): void
 	{
-		const folder = this.activeFolder();
-		if (!folder) {
-			return '';
-		}
-		return folder.fixedGroups
-			.map(group => group === 'resources' && folder.resourcePool ? 'Resources (shared pool)' : this.groupLabel(group))
-			.join(', ');
+		this.folderSettings.show(null);
 	}
 
 	public openFixedFolder(): void
@@ -665,41 +896,6 @@ export class CalculatorComponent implements OnDestroy
 		if (folder) {
 			this.planManager.setActiveFolder(folder.id);
 		}
-	}
-
-	public recalculateFolder(): void
-	{
-		const folder = this.activeFolder();
-		if (folder) {
-			void this.folderRecalculation.run(folder.id);
-		}
-	}
-
-	public cancelFolderRecalculation(): void
-	{
-		this.folderRecalculation.cancel();
-	}
-
-	public createPlanInFolder(): void
-	{
-		const folder = this.activeFolder();
-		if (folder) {
-			const plan = this.planManager.createPlan('', folder.id);
-			this.planManager.setActivePlan(plan.id);
-		}
-	}
-
-	private parentSettings(): PlanSettings
-	{
-		const plan = this.activePlan();
-		if (plan?.parentPlanId) {
-			const parent = this.planManager.plans().find(p => p.id === plan.parentPlanId);
-			if (parent) {
-				return this.planManager.cloneSettings(parent.settings);
-			}
-		}
-		const folderId = plan ? plan.folderId : this.activeFolder()?.parentId ?? null;
-		return this.planManager.effectiveFolderSettings(folderId);
 	}
 
 }

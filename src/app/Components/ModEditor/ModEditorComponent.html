@@ -1,10 +1,10 @@
 @if (isBound) {
 	<div class="d-flex align-items-center gap-2 mb-2 pt-4">
 		<back-link [link]="['/mods', modId ?? '']" label="Back to mod"></back-link>
-		<h2 class="mb-0 flex-grow-1">
+		<h1 class="h2 mb-0 flex-grow-1">
 			{{ mod?.name ?? 'Mod' }}
 			<span class="text-secondary">- {{ modVersion?.name ?? '…' }}</span>
-		</h2>
+		</h1>
 		@if (saveState === 'saved') {
 			<span class="text-success small">Saved.</span>
 		}
@@ -29,9 +29,13 @@
 	}
 } @else {
 	<div class="d-flex align-items-center justify-content-between">
-		<h2 class="mb-0 d-inline-flex align-items-center gap-2">Mod editor <help-button topic="mods.editor"/></h2>
+		<h1 class="h2 mb-0 d-inline-flex align-items-center gap-2">Mod editor <help-button topic="mods.editor"/></h1>
 		<span class="text-secondary small">Entries here replace or add to the data of the base version, matched by className.</span>
 	</div>
+	<info-note kind="warning" class="mt-2">
+		<strong>Scratchpad &ndash; nothing here is saved.</strong>
+		Copy the JSON when you're done, or open a mod version from the <a routerLink="/mods">Mods</a> page to save to it.
+	</info-note>
 }
 <info-note class="mt-2">
 	Want a mod that is not supported yet? It is easier to <a routerLink="/supported-mods">suggest it</a>, and then it is added for everyone.

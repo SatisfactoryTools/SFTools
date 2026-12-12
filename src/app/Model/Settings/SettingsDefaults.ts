@@ -25,6 +25,21 @@ export class SettingsDefaults
 	// High enough that nodes stand out from the dark canvas, low enough to keep white text above 6:1 for any accent.
 	public static readonly NEW_TOOLS_NODE_FILL = 0.38;
 
+	public static readonly NODE_COLORS_VERSION = 2;
+
+	/** The default node colours before version 2; white text on some of them was only 3.2:1. */
+	private static readonly VERSION_1_NODE_COLORS: NodeColors = {
+		recipe: '#df691a',
+		generator: '#5377e3',
+		augmenter: '#7e57c2',
+		sink: '#d9534f',
+		mine: '#4e5d6c',
+		input: '#af6d0e',
+		product: '#50a050',
+		byproduct: '#8b4513',
+		subplan: '#2a9d8f',
+	};
+
 	public static readonly SETTINGS: Settings = {
 		numbers: {
 			decimalSeparator: 'dot',
@@ -55,18 +70,20 @@ export class SettingsDefaults
 			nodeScale: 1,
 			edgeScale: 1,
 			// Renamed from nodeColors/nodeFillStrength when the old tools' look became the default; see normalize().
+			// The old tools' colours, darkened where needed so white text on the solid fill reaches 4.5:1.
 			// The old tools had no augmenter or subplan nodes; those two are picked to sit well next to the rest.
 			nodeAccentColors: {
-				recipe: '#df691a',
-				generator: '#5377e3',
+				recipe: '#c2540d',
+				generator: '#476de1',
 				augmenter: '#7e57c2',
-				sink: '#d9534f',
+				sink: '#d43e39',
 				mine: '#4e5d6c',
-				input: '#af6d0e',
-				product: '#50a050',
+				input: '#a6670d',
+				product: '#428342',
 				byproduct: '#8b4513',
-				subplan: '#2a9d8f',
+				subplan: '#238277',
 			},
+			nodeColorsVersion: SettingsDefaults.NODE_COLORS_VERSION,
 			nodeFillAmount: 1,
 		},
 		planner: {
@@ -140,9 +157,30 @@ export class SettingsDefaults
 		return {
 			...defaults,
 			...graph,
-			nodeAccentColors: {...defaults.nodeAccentColors, ...(colors ?? {})},
+			nodeAccentColors: SettingsDefaults.migrateNodeColors({...defaults.nodeAccentColors, ...(colors ?? {})}, graph.nodeColorsVersion ?? 1),
+			nodeColorsVersion: SettingsDefaults.NODE_COLORS_VERSION,
 			nodeFillAmount: fill ?? defaults.nodeFillAmount,
 		};
+	}
+
+	/**
+	 * Saved whole, so a version 1 colour that still equals the version 1 default was never picked by the user:
+	 * it moves to the new default. Changed colours stay. The version stamp makes this run once, so picking
+	 * the old colours again later sticks.
+	 */
+	private static migrateNodeColors(colors: NodeColors, version: number): NodeColors
+	{
+		if (version >= SettingsDefaults.NODE_COLORS_VERSION) {
+			return colors;
+		}
+		const defaults = SettingsDefaults.SETTINGS.graph.nodeAccentColors;
+		const migrated = {...colors};
+		(Object.keys(SettingsDefaults.VERSION_1_NODE_COLORS) as (keyof NodeColors)[]).forEach(key => {
+			if (colors[key].toLowerCase() === SettingsDefaults.VERSION_1_NODE_COLORS[key]) {
+				migrated[key] = defaults[key];
+			}
+		});
+		return migrated;
 	}
 
 }

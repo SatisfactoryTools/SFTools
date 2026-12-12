@@ -1,4 +1,7 @@
-<nav #navbar class="navbar navbar-expand-lg navbar-dark fixed-top" [class.bg-primary]="!account.supporterAccent()" [class.navbar-supporter]="account.supporterAccent()">
+@if (layoutMode.navbarHidden() && layoutMode.siteMenuOpen()) {
+	<div class="navbar-scrim" (click)="closeSiteMenu()"></div>
+}
+<nav #navbar class="navbar navbar-expand-lg navbar-dark fixed-top" [class.d-none]="layoutMode.navbarHidden() && !layoutMode.siteMenuOpen()" [class.bg-primary]="!account.supporterAccent()" [class.navbar-supporter]="account.supporterAccent()">
 	<div class="container-fluid">
 		<a class="navbar-brand d-flex align-items-center py-0 me-2" routerLink="/">
 			<img src="/assets/satisfactory.png" alt="Satisfactory" height="40" class="d-none d-md-block me-2">
@@ -13,54 +16,71 @@
 					<span class="shortcut-label">Planner</span>
 				</a>
 			}
-			@if (searchAvailable()) {
-				<button class="btn btn-sm navbar-shortcut" type="button" aria-label="Search" (click)="openSearch()">
-					<fa-icon [icon]="faMagnifyingGlass"></fa-icon>
-				</button>
-			}
+			<button class="btn btn-sm navbar-shortcut" type="button" aria-label="Search" (click)="openSearch()">
+				<fa-icon [icon]="faMagnifyingGlass"></fa-icon>
+			</button>
 		</div>
 
-		<button class="navbar-toggler" type="button" (click)="collapsed = !collapsed">
+		<button
+			class="navbar-toggler"
+			type="button"
+			aria-label="Menu"
+			aria-controls="navbar-menu"
+			[attr.aria-expanded]="!collapsed"
+			(click)="toggleMenu()"
+		>
 			<span class="navbar-toggler-icon"></span>
 		</button>
 
-		<div #menu class="collapse navbar-collapse" [collapse]="collapsed" [isAnimated]="true">
-			@if (versionManager.activeVersion() !== null) {
+		<div #menu id="navbar-menu" class="collapse navbar-collapse" [collapse]="collapsed && !wide()" [isAnimated]="!wide()">
+			@if (sectionLinks(); as links) {
 				<ul class="navbar-nav mb-2 mb-lg-0">
-					<version-switcher/>
-					@if (backToPlannerLink(); as plannerLink) {
+					@for (link of links; track link.label) {
 						<li class="nav-item">
-							<a class="nav-link" [routerLink]="plannerLink">
-								<fa-icon [icon]="faDiagramProject"></fa-icon>
-								Back to planner
-							</a>
+							<a class="nav-link" [class.active]="link.active" [attr.aria-current]="link.active ? 'page' : null" [routerLink]="link.commands">{{ link.label }}</a>
 						</li>
 					}
-				</ul>
-			} @else if (backToPlannerLink(); as plannerLink) {
-				<ul class="navbar-nav mb-2 mb-lg-0">
-					<li class="nav-item">
-						<a class="nav-link" [routerLink]="plannerLink">
-							<fa-icon [icon]="faDiagramProject"></fa-icon>
-							Back to planner
-						</a>
-					</li>
+					@if (versionManager.activeVersion() !== null) {
+						<version-switcher class="order-last order-lg-first"/>
+					}
 				</ul>
 			}
-			<!-- Outside the version branches above: help articles are searchable with no version. -->
-			@if (searchAvailable()) {
-				<navbar-search #search class="d-none d-lg-block my-lg-0"/>
-			}
+			<navbar-search #search class="d-none d-lg-block my-lg-0"/>
 			<ul class="navbar-nav ms-auto mb-2 mb-lg-0">
 				<navbar-community-links/>
 				@if (helpAvailable()) {
-					<li class="nav-item">
-						<a class="nav-link" routerLink="/help" routerLinkActive="active" aria-label="Help" tooltip="Help" placement="bottom" container="body">
+					<li class="nav-item d-lg-none">
+						<a class="nav-link" routerLink="/help" routerLinkActive="active">
 							<fa-icon [icon]="faCircleQuestion" [fixedWidth]="true"></fa-icon>
-							<span class="d-lg-none ms-1">Help</span>
+							<span class="ms-1">Help</span>
 						</a>
 					</li>
 				}
+				<li class="nav-item dropdown d-none d-lg-block" dropdown placement="bottom right">
+					<a
+						class="nav-link"
+						[class.active]="onHelp()"
+						href="javascript: void(0);"
+						dropdownToggle
+						aria-label="Help"
+						tooltip="Help" placement="bottom" container="body"
+					>
+						<fa-icon [icon]="faCircleQuestion" [fixedWidth]="true"></fa-icon>
+					</a>
+					<ul *dropdownMenu class="dropdown-menu dropdown-menu-end">
+						@if (helpAvailable()) {
+							<li><a class="dropdown-item" routerLink="/help">Help articles</a></li>
+						}
+						<li>
+							<button type="button" class="dropdown-item d-flex align-items-center gap-3" (click)="shortcutSheet.open()">
+								<span class="flex-grow-1">Keyboard shortcuts</span>
+								@if (shortcutsKey(); as key) {
+									<kbd>{{ key }}</kbd>
+								}
+							</button>
+						</li>
+					</ul>
+				</li>
 				<li class="nav-item">
 					<a class="nav-link" routerLink="/settings" routerLinkActive="active">
 						<fa-icon [icon]="faGear"></fa-icon>

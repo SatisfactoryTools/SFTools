@@ -188,11 +188,13 @@ export class MaximiseRunner
 		// Input-free recipes (e.g. the FICSMAS Gift Tree) make their products limitless whatever the resource limits are.
 		const free = roundBase.recipes.filter(recipe => recipe.ingredients.length === 0 && recipe.producedIn.length > 0);
 		const unlimitedInputs = roundBase.inputs.filter(input => !isFinite(input.amount));
-		return new SolveSettingsError(free.length > 0
-			? `There is no limit to how much can be made, because ${free.map(recipe => recipe.name).join(', ')} needs no inputs. Turn it off in the Recipes tab.`
-			: unlimitedInputs.length > 0
-				? `There is no limit to how much can be made, because ${unlimitedInputs.map(input => input.item.name).join(', ')} is an unlimited input. Give it an amount in the Input tab.`
-				: 'There is no limit to how much can be made. Set raw resource limits in the Resources tab.');
+		if (free.length > 0) {
+			return new SolveSettingsError(`There is no limit to how much can be made, because ${free.map(recipe => recipe.name).join(', ')} needs no inputs. Turn it off.`, ['recipes']);
+		}
+		if (unlimitedInputs.length > 0) {
+			return new SolveSettingsError(`There is no limit to how much can be made, because ${unlimitedInputs.map(input => input.item.name).join(', ')} is an unlimited input. Give it an amount.`, ['input']);
+		}
+		return new SolveSettingsError('There is no limit to how much can be made. Set raw resource limits.', ['resources']);
 	}
 
 	private probeBase(base: SolverRequest, left: MaximiseLeftovers, data: Data): SolverRequest

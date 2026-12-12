@@ -20,12 +20,13 @@ export class LogoutService
 	{
 		const refreshToken = this.authService.getRefreshToken() ?? undefined;
 		this.authApiService.logout(refreshToken).subscribe({
-			next: () => this.finish(),
-			error: () => this.finish(),
+			next: () => this.signOutHere(),
+			error: () => this.signOutHere(),
 		});
 	}
 
-	private finish(): void
+	/** For when the account already ended this session (sign out everywhere, deleted account). */
+	public signOutHere(): void
 	{
 		this.authService.clearSession();
 		void this.router.navigate(['/']);

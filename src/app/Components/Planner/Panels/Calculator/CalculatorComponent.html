@@ -35,189 +35,146 @@
 
 } @else if (activePlan()) {
 
-	<div class="req-controls">
-		@if (!allGroupsFixed()) {
-			<!-- container="body": the panel's overflow container would clip the menu. -->
-			<div class="btn-group" dropdown container="body" placement="bottom left">
-				<button
-					class="btn btn-sm btn-outline-secondary dropdown-toggle"
-					type="button"
-					dropdownToggle
-				><fa-icon [icon]="faSliders"></fa-icon> Settings</button>
-				<div *dropdownMenu class="dropdown-menu" style="min-width: 300px;">
-					<ng-container *ngTemplateOutlet="loadSaveMenuItem"/>
-					<div class="dropdown-divider"></div>
+	<div class="req-controls" [class.d-none]="toolbarFolded()">
+		<!-- container="body": the panel's overflow container would clip the menu. -->
+		<div class="btn-group" dropdown container="body" placement="bottom left">
+			<button
+				class="btn btn-sm btn-outline-secondary dropdown-toggle"
+				type="button"
+				dropdownToggle
+			><fa-icon [icon]="faSliders"></fa-icon> Plan</button>
+			<div *dropdownMenu class="dropdown-menu plan-menu" style="min-width: 300px;">
+				@if (!allGroupsFixed()) {
+					<ng-container *ngTemplateOutlet="progressMenuItem"/>
 					<button class="dropdown-item" type="button" (click)="resetSettings()">
-						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> Reset to defaults
-						<span class="d-block text-wrap opacity-75 small">All settings go back to the defaults{{ fixedGroups().length > 0 ? '. Groups set by the folder are kept' : '' }}.</span>
+						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> Reset to my defaults
+						<span class="d-block text-wrap opacity-75 small">All settings go back to your defaults{{ fixedGroups().length > 0 ? '. Settings set by the folder are kept' : '' }}.</span>
 					</button>
-					<button class="dropdown-item" type="button" (click)="inheritSettings()">
-						<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> Inherit from {{ parentLabel() }}
-						<span class="d-block text-wrap opacity-75 small">Copy all settings from the parent plan or folder{{ fixedGroups().length > 0 ? '. Groups set by the folder are kept' : '' }}.</span>
-					</button>
-				</div>
+					@if (copySource(); as source) {
+						<button class="dropdown-item" type="button" (click)="copySettings()">
+							<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> Copy settings from {{ source.label }}
+							<span class="d-block text-wrap opacity-75 small">Replace all settings with a copy of theirs{{ fixedGroups().length > 0 ? '. Settings set by the folder are kept' : '' }}.</span>
+						</button>
+					}
+				} @else if (fixedFolder(); as folder) {
+					<span class="dropdown-item-text text-secondary small text-wrap">All settings are set by folder "{{ folder.name }}".</span>
+				}
+				<div class="dropdown-divider"></div>
+				<button class="dropdown-item" type="button" (click)="exportPlan()">
+					<fa-icon [icon]="faFileExport" [fixedWidth]="true"></fa-icon> Export to a file…
+				</button>
+				<button class="dropdown-item" type="button" (click)="clonePlan()">
+					<fa-icon [icon]="faClone" [fixedWidth]="true"></fa-icon> {{ activePlan()?.parentPlanId ? 'Clone subplan' : 'Clone plan' }}
+				</button>
+				@if (resetItems().length > 0) {
+					<div class="dropdown-divider"></div>
+					<h6 class="dropdown-header">Reset</h6>
+					@for (item of resetItems(); track item.kind) {
+						<button class="dropdown-item" type="button" (click)="bulkReset(item.kind)">
+							<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> {{ item.label }}
+						</button>
+					}
+				}
 			</div>
-		} @else if (fixedFolder(); as folder) {
-			<span class="text-secondary"><span tooltip="Change these in the folder" container="body" placement="bottom"><fa-icon [icon]="faLink"></fa-icon></span> All settings are set by folder "{{ folder.name }}".</span>
-		}
+		</div>
 
 		<span class="flex-grow-1"></span>
 
 		<help-button [topic]="activeTabHelpTopic()"/>
 
-		<button
-			class="btn btn-sm btn-outline-secondary"
-			type="button"
-			[tooltip]="'Rearrange the graph. Amounts stay the same.' + hotkeys.suffix('planner.rearrange')" placement="bottom"
-			[disabled]="actions.isCalculating() || !hasGraph()"
-			(click)="relayout()"
-		><fa-icon [icon]="faSitemap"></fa-icon> Rearrange</button>
+		@if (panelLayout.isMobile()) {
+			<!-- One row on a phone: Share is the floating button on the graph, Rearrange is under ⋯. -->
+			<ng-container *ngTemplateOutlet="calculateGroup"/>
+			<rearrange-button [compact]="true"/>
+		} @else {
+			<rearrange-button/>
 
-		<button
-			class="btn btn-sm btn-blue"
-			type="button"
-			[tooltip]="'Share this plan' + hotkeys.suffix('plans.share')" placement="bottom"
-			[disabled]="shareDialog.activeTarget() === null"
-			(click)="shareDialog.openActive()"
-		>@if (shareDialog.working()) {<span class="spinner-border share-spinner" role="status" aria-label="Making the link"></span>} @else {<fa-icon [icon]="faShareNodes"></fa-icon>} Share</button>
+			<button
+				class="btn btn-sm btn-share-outline"
+				type="button"
+				[tooltip]="'Share this plan' + hotkeys.suffix('plans.share')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('plans.share')" placement="bottom"
+				[disabled]="shareDialog.activeTarget() === null"
+				(click)="shareDialog.openActive()"
+			>@if (shareDialog.working()) {<span class="spinner-border share-spinner" role="status" aria-label="Making the link"></span>} @else {<fa-icon [icon]="faShareNodes"></fa-icon>} Share</button>
 
-		<!-- container="body": the panel's overflow container would clip the menu. -->
-		<div class="btn-group" dropdown container="body" placement="bottom right">
-			@if (automaticIdle()) {
-				<!-- Nothing to press while automatic mode is up to date, so the button is only the mode menu. -->
-				<button
-					class="btn btn-sm btn-outline-secondary dropdown-toggle"
-					type="button"
-					tooltip="Recalculates after every change. Click to change the calculation mode." placement="bottom"
-					dropdownToggle
-				><fa-icon [icon]="faRotate"></fa-icon> Automatic</button>
-			} @else {
-				<button
-					class="btn btn-sm btn-primary"
-					type="button"
-					[tooltip]="calculateHint() + hotkeys.suffix('planner.calculate')" placement="bottom"
-					[disabled]="actions.isCalculating()"
-					(click)="calculate()"
-				>
-					@if (actions.isCalculating()) {
-						<span class="spinner-border spinner-border-sm me-1" role="status"></span>Calculating…
-					} @else {
-						<fa-icon [icon]="faPlay"></fa-icon> {{ buttonLabel() }}
-					}
-				</button>
-
-				@if (actions.isCalculating()) {
-					<button
-						class="btn btn-sm btn-danger"
-						type="button"
-						tooltip="Cancel calculation" placement="bottom"
-						(click)="cancel()"
-					><fa-icon [icon]="faXmark"></fa-icon></button>
-				} @else {
-					<button
-						class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split"
-						type="button"
-						dropdownToggle
-						tooltip="Calculation mode" placement="bottom"
-					><span class="visually-hidden">Calculation mode</span></button>
-				}
-			}
-
-			<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
-				<h6 class="dropdown-header">Calculation mode</h6>
-				<ng-container *ngTemplateOutlet="modeItems"/>
-			</div>
-		</div>
+			<ng-container *ngTemplateOutlet="calculateGroup"/>
+		}
 	</div>
 
-	@if (actions.solveErrorIsSettingsProblem()) {
-		<info-note kind="warning" class="mx-2 mt-2">
-			<div class="d-flex align-items-start gap-2">
-				<span class="flex-grow-1">{{ actions.solveErrorDetail() }}</span>
-				<button type="button" class="btn-close btn-close-white btn-sm flex-shrink-0" aria-label="Dismiss" (click)="actions.setSolveError(null)"></button>
-			</div>
-		</info-note>
-	} @else if (actions.solveError()) {
+	<!-- On desktop the graph banner already explains a failed calculation; the sheet covers the graph on a phone. -->
+	@if (panelLayout.isMobile() || !planFailed()) {
+		<calculation-state-banner variant="calculator"/>
+	}
+	@if (actions.solveError()) {
 		<div class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 mx-2 mt-2 mb-0">
-			<span class="flex-grow-1">{{ actions.solveErrorDetail() ?? 'No solution was found.' }}</span>
+			<span class="flex-grow-1">{{ actions.solveErrorDetail() ?? actions.solveError() }}</span>
 			<button type="button" class="btn-close flex-shrink-0" aria-label="Dismiss" (click)="actions.setSolveError(null)"></button>
 		</div>
 	}
 
 	<ng-container *ngTemplateOutlet="tabStrip; context: {locks: true}"></ng-container>
 
-	@if (isFixedTab(activeTab()) && fixedFolder(); as folder) {
-		<div class="px-2 pt-2">
-			<info-note>
-				<div class="d-flex align-items-center flex-wrap gap-2">
-					<span class="flex-grow-1">
-						{{ groupLabel($any(activeTab())) }} settings are set by folder "{{ folder.name }}"{{ activeTab() === 'resources' && folder.resourcePool ? '. All plans inside share its raw resources' : '' }}.
-						Change them in the folder.
-					</span>
-					<button class="btn btn-sm btn-outline-secondary flex-shrink-0" type="button" (click)="openFixedFolder()">Open folder</button>
-				</div>
-			</info-note>
-		</div>
-	}
-
-	@if (isParentTab(activeTab()) && parentPlan(); as parent) {
-		<div class="px-2 pt-2">
-			<info-note>
-				<div class="d-flex align-items-center flex-wrap gap-2">
-					<span class="flex-grow-1">
-						@switch (activeTab()) {
-							@case ('resources') { This subplan shares the raw resources of "{{ parent.name }}": what it mines counts against the same limits. }
-							@case ('sloops') { This subplan shares the somersloops of "{{ parent.name }}": the ones it uses count against the same budget. }
-							@default { {{ groupLabel($any(activeTab())) }} settings are the same as in "{{ parent.name }}" and change with it. }
-						}
-					</span>
-					<button class="btn btn-sm btn-outline-secondary flex-shrink-0" type="button" (click)="openParentPlan()">Open parent</button>
-					<button class="btn btn-sm btn-outline-secondary flex-shrink-0" type="button" (click)="setParentGroup($any(activeTab()), false)">Use own settings</button>
-				</div>
-			</info-note>
-		</div>
-	} @else if (isOwnSubplanTab(activeTab()) && parentPlan(); as parent) {
-		<div class="px-2 pt-2 d-flex align-items-center flex-wrap gap-2 small text-secondary">
-			<span class="flex-grow-1">
-				@switch (activeTab()) {
-					@case ('resources') { Own raw resource limits: what this subplan mines does not count against "{{ parent.name }}". }
-					@case ('sloops') { Own somersloop budget: the ones this subplan uses do not count against "{{ parent.name }}". }
-					@default { Own {{ groupLabel($any(activeTab())) }} settings, separate from "{{ parent.name }}". }
+	@if (isGroupTab(activeTab())) {
+		<div class="source-line">
+			@if (isFixedTab(activeTab()) && fixedFolder(); as folder) {
+				<span>{{ groupLabel($any(activeTab())) }}: <strong>folder "{{ folder.name }}"</strong> ({{ activeTab() === 'resources' && folder.resourcePool ? 'one shared pool for all plans' : 'same for all plans' }})</span>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="openFixedFolder()">Open folder</button>
+			} @else if (isParentTab(activeTab()) && parentPlan(); as parent) {
+				<span>
+					{{ groupLabel($any(activeTab())) }}: <strong>parent "{{ parent.name }}"</strong>
+					@if (activeTab() === 'resources') { (what this subplan mines counts against the same limits) }
+					@else if (activeTab() === 'sloops') { (the sloops it uses count against the same budget) }
+				</span>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="openParentPlan()">Open parent</button>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="setParentGroup($any(activeTab()), false)">Use own settings</button>
+			} @else {
+				<span>{{ groupLabel($any(activeTab())) }}: <strong>this plan</strong></span>
+				@if (isOwnSubplanTab(activeTab()) && parentPlan(); as parent) {
+					<span aria-hidden="true">·</span>
+					<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="setParentGroup($any(activeTab()), true)">Use parent settings</button>
 				}
-			</span>
-			<button class="btn btn-sm btn-outline-secondary py-0 flex-shrink-0" type="button" (click)="setParentGroup($any(activeTab()), true)">{{ activeTab() === 'resources' || activeTab() === 'sloops' ? 'Share with parent' : 'Same as parent' }}</button>
+			}
 		</div>
 	}
 
-	<fieldset class="border-0 p-0 m-0 min-w-0" [disabled]="isLockedTab(activeTab())">
-		<ng-container *ngTemplateOutlet="tabBody"/>
-	</fieldset>
+	<div role="tabpanel" [id]="tabPanelId" [attr.aria-labelledby]="tabPanelLabelledBy" [attr.aria-label]="tabPanelLabelledBy ? null : activeTabDefinition.label">
+		<fieldset class="border-0 p-0 m-0 min-w-0" [disabled]="isLockedTab(activeTab())">
+			<ng-container *ngTemplateOutlet="tabBody"/>
+		</fieldset>
+	</div>
 
 } @else if (activeFolder(); as folder) {
 
-	@if (folderHasCustomSettings()) {
-		<div class="req-controls">
+	<folder-header/>
+
+	@if (folderHasCustomSettings() || customSettingsBlocker() === null) {
+	<div class="req-controls">
+		@if (folderHasCustomSettings()) {
 			<div class="btn-group" dropdown container="body" placement="bottom left">
 				<button
 					class="btn btn-sm btn-outline-secondary dropdown-toggle"
 					type="button"
 					dropdownToggle
-				><fa-icon [icon]="faSliders"></fa-icon> Settings</button>
+				><fa-icon [icon]="faSliders"></fa-icon> Folder</button>
 				<div *dropdownMenu class="dropdown-menu" style="min-width: 300px;">
-					<ng-container *ngTemplateOutlet="loadSaveMenuItem"/>
-					<div class="dropdown-divider"></div>
+					<ng-container *ngTemplateOutlet="progressMenuItem"/>
 					<button class="dropdown-item" type="button" (click)="resetSettings()">
-						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> Reset to defaults
-						<span class="d-block text-wrap opacity-75 small">All settings go back to the defaults.</span>
+						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> Reset to my defaults
+						<span class="d-block text-wrap opacity-75 small">All settings go back to your defaults.</span>
 					</button>
-					<button class="dropdown-item" type="button" (click)="inheritSettings()">
-						<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> Inherit from {{ parentLabel() }}
-						<span class="d-block text-wrap opacity-75 small">Copy all settings from the parent folder.</span>
-					</button>
+					@if (copySource(); as source) {
+						<button class="dropdown-item" type="button" (click)="copySettings()">
+							<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> Copy settings from {{ source.label }}
+							<span class="d-block text-wrap opacity-75 small">Replace all settings with a copy of theirs.</span>
+						</button>
+					}
 					<div class="dropdown-divider"></div>
 					<button class="dropdown-item" type="button" (click)="disableFolderSettings()">
-						<fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon> Remove custom settings
-						<span class="d-block text-wrap opacity-75 small">The folder uses the settings of its parent again.</span>
+						<fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon> Remove own settings
+						<span class="d-block text-wrap opacity-75 small">The folder uses {{ parentLabel() }} again.</span>
 					</button>
 				</div>
 			</div>
@@ -235,147 +192,75 @@
 				</div>
 			</div>
 
-			<span class="flex-grow-1"></span>
-
-			@if (folder.fixedGroups.length > 0) {
-				@if (recalculationProgress(); as progress) {
-					<span class="text-secondary">
-						<span class="spinner-border spinner-border-sm me-1" role="status"></span>
-						Recalculating {{ progress.done + 1 }}/{{ progress.total }}: {{ progress.currentName }}
-					</span>
-					<button
-						class="btn btn-sm btn-danger"
-						type="button"
-						tooltip="Stop after the current plan" placement="bottom"
-						(click)="cancelFolderRecalculation()"
-					><fa-icon [icon]="faXmark"></fa-icon></button>
-				} @else {
-					<button
-						class="btn btn-sm"
-						[class.btn-warning]="outdatedPlans().length > 0"
-						[class.btn-outline-secondary]="outdatedPlans().length === 0"
-						type="button"
-						tooltip="Recalculate all automatic plans in this folder, in list order" placement="bottom"
-						[disabled]="actions.isCalculating() || innerPlans().length === 0"
-						(click)="recalculateFolder()"
-					><fa-icon [icon]="faPlay"></fa-icon> Recalculate plans@if (outdatedPlans().length > 0) { ({{ outdatedPlans().length }} outdated)}</button>
-				}
-			}
-
-		</div>
-		<div class="px-2 pt-2 d-flex flex-column gap-2">
-			@if (folder.fixedGroups.length > 0) {
-				<info-note>
-					Fixed for the {{ innerPlans().length | plural: 'plan' }} inside: {{ fixedGroupsSummary() }}. Changes here apply to all of them.
-					The other groups are starting values for new plans.@if (folder.resourcePool && folder.fixedGroups.includes('resources')) { Plans higher in the list get the shared raw resources first.}
-				</info-note>
-				@if (skippedOutdatedPlans().length > 0) {
-					<info-note kind="warning">
-						{{ skippedOutdatedPlans().length | plural: 'outdated plan is' : 'outdated plans are' }} in manual mode or edited by hand. Recalculate {{ skippedOutdatedPlans().length | pluralWord: 'it' : 'them' }} yourself.
-					</info-note>
-				}
-			} @else {
-				<info-note>
-					New plans and subfolders in "{{ folder.name }}" start with these settings.
-					Set a group to "Fixed" to make every plan inside use it.
-				</info-note>
-			}
-		</div>
-	} @else {
-		<div class="req-controls">
-			<span class="text-secondary">This folder uses the settings of {{ parentLabel() }}.</span>
-			<span class="flex-grow-1"></span>
-			@if (customSettingsBlocker(); as blocker) {
-				<span class="text-warning">{{ blocker }}</span>
-			} @else {
-				<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Give this folder its own settings from a game save'}"/>
-				<button
-					class="btn btn-sm btn-primary"
-					type="button"
-					tooltip="New plans and subfolders here start with these settings" placement="bottom"
-					(click)="enableFolderSettings()"
-				>Set default settings for folder</button>
-			}
-		</div>
+			<rearrange-button [folder]="true"/>
+		} @else if (customSettingsBlocker() === null) {
+			<rearrange-button [folder]="true"/>
+			<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Give this folder its own settings from your game progress'}"/>
+		}
+	</div>
 	}
 
 	<ng-container *ngTemplateOutlet="tabStrip; context: {locks: false}"></ng-container>
 
-	@switch (activeTab()) {
-		@case ('request') {
-			<div class="p-2">
-				<info-note>
-					A folder does not produce anything. Open one of its plans, or
-					<button
-						class="btn btn-sm btn-outline-success ms-1"
-						type="button"
-						(click)="createPlanInFolder()"
-					>Create a plan in "{{ folder.name }}"</button>
-				</info-note>
-			</div>
-		}
-		@case ('input') {
-			<div class="p-2">
-				<info-note>A folder has no inputs. Open one of its plans to add them.</info-note>
-			</div>
-		}
-		@default {
-			@if (folderHasCustomSettings()) {
-				@if (isGroupTab(activeTab())) {
-					<div class="d-flex align-items-center gap-2 flex-wrap px-2 pt-2">
-						<span class="text-secondary">{{ groupLabel($any(activeTab())) }} for plans inside:</span>
-						<div class="btn-group btn-group-sm" role="group">
-							<button
-								type="button"
-								class="btn"
-								[class.btn-secondary]="groupMode($any(activeTab())) === 'default'"
-								[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'default'"
-								tooltip="Each plan can change its own copy" placement="bottom"
-								(click)="setGroupMode($any(activeTab()), 'default')"
-							>Default for new plans</button>
-							<button
-								type="button"
-								class="btn"
-								[class.btn-secondary]="groupMode($any(activeTab())) === 'fixed'"
-								[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'fixed'"
-								[disabled]="fixGroupsBlocker() !== null"
-								tooltip="Every plan inside uses it and cannot change it" placement="bottom"
-								(click)="setGroupMode($any(activeTab()), 'fixed')"
-							>Fixed</button>
-							@if (activeTab() === 'resources') {
+	<div role="tabpanel" [id]="tabPanelId" [attr.aria-labelledby]="tabPanelLabelledBy" [attr.aria-label]="tabPanelLabelledBy ? null : activeTabDefinition.label">
+				@if (folderHasCustomSettings()) {
+					@if (isGroupTab(activeTab())) {
+						<div class="d-flex align-items-center gap-2 flex-wrap px-2 pt-2">
+							<span class="text-secondary">{{ groupLabel($any(activeTab())) }} for plans inside:</span>
+							<div class="btn-group btn-group-sm" role="group">
 								<button
 									type="button"
 									class="btn"
-									[class.btn-secondary]="groupMode('resources') === 'pool'"
-									[class.btn-outline-secondary]="groupMode('resources') !== 'pool'"
+									[class.btn-secondary]="groupMode($any(activeTab())) === 'default'"
+									[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'default'"
+									[tooltip]="modeHints.default" placement="bottom"
+									(click)="setGroupMode($any(activeTab()), 'default')"
+								>Default for new plans</button>
+								<button
+									type="button"
+									class="btn"
+									[class.btn-secondary]="groupMode($any(activeTab())) === 'fixed'"
+									[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'fixed'"
 									[disabled]="fixGroupsBlocker() !== null"
-									tooltip="Fixed. All plans inside share the raw resource limits." placement="bottom"
-									(click)="setGroupMode('resources', 'pool')"
-								>Shared pool</button>
+									[tooltip]="modeHints.fixed" placement="bottom"
+									(click)="setGroupMode($any(activeTab()), 'fixed')"
+								>Same for all plans</button>
+								@if (activeTab() === 'resources') {
+									<button
+										type="button"
+										class="btn"
+										[class.btn-secondary]="groupMode('resources') === 'pool'"
+										[class.btn-outline-secondary]="groupMode('resources') !== 'pool'"
+										[disabled]="fixGroupsBlocker() !== null"
+										[tooltip]="modeHints.pool" placement="bottom"
+										(click)="setGroupMode('resources', 'pool')"
+									>Shared pool</button>
+								}
+							</div>
+							@if (fixGroupsBlocker(); as blocker) {
+								<span class="text-warning">{{ blocker }}</span>
 							}
 						</div>
-						@if (fixGroupsBlocker(); as blocker) {
-							<span class="text-warning">{{ blocker }}</span>
-						}
+					}
+					<ng-container *ngTemplateOutlet="tabBody"/>
+				} @else {
+					<div class="p-2">
+						<info-note>
+							This folder uses {{ parentLabel() }}.
+							<button class="btn btn-link btn-sm p-0 align-baseline" type="button" (click)="openFolderSettings()">Open Folder settings</button> to give it its own.
+						</info-note>
 					</div>
 				}
-				<ng-container *ngTemplateOutlet="tabBody"/>
-			} @else {
-				<div class="p-2">
-					<info-note>
-						To change these, use "Set default settings for folder" above.
-					</info-note>
-				</div>
-			}
-		}
-	}
+	</div>
 
 } @else {
 	<calculator-quick-start/>
 }
 
-@if (loadFromSave(); as target) {
-	<load-from-save-dialog [targetName]="target.name" (apply)="onLoadFromSaveApply($event)" (close)="closeLoadFromSave()"></load-from-save-dialog>
+@if (progressRequests.request(); as tab) {
+	@if (progressTargetName(); as targetName) {
+		<load-from-save-dialog [initialTab]="tab" [targetName]="targetName" (apply)="onLoadFromSaveApply($event)" (close)="closeLoadFromSave()"></load-from-save-dialog>
+	}
 }
 
 <ng-template #tabStrip let-locks="locks">
@@ -385,15 +270,10 @@
 				<button class="btn btn-sm panel-tab-select dropdown-toggle text-start d-flex align-items-center gap-2" type="button" dropdownToggle>
 					<fa-icon [icon]="activeTabDefinition.icon" [fixedWidth]="true" class="tab-select-icon"></fa-icon>
 					<span class="flex-grow-1">{{ activeTabDefinition.label }}</span>
-					@if (badges().get(activeTabDefinition.id); as badge) {
-						<span class="badge tab-badge">{{ badge }}</span>
-					}
-					@if (locks && isLockedTab(activeTab())) {
-						<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
-					}
+					<ng-container *ngTemplateOutlet="tabBadge; context: {tab: activeTabDefinition, locks: locks, counts: true}"></ng-container>
 				</button>
 				<!-- Narrow panels list every tab here; the less-used ones follow a divider instead of a nested More. -->
-				<div *dropdownMenu class="dropdown-menu" style="min-width: 240px;">
+				<div *dropdownMenu class="dropdown-menu w-100">
 					@for (tab of mainTabs(); track tab.id) {
 						<ng-container *ngTemplateOutlet="tabMenuItem; context: {tab: tab, locks: locks}"></ng-container>
 					}
@@ -406,32 +286,60 @@
 				</div>
 			</div>
 		} @else {
-			<ul class="nav nav-tabs calc-tabs panel-tabs" [class.icons]="tabsMode() === 'icons'">
+			<ul class="nav nav-tabs calc-tabs panel-tabs" [class.icons]="tabsMode() === 'icons'" role="tablist" aria-label="Settings" (keydown)="onTabKeydown($event)">
 				@for (tab of mainTabs(); track tab.id) {
-					<li class="nav-item">
+					<ng-template #tabTip><ng-container *ngTemplateOutlet="tabTooltip; context: {tab: tab, locks: locks}"></ng-container></ng-template>
+					<li class="nav-item" role="presentation">
 						<button
 							class="nav-link"
 							type="button"
+							role="tab"
+							[id]="tabElementId(tab.id)"
+							[attr.aria-selected]="activeTab() === tab.id"
+							[attr.aria-controls]="tabPanelId"
 							[class.active]="activeTab() === tab.id"
-							[tooltip]="tabTooltip(tab, locks)"
+							[attr.aria-label]="tab.label"
+							[attr.aria-keyshortcuts]="hotkeys.ariaShortcut(tab.hotkey)"
+							[tooltip]="tabTip"
 							container="body" placement="bottom"
 							(click)="setTab(tab.id)"
 						>
-							<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: tabsMode() === 'full' || activeTab() === tab.id}"></ng-container>
+							<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: tabsMode() === 'full' || activeTab() === tab.id, counts: countsShown()}"></ng-container>
 						</button>
 					</li>
 				}
 				@if (moreTabs().length > 0) {
-					<li class="nav-item" dropdown container="body" placement="bottom right">
+					<!-- A tab from More shows in its own place next to More, so More stays where it is. -->
+					@if (moreTabActive()) {
+						<ng-template #openTip><ng-container *ngTemplateOutlet="tabTooltip; context: {tab: activeTabDefinition, locks: locks}"></ng-container></ng-template>
+						<li class="nav-item more-open" role="presentation">
+							<button
+								class="nav-link active"
+								type="button"
+								role="tab"
+								[id]="moreTabElementId"
+								aria-selected="true"
+								[attr.aria-controls]="tabPanelId"
+								[attr.aria-label]="activeTabDefinition.label"
+								[attr.aria-keyshortcuts]="hotkeys.ariaShortcut(activeTabDefinition.hotkey)"
+								[tooltip]="openTip"
+								container="body" placement="bottom"
+							>
+								<ng-container *ngTemplateOutlet="tabContent; context: {tab: activeTabDefinition, locks: locks, label: true, counts: countsShown()}"></ng-container>
+							</button>
+						</li>
+					}
+					<li class="nav-item" [class.more-split]="moreTabActive()" role="presentation" dropdown container="body" placement="bottom right">
 						<button
 							class="nav-link dropdown-toggle"
 							type="button"
-							[class.active]="moreTabActive()"
-							[tooltip]="moreTooltip()"
+							aria-label="More tabs"
+							aria-haspopup="menu"
+							tooltip="More tabs"
 							container="body" placement="bottom"
 							dropdownToggle
 						>
-							<ng-container *ngTemplateOutlet="moreContent; context: {locks: locks, label: tabsMode() === 'full'}"></ng-container>
+							<ng-container *ngTemplateOutlet="moreContent; context: {label: tabsMode() === 'full'}"></ng-container>
 						</button>
 						<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 220px;">
 							@for (tab of moreTabs(); track tab.id) {
@@ -443,111 +351,147 @@
 			</ul>
 		}
 
-		<!-- Invisible copies of the strip that decide the mode at one width, whichever tab is open: no tab open, and each tab drawn open in its place (tabs under More open on the More button). -->
-		<ul class="nav nav-tabs calc-tabs panel-tabs tab-measure" #measureFull aria-hidden="true">
-			@for (tab of mainTabs(); track tab.id) {
-				<li class="nav-item"><span class="nav-link">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true}"></ng-container>
-				</span></li>
+		<!--
+			Invisible copies of every tab in each look, measured to pick how the strip fits. The "-active" copies draw each tab
+			open, once in its place and once next to More ("more:" items). The last item of the others is the More button.
+		-->
+		<div #measureBox aria-hidden="true">
+			@for (measure of measureLooks; track measure.id) {
+				<ul class="nav nav-tabs calc-tabs panel-tabs tab-measure" [class.icons]="measure.icons" [attr.data-measure]="measure.id">
+					@for (tab of tabs; track tab.id) {
+						<li class="nav-item" [attr.data-tab]="tab.id"><span class="nav-link" [class.active]="measure.active">
+							<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: measure.label, counts: measure.counts}"></ng-container>
+						</span></li>
+					}
+					@if (measure.active) {
+						@for (tab of tabs; track tab.id) {
+							<li class="nav-item d-flex" [attr.data-tab]="'more:' + tab.id"><span class="nav-link active">
+								<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true, counts: measure.counts}"></ng-container>
+							</span><span class="nav-link dropdown-toggle more-split-toggle">
+								<ng-container *ngTemplateOutlet="moreContent; context: {label: !measure.icons}"></ng-container>
+							</span></li>
+						}
+					} @else {
+						<li class="nav-item" data-tab="more"><span class="nav-link dropdown-toggle">
+							<ng-container *ngTemplateOutlet="moreContent; context: {label: !measure.icons}"></ng-container>
+						</span></li>
+					}
+				</ul>
 			}
-			@if (moreTabs().length > 0) {
-				<li class="nav-item"><span class="nav-link dropdown-toggle">
-					<ng-container *ngTemplateOutlet="moreContent; context: {locks: locks, label: true, measuring: true}"></ng-container>
-				</span></li>
-			}
-		</ul>
-		<ul class="nav nav-tabs calc-tabs panel-tabs tab-measure" #measureFullActive aria-hidden="true">
-			@for (tab of mainTabs(); track tab.id; let index = $index) {
-				<li class="nav-item" [attr.data-slot]="index"><span class="nav-link active">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true}"></ng-container>
-				</span></li>
-			}
-			@for (tab of moreTabs(); track tab.id) {
-				<li class="nav-item" [attr.data-slot]="mainTabs().length"><span class="nav-link dropdown-toggle active">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true}"></ng-container>
-				</span></li>
-			}
-		</ul>
-		<ul class="nav nav-tabs calc-tabs panel-tabs icons tab-measure" #measureIcons aria-hidden="true">
-			@for (tab of mainTabs(); track tab.id) {
-				<li class="nav-item"><span class="nav-link">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: false}"></ng-container>
-				</span></li>
-			}
-			@if (moreTabs().length > 0) {
-				<li class="nav-item"><span class="nav-link dropdown-toggle">
-					<ng-container *ngTemplateOutlet="moreContent; context: {locks: locks, label: false, measuring: true}"></ng-container>
-				</span></li>
-			}
-		</ul>
-		<ul class="nav nav-tabs calc-tabs panel-tabs icons tab-measure" #measureIconsActive aria-hidden="true">
-			@for (tab of mainTabs(); track tab.id; let index = $index) {
-				<li class="nav-item" [attr.data-slot]="index"><span class="nav-link active">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true}"></ng-container>
-				</span></li>
-			}
-			@for (tab of moreTabs(); track tab.id) {
-				<li class="nav-item" [attr.data-slot]="mainTabs().length"><span class="nav-link dropdown-toggle active">
-					<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true}"></ng-container>
-				</span></li>
-			}
-		</ul>
+		</div>
 	</div>
+</ng-template>
+
+<ng-template #tabTooltip let-tab="tab" let-locks="locks">
+	<span>{{ tab.label }}</span>
+	@if (hotkeys.label(tab.hotkey); as key) {
+		<kbd class="ms-1">{{ key }}</kbd>
+	}
+	@if (badges().get(tab.id); as badge) {
+		<div>{{ badge.description }}</div>
+	}
+	@if (locks && isLockedTab(tab.id)) {
+		<div>{{ fixedTabTooltip(tab.id) }}</div>
+	}
 </ng-template>
 
 <ng-template #tabMenuItem let-tab="tab" let-locks="locks">
 	<button class="dropdown-item d-flex align-items-center gap-2" [class.active]="activeTab() === tab.id" type="button" (click)="setTab(tab.id)">
 		<fa-icon [icon]="tab.icon" [fixedWidth]="true"></fa-icon>
 		<span class="flex-grow-1">{{ tab.label }}</span>
-		@if (badges().get(tab.id); as badge) {
-			<span class="badge tab-badge">{{ badge }}</span>
-		}
-		@if (locks && isLockedTab(tab.id)) {
-			<fa-icon [icon]="faLink" class="small opacity-75"></fa-icon>
-		}
+		<ng-container *ngTemplateOutlet="tabBadge; context: {tab: tab, locks: locks, counts: true}"></ng-container>
 	</button>
 </ng-template>
 
-<!-- While one of its tabs is open, More turns into that tab, so the strip never shifts to show where the user is. -->
-<ng-template #moreContent let-locks="locks" let-label="label" let-measuring="measuring">
-	@if (moreTabActive() && !measuring) {
-		<ng-container *ngTemplateOutlet="tabContent; context: {tab: activeTabDefinition, locks: locks, label: true}"></ng-container>
-	} @else {
-		<fa-icon [icon]="faEllipsis"></fa-icon>
-		@if (label) {
-			<span>More</span>
-		}
+<ng-template #moreContent let-label="label">
+	<fa-icon [icon]="faEllipsis"></fa-icon>
+	@if (label) {
+		<span>More</span>
 	}
 </ng-template>
 
-<ng-template #tabContent let-tab="tab" let-locks="locks" let-label="label">
+<ng-template #tabContent let-tab="tab" let-locks="locks" let-label="label" let-counts="counts">
 	<fa-icon [icon]="tab.icon"></fa-icon>
 	@if (label) {
 		<span>{{ tab.label }}</span>
 	}
-	@if (badges().get(tab.id); as badge) {
-		<span class="badge tab-badge">{{ badge }}</span>
-	}
-	@if (locks && isLockedTab(tab.id)) {
-		<span class="small text-secondary"><fa-icon [icon]="faLink"></fa-icon></span>
+	<ng-container *ngTemplateOutlet="tabBadge; context: {tab: tab, locks: locks, counts: counts}"></ng-container>
+</ng-template>
+
+<!-- The dot marks settings that come from the folder or the parent plan, not from this plan. It stays when the counts are hidden. -->
+<ng-template #tabBadge let-tab="tab" let-locks="locks" let-counts="counts">
+	@if (counts && badges().get(tab.id); as badge) {
+		<span class="badge tab-badge" [class.from-elsewhere]="locks && isLockedTab(tab.id)">{{ badge.text }}</span>
+	} @else if (locks && isLockedTab(tab.id)) {
+		<span class="badge tab-badge from-elsewhere empty"></span>
 	}
 </ng-template>
 
 <ng-template #loadSaveButton let-tooltip>
 	<button
 		class="btn btn-sm btn-outline-secondary load-save-btn"
-		aria-label="Load from save"
+		aria-label="Set from your progress"
 		type="button"
 		[tooltip]="tooltip" placement="bottom"
-		(click)="openLoadFromSave()"
-	><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Load from save…</span></button>
+		(click)="openProgress()"
+	><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">Set from your progress…</span></button>
 </ng-template>
 
-<ng-template #loadSaveMenuItem>
-	<button class="dropdown-item" type="button" (click)="openLoadFromSave()">
-		<fa-icon [icon]="faFileImport" [fixedWidth]="true"></fa-icon> Load from save…
-		<span class="d-block text-wrap opacity-75 small">Use only what you have unlocked in a game save.</span>
+<ng-template #progressMenuItem>
+	<button class="dropdown-item" type="button" (click)="openProgress()">
+		<fa-icon [icon]="faFileImport" [fixedWidth]="true"></fa-icon> Set from your progress…
+		<span class="d-block text-wrap opacity-75 small">Use only what you have unlocked: pick your tier or load a game save.</span>
 	</button>
+</ng-template>
+
+<ng-template #calculateGroup>
+	<!-- container="body": the panel's overflow container would clip the menu. -->
+	<div class="btn-group" dropdown container="body" placement="bottom right">
+		@if (automaticIdle()) {
+			<!-- Nothing to press while automatic mode is up to date, so the button is only the mode menu. -->
+			<button
+				class="btn btn-sm btn-outline-secondary dropdown-toggle"
+				type="button"
+				tooltip="Recalculates after every change. Click to change the calculation mode." placement="bottom"
+				dropdownToggle
+			><fa-icon [icon]="faRotate"></fa-icon> Automatic</button>
+		} @else {
+			<button
+				class="btn btn-sm btn-primary"
+				type="button"
+				[tooltip]="calculateHint() + hotkeys.suffix('planner.calculate')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.calculate')" placement="bottom"
+				[disabled]="actions.isCalculating()"
+				(click)="calculate()"
+			>
+				@if (actions.isCalculating()) {
+					<span class="spinner-border spinner-border-sm me-1" role="status"></span>Calculating…
+				} @else {
+					<fa-icon [icon]="faPlay"></fa-icon> {{ buttonLabel() }}
+				}
+			</button>
+
+			@if (actions.isCalculating()) {
+				<button
+					class="btn btn-sm btn-danger"
+					type="button"
+					tooltip="Cancel calculation" placement="bottom"
+					(click)="cancel()"
+				><fa-icon [icon]="faXmark"></fa-icon></button>
+			} @else {
+				<button
+					class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split"
+					type="button"
+					dropdownToggle
+					tooltip="Calculation mode" placement="bottom"
+				><span class="visually-hidden">Calculation mode</span></button>
+			}
+		}
+
+		<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
+			<h6 class="dropdown-header">Calculation mode</h6>
+			<ng-container *ngTemplateOutlet="modeItems"/>
+		</div>
+	</div>
 </ng-template>
 
 <ng-template #modeItems>

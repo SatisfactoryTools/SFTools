@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faXmark} from '@fortawesome/free-solid-svg-icons';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
+import {MapConveyorsComponent} from '@src/Components/Map/MapConveyorsComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {FactorySiteService} from '@src/Components/Map/FactorySiteService';
 import {MapSiteCardComponent} from '@src/Components/Map/MapSiteCardComponent';
@@ -19,7 +20,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	selector: 'map-factory-site',
 	templateUrl: './MapFactorySiteComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, GameIconComponent, InfoNoteComponent, MapSiteCardComponent],
+	imports: [FaIconComponent, GameIconComponent, InfoNoteComponent, MapSiteCardComponent, MapConveyorsComponent],
 	styles: `
 		:host {
 			display: flex;
@@ -119,6 +120,16 @@ export class MapFactorySiteComponent
 	public rate(row: FactorySiteRow, amount: number): string
 	{
 		return this.rateFormatter.rate(amount, this.versionManager.activeItem(row.className));
+	}
+
+	public fitsOneNode(row: FactorySiteRow): boolean
+	{
+		return row.demand <= row.largestNode;
+	}
+
+	public allFitOneNode(rows: FactorySiteRow[]): boolean
+	{
+		return rows.length > 0 && rows.every(row => this.fitsOneNode(row));
 	}
 
 	public shortfall(row: FactorySiteRow): boolean

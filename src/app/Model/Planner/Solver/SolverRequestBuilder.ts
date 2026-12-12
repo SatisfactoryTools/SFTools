@@ -149,7 +149,7 @@ export class SolverRequestBuilder
 		}
 		const categories = new Set<MaximiseCategory>(rows.map(row => this.categoryOf(row.itemClassName)));
 		if (categories.size > 1) {
-			throw new SolveSettingsError('Only one kind of target (items, power or sink points) can be maximised at a time.');
+			throw new SolveSettingsError('Only one kind of request (items, power or sink points) can be set to make as much as possible at a time.', ['request']);
 		}
 		const category = [...categories][0];
 		const items = category !== 'items' ? [] : [...new Set(rows.map(row => row.itemClassName))]

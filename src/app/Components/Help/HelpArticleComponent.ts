@@ -12,6 +12,7 @@ import {HelpArticleFile} from '@src/Model/API/Schema/Help/HelpArticleFile';
 import {HelpArticleSection} from '@src/Model/API/Schema/Help/HelpArticleSection';
 import {HelpManager} from '@src/Model/Help/HelpManager';
 import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
+import {ReducedMotion} from '@src/Model/ReducedMotion';
 
 @Component({
 	selector: 'help-article',
@@ -38,7 +39,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 			font-weight: 600;
 			letter-spacing: 0.09em;
 			text-transform: uppercase;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.article-section {
 			padding-top: 1.25rem;
@@ -47,7 +48,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 		}
 		.related-grid {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
 			gap: 0.6rem;
 		}
 
@@ -151,7 +152,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 			padding: 0.15rem 0;
 			font-size: 0.83rem;
 			line-height: 1.3;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			text-decoration: none;
 		}
 		.toc-list a:hover {
@@ -257,7 +258,7 @@ export class HelpArticleComponent
 	private scrollTo(anchor: string): void
 	{
 		const heading = this.host.nativeElement.querySelector(`[id="${CSS.escape(anchor)}"]`);
-		heading?.scrollIntoView({block: 'start', behavior: 'smooth'});
+		heading?.scrollIntoView({block: 'start', behavior: ReducedMotion.scrollBehavior()});
 	}
 
 }

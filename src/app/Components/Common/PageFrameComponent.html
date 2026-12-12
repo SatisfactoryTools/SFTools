@@ -1,0 +1,9 @@
+@if (backLink !== null) {
+	<back-link [link]="backLink" [label]="backLabel"/>
+}
+@if (title !== '') {
+	<h1 class="page-title">{{ title }}<ng-content select="[page-title-extra]"/></h1>
+}
+<div class="page-body" [class.narrow]="narrow">
+	<ng-content/>
+</div>

@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCheck} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
@@ -19,7 +20,7 @@ import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspe
 	selector: 'edge-editor',
 	templateUrl: './EdgeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [InspectorMenuButtonComponent, FormsModule, FaIconComponent, AppTooltipDirective, GameIconComponent, GoToNodeButtonComponent],
+	imports: [NumberInputDirective, InspectorMenuButtonComponent, FormsModule, FaIconComponent, AppTooltipDirective, GameIconComponent, GoToNodeButtonComponent],
 	styles: [`
 		.endpoint-label {
 			min-width: 2.5rem;

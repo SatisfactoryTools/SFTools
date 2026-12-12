@@ -73,7 +73,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			font-weight: 600;
 			letter-spacing: 0.09em;
 			text-transform: uppercase;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.category-title::after {
 			content: '';
@@ -83,7 +83,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 		}
 		.article-grid {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
 			gap: 0.6rem;
 		}
 
@@ -143,7 +143,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			letter-spacing: 0.09em;
 			text-transform: uppercase;
 			text-align: left;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.nav-group-name:hover {
 			color: #e9eef5;
@@ -170,7 +170,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			padding: 0.18rem 0.5rem;
 			font-size: 0.85rem;
 			line-height: 1.3;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			text-decoration: none;
 			border-left: 2px solid transparent;
 		}

@@ -1,4 +1,5 @@
-import {Component, ChangeDetectionStrategy, ElementRef, computed, effect} from '@angular/core';
+import {Component, ChangeDetectionStrategy, ElementRef, computed, effect, untracked} from '@angular/core';
+import {Router} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faCubes, faGraduationCap, faIndustry, faScroll} from '@fortawesome/free-solid-svg-icons';
 import {CodexBuildingDetailComponent} from '@src/Components/Codex/CodexBuildingDetailComponent';
@@ -11,6 +12,7 @@ import {CodexRecipeDetailComponent} from '@src/Components/Codex/CodexRecipeDetai
 import {CodexRecipesComponent} from '@src/Components/Codex/CodexRecipesComponent';
 import {CodexSchematicDetailComponent} from '@src/Components/Codex/CodexSchematicDetailComponent';
 import {CodexSchematicsComponent} from '@src/Components/Codex/CodexSchematicsComponent';
+import {CodexSlugs} from '@src/Components/Codex/CodexSlugs';
 import {CodexSectionEntry} from '@src/Components/Codex/CodexSectionEntry';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 
@@ -36,7 +38,7 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 		}
 		.section-grid {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
 			gap: 0.5rem;
 			max-width: 1000px;
 		}
@@ -54,7 +56,7 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 		}
 		.section-icon {
 			font-size: 1.75rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			flex: none;
 		}
 		.section-text {
@@ -72,10 +74,12 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 export class CodexBrowserComponent
 {
 
-	public readonly section = computed(() => this.navigation.path().split('/')[0]);
+	private readonly classPath = computed(() => this.slugs.toClassPath(this.navigation.path()));
+
+	public readonly section = computed(() => this.classPath().split('/')[0]);
 
 	public readonly detail = computed(() => {
-		const segments = this.navigation.path().split('/');
+		const segments = this.classPath().split('/');
 		return segments.length > 1 ? segments.slice(1).join('/') : null;
 	});
 
@@ -99,8 +103,18 @@ export class CodexBrowserComponent
 		private readonly navigation: CodexNavigation,
 		private readonly versionManager: VersionManager,
 		private readonly host: ElementRef<HTMLElement>,
+		private readonly slugs: CodexSlugs,
+		private readonly router: Router,
 	)
 	{
+		// Old class-name addresses keep working, but show the readable one.
+		effect(() => {
+			const path = this.navigation.path();
+			const classPath = this.classPath();
+			if (this.versionManager.activeVersionData() !== null && this.slugs.toPublic(classPath) !== path) {
+				void untracked(() => this.router.navigateByUrl(this.navigation.urlTree(classPath), {replaceUrl: true}));
+			}
+		});
 		// In a panel the codex swaps content inside one scroll container, which would keep its offset; the fullscreen page scrolls the window, which the router's scroll restoration resets.
 		effect(() => {
 			this.navigation.path();

@@ -1,0 +1,69 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	<div class="card">
+		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
+			<fa-icon [icon]="faObjectGroup" [fixedWidth]="true"></fa-icon>
+			<span class="fw-semibold flex-grow-1 text-truncate">{{ nodes().length }} nodes selected</span>
+			<go-to-node [nodeIds]="nodeIds()" placement="left"></go-to-node>
+			<inspector-menu-button/>
+		</div>
+		<table class="table table-dark table-sm mb-0 totals">
+			<tbody>
+				<tr>
+					<th scope="row">Buildings</th>
+					<td>{{ rateFormatter.amount(totals().buildings) }}</td>
+				</tr>
+				<tr>
+					<th scope="row">Power use</th>
+					<td>{{ rateFormatter.power(totals().powerUse) }}</td>
+				</tr>
+				@if (!rateFormatter.isZero(totals().powerProduction)) {
+					<tr>
+						<th scope="row">Power production</th>
+						<td class="text-success">{{ rateFormatter.power(totals().powerProduction) }}</td>
+					</tr>
+				}
+				<tr>
+					<th scope="row"><game-icon [hash]="sloopIcon()" [size]="16" alt=""></game-icon> Somersloops</th>
+					<td>{{ rateFormatter.amount(totals().sloops) }}</td>
+				</tr>
+				<tr>
+					<th scope="row"><game-icon [hash]="shardIcon()" [size]="16" alt=""></game-icon> Power shards</th>
+					<td>{{ rateFormatter.amount(totals().shards) }}</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<div class="card">
+		<div class="card-header py-1 px-2 fw-semibold">Actions</div>
+		<div class="card-body p-2 d-flex flex-column gap-2">
+			<div class="actions">
+				<button class="btn btn-sm btn-outline-secondary" type="button" (click)="toggleDone()">
+					<fa-icon [icon]="allDone() ? faRotateLeft : faCheck"></fa-icon> {{ allDone() ? 'Mark all as not done' : 'Mark all as done' }}
+				</button>
+				<button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="!anyUnlocked()" (click)="setLocked(true)">
+					<fa-icon [icon]="faLock"></fa-icon> Lock all
+				</button>
+				<button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="!anyLocked()" (click)="setLocked(false)">
+					<fa-icon [icon]="faLockOpen"></fa-icon> Unlock all
+				</button>
+			</div>
+
+			@if (clockableIds().length > 0) {
+				<form class="d-flex flex-column gap-1" (submit)="applyClock($event)">
+					<label class="small text-secondary mb-0" for="multi-node-clock">Clock speed@if (clockableIds().length < nodes().length) { ({{ clockableIds().length }} of {{ nodes().length }} nodes)}</label>
+					<clock-speed-input inputId="multi-node-clock" [value]="clock()" (valueChange)="setClock($event)"/>
+					<button class="btn btn-sm btn-primary align-self-end" type="submit" [disabled]="clockChanges() === 0"
+						tooltip="Sets the clock and locks the nodes. Machine counts change, the amounts stay." container="body" placement="left"
+					>Set clock</button>
+				</form>
+			}
+
+			<button class="btn btn-sm btn-outline-danger" type="button" (click)="delete()">
+				<fa-icon [icon]="faTrashCan"></fa-icon> Delete {{ nodes().length }} nodes
+			</button>
+		</div>
+	</div>
+
+</div>

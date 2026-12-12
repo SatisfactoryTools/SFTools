@@ -3,6 +3,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faChevronRight} from '@fortawesome/free-solid-svg-icons';
 import {CodexEntityLinkComponent} from '@src/Components/Codex/CodexEntityLinkComponent';
 import {CodexItemAmountListComponent} from '@src/Components/Codex/CodexItemAmountListComponent';
+import {CodexNotFoundComponent} from '@src/Components/Codex/CodexNotFoundComponent';
 import {CodexDetailHeaderComponent} from '@src/Components/Codex/CodexDetailHeaderComponent';
 import {CodexRecipeListComponent} from '@src/Components/Codex/CodexRecipeListComponent';
 import {CodexSchematicListComponent} from '@src/Components/Codex/CodexSchematicListComponent';
@@ -20,6 +21,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	templateUrl: './CodexBuildingDetailComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [
+		CodexNotFoundComponent,
 		CodexDetailHeaderComponent,
 		CodexEntityLinkComponent,
 		CodexItemAmountListComponent,
@@ -37,7 +39,7 @@ export class CodexBuildingDetailComponent
 
 	public readonly faChevronRight = faChevronRight;
 
-	private readonly buildingClassNameSignal = signal<string | null>(null);
+	protected readonly buildingClassNameSignal = signal<string | null>(null);
 
 	@Input({required: true})
 	public set buildingClassName(value: string)

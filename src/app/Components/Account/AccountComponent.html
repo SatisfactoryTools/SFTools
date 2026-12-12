@@ -1,6 +1,4 @@
-<div class="container mt-5" style="max-width: 720px;">
-	<back-link link="/" label="Home"></back-link>
-	<h2 class="mt-2">Account</h2>
+<page-frame title="Account" [narrow]="true">
 
 	@if (justLinked; as provider) {
 		<div class="alert alert-success py-2">{{ provider }} connected successfully.</div>
@@ -27,6 +25,12 @@
 						}
 						· member since {{ profile.createdAt | date:'mediumDate' }}
 					</div>
+					@if (profile.email) {
+						<div class="text-secondary small mt-1">
+							Your email keeps you in this one account when you sign in with another service that uses the same email.
+							We don't send emails and don't share it.
+						</div>
+					}
 					@if (profile.supporter; as supporter) {
 						<div class="small mt-1">
 							<fa-icon class="supporter-heart" [icon]="faHeart"></fa-icon>
@@ -125,4 +129,9 @@
 			</p>
 		}
 	}
-</div>
+
+	@if (account.profile(); as profile) {
+		<div class="subsection-title mt-4">Your data</div>
+		<account-data-card [profile]="profile"/>
+	}
+</page-frame>

@@ -65,6 +65,9 @@
 
 			} @else {
 
+				@if (failedNote(); as note) {
+					<info-note kind="warning" class="mb-3">{{ note }}</info-note>
+				}
 				<div class="text-secondary mb-3">How do you want to send this {{ dialog.target()?.type === 'folder' ? 'folder' : 'plan' }}?</div>
 
 				@if (dialog.error(); as message) {

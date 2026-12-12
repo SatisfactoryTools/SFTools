@@ -27,7 +27,7 @@ export class SettingsGroups
 		machines: 'Machines',
 		byproducts: 'Byproducts',
 		resources: 'Resources',
-		power: 'Power',
+		power: 'Generators',
 		sink: 'Sink',
 		sloops: 'Sloops',
 		overclocking: 'Overclocking',

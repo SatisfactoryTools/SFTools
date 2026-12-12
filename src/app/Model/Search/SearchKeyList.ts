@@ -6,6 +6,6 @@ export interface SearchKeyList
 
 	moveActive(delta: number): void;
 
-	/** True when there was a result to open. */
-	openActive(): boolean;
+	/** True when there was a result to open. `fullPage` (Ctrl+Enter): a codex or help page itself, not the planner's panel. */
+	openActive(fullPage?: boolean): boolean;
 }

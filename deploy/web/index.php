@@ -253,7 +253,8 @@ final class PageHeadInjector
 
 		if ($meta['resolved'] && $meta['indexable']) {
 			$body = $this->pageSummary($meta);
-			$html = (string) preg_replace_callback('~<root>\s*</root>~i', static fn (): string => '<root>' . $body . '</root>', $html, 1);
+			// After the loading screen that index.html already holds in <root>.
+			$html = (string) preg_replace_callback('~</root>~i', static fn (): string => $body . '</root>', $html, 1);
 		}
 
 		return $html;

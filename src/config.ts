@@ -1,6 +1,6 @@
 import {ApplicationConfig, ErrorHandler, isDevMode, importProvidersFrom, provideBrowserGlobalErrorListeners} from '@angular/core';
 import {HTTP_INTERCEPTORS, provideHttpClient, withFetch, withInterceptorsFromDi} from '@angular/common/http';
-import {TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling} from '@angular/router';
+import {TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling, withPreloading} from '@angular/router';
 import {AppPositioningService} from '@src/AppPositioningService';
 import {AppTooltipConfig} from '@src/AppTooltipConfig';
 import {AuthInterceptor} from '@src/Model/Auth/AuthInterceptor';
@@ -9,9 +9,11 @@ import {AppErrorHandler} from '@src/Model/Errors/AppErrorHandler';
 import {RetryInterceptor} from '@src/Model/API/RetryInterceptor';
 import {OfficialAppOnlyInterceptor} from '@src/Model/API/OfficialAppOnlyInterceptor';
 import {ConnectivityInterceptor} from '@src/Model/Network/ConnectivityInterceptor';
+import {LastKnownResponseInterceptor} from '@src/Model/Network/LastKnownResponseInterceptor';
 import {OfflineCacheInterceptor} from '@src/Model/Network/OfflineCacheInterceptor';
 import {AppTitleStrategy} from '@src/Model/Meta/AppTitleStrategy';
 import {RouteList} from '@src/RouteList';
+import {PreloadFlaggedRoutes} from '@src/Model/Routing/PreloadFlaggedRoutes';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {CollapseModule} from 'ngx-bootstrap/collapse';
 import {BsDropdownModule} from 'ngx-bootstrap/dropdown';
@@ -25,9 +27,11 @@ export const config: ApplicationConfig = {
 			RouteList.routes,
 			withComponentInputBinding(),
 			withInMemoryScrolling({scrollPositionRestoration: 'enabled'}),
+			withPreloading(PreloadFlaggedRoutes),
 		),
 		provideHttpClient(withFetch(), withInterceptorsFromDi()),
-		// Order matters: the offline cache answers before anything is retried, connectivity sees every attempt, and the retry sits outside the auth handling so a retried request re-runs the token logic.
+		// Order matters: the website's last-known copy answers only once the retries gave up, the offline cache answers before anything is retried, connectivity sees every attempt, and the retry sits outside the auth handling so a retried request re-runs the token logic.
+		{provide: HTTP_INTERCEPTORS, useClass: LastKnownResponseInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: OfflineCacheInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: RetryInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: ConnectivityInterceptor, multi: true},

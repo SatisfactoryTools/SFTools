@@ -1,0 +1,36 @@
+<app-modal [padded]="true" [sheetOnPhone]="true" (dismiss)="closed.emit()">
+	<div class="move-card card" role="dialog" aria-modal="true" aria-labelledby="move-to-title">
+		<div class="card-header d-flex align-items-center gap-2">
+			<span id="move-to-title" class="fw-semibold flex-grow-1 text-truncate">{{ title }}</span>
+			<button type="button" class="btn-close" aria-label="Close" (click)="closed.emit()"></button>
+		</div>
+		<div class="card-body">
+			<div class="text-secondary small mb-2">Pick where to put it.</div>
+			<div class="destination-list" role="listbox" aria-labelledby="move-to-title">
+				@for (destination of destinations(); track destination.folderId) {
+					<button
+						type="button"
+						class="destination"
+						role="option"
+						[class.picked]="isPicked(destination)"
+						[attr.aria-selected]="isPicked(destination)"
+						[disabled]="!destination.allowed"
+						[style.padding-left.rem]="destination.depth * 1 + 0.5"
+						(click)="pick(destination)"
+						(dblclick)="pick(destination); move()"
+					>
+						<fa-icon [icon]="destination.folderId === null ? faLayerGroup : faFolder" [fixedWidth]="true" [class.folder-icon]="destination.folderId !== null"></fa-icon>
+						<span class="name">{{ destination.name }}</span>
+						@if (destination.current) {
+							<span class="small text-secondary">here now</span>
+						}
+					</button>
+				}
+			</div>
+		</div>
+		<div class="card-footer d-flex justify-content-end gap-2">
+			<button type="button" class="btn btn-sm btn-secondary" (click)="closed.emit()">Cancel</button>
+			<button type="button" class="btn btn-sm btn-primary" [disabled]="picked() === undefined" (click)="move()">Move</button>
+		</div>
+	</div>
+</app-modal>

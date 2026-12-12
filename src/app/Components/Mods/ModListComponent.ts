@@ -4,7 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {ModsApiService} from '@src/Model/API/ModsApiService';
 import {Mod} from '@src/Model/API/Schema/Mods/Mod';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
@@ -13,7 +13,7 @@ import {Plural} from '@src/Model/Plural';
 @Component({
 	templateUrl: './ModListComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DatePipe, FormsModule, RouterLink, BackLinkComponent, HelpButtonComponent, InfoNoteComponent],
+	imports: [DatePipe, FormsModule, RouterLink, PageFrameComponent, HelpButtonComponent, InfoNoteComponent],
 })
 export class ModListComponent
 {

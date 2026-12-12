@@ -12,10 +12,14 @@
 		/>
 
 		<div class="d-flex gap-3 flex-wrap">
-			<span class="text-secondary">Consumption: <power-draw class="text-warning" [draw]="breakdown().consumption"></power-draw></span>
+			@if (!showPowerNeeded()) {
+				<span class="text-secondary">Consumption: <power-draw class="text-warning" [draw]="breakdown().consumption"></power-draw></span>
+			}
 			@if (breakdown().production > 0) {
 				<span class="text-secondary">Production: <span class="text-success">{{ rateFormatter.power(breakdown().production) }}</span></span>
 				<span class="text-secondary">Net: <power-draw [class]="netIsSurplus() ? 'text-success' : 'text-warning'" [draw]="breakdown().net" sign="net"></power-draw></span>
+			} @else if (showPowerNeeded()) {
+				<power-needed-note [draw]="breakdown().consumption"></power-needed-note>
 			}
 		</div>
 
@@ -38,7 +42,7 @@
 									class="text-secondary"
 									[class.invisible]="row.entries.length === 0"
 								></fa-icon>
-								<game-icon [hash]="row.icon" [size]="20" [alt]="row.name"></game-icon>
+								<game-icon [hash]="row.icon" [size]="20"></game-icon>
 								<span>
 									@if (row.kind === 'subplan') {
 										<span class="text-secondary">Subplan:</span>

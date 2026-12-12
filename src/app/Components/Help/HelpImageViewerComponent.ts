@@ -1,14 +1,15 @@
-import {Component, ChangeDetectionStrategy, ElementRef, HostListener, ViewChild, computed, effect, signal} from '@angular/core';
+import {Component, ChangeDetectionStrategy, ElementRef, ViewChild, computed, effect, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faMagnifyingGlassMinus, faMagnifyingGlassPlus} from '@fortawesome/free-solid-svg-icons';
 import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
+import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {HelpImageViewerService} from '@src/Model/Help/HelpImageViewerService';
 
 @Component({
 	selector: 'help-image-viewer',
 	templateUrl: './HelpImageViewerComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, HotkeyBlockDirective],
+	imports: [FaIconComponent, HotkeyBlockDirective, ModalComponent],
 	styles: `
 		.viewer {
 			position: fixed;
@@ -29,7 +30,7 @@ import {HelpImageViewerService} from '@src/Model/Help/HelpImageViewerService';
 		.viewer-zoom {
 			min-width: 3.5rem;
 			text-align: center;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 0.85rem;
 		}
 		.viewer-stage {
@@ -101,12 +102,6 @@ export class HelpImageViewerComponent
 			this.viewer.image();
 			this.reset();
 		});
-	}
-
-	@HostListener('document:keydown.escape')
-	protected onEscape(): void
-	{
-		this.close();
 	}
 
 	protected close(): void

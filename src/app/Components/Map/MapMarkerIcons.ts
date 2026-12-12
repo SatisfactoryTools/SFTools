@@ -1,6 +1,7 @@
 import {faUser} from '@fortawesome/free-solid-svg-icons';
 import type * as Leaflet from 'leaflet';
 import {FaSvgMarkup} from '@src/Model/FaSvgMarkup';
+import {MapCheckBadge} from '@src/Model/Map/MapCheckBadge';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 import {MapMarkerShapes} from '@src/Model/Map/MapMarkerShapes';
 
@@ -35,7 +36,7 @@ export class MapMarkerIcons
 				: (well ? MapMarkerIcons.WELL_SIZE : MapMarkerIcons.NODE_SIZE);
 			icon = this.leaflet.divIcon({
 				className: marker.taken ? 'map-node-icon map-node-taken' : 'map-node-icon',
-				html: pictured ? this.pictureSvg(marker, size) : this.symbolSvg(marker, size, well),
+				html: pictured ? this.pictureSvg(marker, size) : this.symbolSvg(marker, size, well, marker.taken),
 				iconSize: [size, size],
 				iconAnchor: [size / 2, size / 2],
 				popupAnchor: [0, -size / 2],
@@ -63,7 +64,7 @@ export class MapMarkerIcons
 	}
 
 	// A dark rim with a light edge inside keeps the marker readable on both the pale ground and the dark sea.
-	private symbolSvg(marker: MapMarker, size: number, well: boolean): string
+	private symbolSvg(marker: MapMarker, size: number, well: boolean, taken: boolean): string
 	{
 		const path = this.shapes.path(marker.purity ?? 'circle');
 		const centre = well ? '<circle cx="10" cy="10.5" r="2.2" fill="#111"/>' : '';
@@ -71,6 +72,7 @@ export class MapMarkerIcons
 			+ `<path d="${path}" fill="none" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>`
 			+ `<path d="${path}" fill="${marker.color}" stroke="rgba(255,255,255,0.9)" stroke-width="1.1" stroke-linejoin="round"/>`
 			+ centre
+			+ (taken ? MapCheckBadge.svg(17.5, 2.5, 5.5) : '')
 			+ '</svg>';
 	}
 
@@ -86,6 +88,7 @@ export class MapMarkerIcons
 				+ `<path d="${badge}" fill="none" stroke="#111" stroke-width="4.5" stroke-linejoin="round"/>`
 				+ `<path d="${badge}" fill="#fff" stroke="none"/>`
 				+ '</g>')
+			+ (marker.taken ? MapCheckBadge.svg(22.5, 5, 5.5) : '')
 			+ '</svg>';
 	}
 

@@ -1,35 +1,15 @@
+import {Type} from '@angular/core';
 import {Routes, UrlMatchResult, UrlSegment} from '@angular/router';
 import {ContentComponent} from '@src/Components/Root/ContentComponent';
 import {HomeComponent} from '@src/Components/Home/HomeComponent';
 import {VersionContextComponent} from '@src/Components/Version/VersionContextComponent';
-import {CodexPageComponent} from '@src/Components/Codex/CodexPageComponent';
-import {MapPageComponent} from '@src/Components/Map/MapPageComponent';
 import {MapTopicCatalog} from '@src/Model/Map/MapTopicCatalog';
-import {HelpPageComponent} from '@src/Components/Help/HelpPageComponent';
-import {HelpArticleEditorComponent} from '@src/Components/HelpEditor/HelpArticleEditorComponent';
-import {HelpEditorComponent} from '@src/Components/HelpEditor/HelpEditorComponent';
-import {AboutComponent} from '@src/Components/About/AboutComponent';
-import {CreateVersionPageComponent} from '@src/Components/Versions/CreateVersionPageComponent';
-import {ModDetailComponent} from '@src/Components/Mods/ModDetailComponent';
-import {ModEditorComponent} from '@src/Components/ModEditor/ModEditorComponent';
-import {ModListComponent} from '@src/Components/Mods/ModListComponent';
-import {SupportedModsComponent} from '@src/Components/Mods/SupportedModsComponent';
-import {PlannerComponent} from '@src/Components/Planner/PlannerComponent';
-import {SettingsComponent} from '@src/Components/Settings/SettingsComponent';
-import {ShareRedirectComponent} from '@src/Components/Shares/ShareRedirectComponent';
 import {AuthGuard} from '@src/Model/Auth/AuthGuard';
 import {HelpEditorGuard} from '@src/Model/Help/HelpEditorGuard';
 import {NotFoundComponent} from '@src/Components/Errors/NotFoundComponent';
-import {LegacyUrlRedirectComponent} from '@src/Components/Legacy/LegacyUrlRedirectComponent';
 import {VersionsResolver} from '@src/Model/Data/VersionsResolver';
 import {VersionDataResolver} from '@src/Model/Data/VersionDataResolver';
 import {SettingsResolver} from '@src/Model/Settings/SettingsResolver';
-import {LoginComponent} from '@src/Components/Auth/LoginComponent';
-import {OAuthCallbackComponent} from '@src/Components/Auth/OAuthCallbackComponent';
-import {RegisterComponent} from '@src/Components/Auth/RegisterComponent';
-import {ForgotPasswordComponent} from '@src/Components/Auth/ForgotPasswordComponent';
-import {ResetPasswordComponent} from '@src/Components/Auth/ResetPasswordComponent';
-import {AccountComponent} from '@src/Components/Account/AccountComponent';
 
 export class RouteList
 {
@@ -88,6 +68,120 @@ export class RouteList
 		return {consumed: segments, posParams: {}};
 	}
 
+	public static loadCodexPage(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Codex/CodexPageComponent').then(module => module.CodexPageComponent);
+	}
+
+	public static loadMapPage(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Map/MapPageComponent').then(module => module.MapPageComponent);
+	}
+
+	public static loadHelpPage(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Help/HelpPageComponent').then(module => module.HelpPageComponent);
+	}
+
+	public static loadHelpArticleEditor(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/HelpEditor/HelpArticleEditorComponent').then(module => module.HelpArticleEditorComponent);
+	}
+
+	public static loadHelpEditor(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/HelpEditor/HelpEditorComponent').then(module => module.HelpEditorComponent);
+	}
+
+	public static loadAbout(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/About/AboutComponent').then(module => module.AboutComponent);
+	}
+
+	public static loadCreateVersionPage(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Versions/CreateVersionPageComponent').then(module => module.CreateVersionPageComponent);
+	}
+
+	public static loadModDetail(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Mods/ModDetailComponent').then(module => module.ModDetailComponent);
+	}
+
+	public static loadModEditor(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/ModEditor/ModEditorComponent').then(module => module.ModEditorComponent);
+	}
+
+	public static loadModList(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Mods/ModListComponent').then(module => module.ModListComponent);
+	}
+
+	public static loadSupportedMods(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Mods/SupportedModsComponent').then(module => module.SupportedModsComponent);
+	}
+
+	public static loadPlanner(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Planner/PlannerComponent').then(module => module.PlannerComponent);
+	}
+
+	public static loadSettings(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Settings/SettingsComponent').then(module => module.SettingsComponent);
+	}
+
+	public static loadShareRedirect(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Shares/ShareRedirectComponent').then(module => module.ShareRedirectComponent);
+	}
+
+	public static loadLegacyUrlRedirect(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Legacy/LegacyUrlRedirectComponent').then(module => module.LegacyUrlRedirectComponent);
+	}
+
+	public static loadLogin(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Auth/LoginComponent').then(module => module.LoginComponent);
+	}
+
+	public static loadOAuthCallback(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Auth/OAuthCallbackComponent').then(module => module.OAuthCallbackComponent);
+	}
+
+	public static loadRegister(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Auth/RegisterComponent').then(module => module.RegisterComponent);
+	}
+
+	public static loadForgotPassword(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Auth/ForgotPasswordComponent').then(module => module.ForgotPasswordComponent);
+	}
+
+	public static loadResetPassword(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Auth/ResetPasswordComponent').then(module => module.ResetPasswordComponent);
+	}
+
+	public static loadAccount(): Promise<Type<unknown>>
+	{
+		return import('@src/Components/Account/AccountComponent').then(module => module.AccountComponent);
+	}
+
+	/** First segments that open a page of their own rather than a game version. */
+	public static isReservedSegment(segment: string): boolean
+	{
+		const pages = RouteList.routes[0].children ?? [];
+		return segment === 'help'
+			|| RouteList.LEGACY_FIRST_SEGMENTS.includes(segment)
+			|| pages.some(route => route.path !== undefined && route.path.split('/')[0] === segment);
+	}
+
 	private static readonly LEGACY_FIRST_SEGMENTS: ReadonlyArray<string> = ['0.8', '1.0', '1.0-ficsmas', 'production', 'codex', 'items'];
 
 	// Titles and descriptions are mirrored by tools-api's MetaResolver (which also mirrors the reserved first segments) - keep them in sync.
@@ -107,30 +201,30 @@ export class RouteList
 				{
 					path: 'settings',
 					title: 'Settings',
-					component: SettingsComponent,
+					loadComponent: RouteList.loadSettings,
 				},
 				{
 					path: 'settings/:section',
 					title: 'Settings',
-					component: SettingsComponent,
+					loadComponent: RouteList.loadSettings,
 				},
 				{
 					path: 'about',
 					title: 'About',
 					data: {description: 'Who makes Satisfactory Tools, what it can do, and where to report a bug or ask for a feature.'},
-					component: AboutComponent,
+					loadComponent: RouteList.loadAbout,
 				},
 				{
 					path: 'create-version',
 					title: 'Create custom version',
 					data: {description: 'Make your own game version: add mods, change recipe and power costs, and set up a different world.'},
-					component: CreateVersionPageComponent,
+					loadComponent: RouteList.loadCreateVersionPage,
 				},
 				{
 					path: 'supported-mods',
 					title: 'Supported mods',
 					data: {description: 'Satisfactory mods you can add to a custom game version and plan with. Suggest the mod you want next.'},
-					component: SupportedModsComponent,
+					loadComponent: RouteList.loadSupportedMods,
 				},
 				// Must precede the ':versionSlug' catch-all.
 				{
@@ -141,15 +235,15 @@ export class RouteList
 					children: [
 						{
 							path: '',
-							component: ModListComponent,
+							loadComponent: RouteList.loadModList,
 						},
 						{
 							path: ':modId',
-							component: ModDetailComponent,
+							loadComponent: RouteList.loadModDetail,
 						},
 						{
 							path: ':modId/versions/:modVersionId/data',
-							component: ModEditorComponent,
+							loadComponent: RouteList.loadModEditor,
 						},
 					],
 				},
@@ -157,7 +251,7 @@ export class RouteList
 					path: 'mod-editor',
 					title: 'Mod editor',
 					data: {description: 'Write the items, recipes and buildings of a mod and get the data file to upload.'},
-					component: ModEditorComponent,
+					loadComponent: RouteList.loadModEditor,
 				},
 				{
 					// Must precede the help matcher, which would otherwise read 'editor' as a slug.
@@ -167,11 +261,11 @@ export class RouteList
 					children: [
 						{
 							path: '',
-							component: HelpEditorComponent,
+							loadComponent: RouteList.loadHelpEditor,
 						},
 						{
 							path: ':id',
-							component: HelpArticleEditorComponent,
+							loadComponent: RouteList.loadHelpArticleEditor,
 						},
 					],
 				},
@@ -180,7 +274,7 @@ export class RouteList
 					matcher: RouteList.helpMatcher,
 					title: 'Help',
 					data: {description: 'Guides and reference for Satisfactory Tools.'},
-					component: HelpPageComponent,
+					loadComponent: RouteList.loadHelpPage,
 				},
 				{
 					path: 'auth',
@@ -188,27 +282,27 @@ export class RouteList
 						{
 							path: 'login',
 							title: 'Sign in',
-							component: LoginComponent,
+							loadComponent: RouteList.loadLogin,
 						},
 						{
 							path: 'register',
 							title: 'Register',
-							component: RegisterComponent,
+							loadComponent: RouteList.loadRegister,
 						},
 						{
 							path: 'forgot-password',
 							title: 'Forgot password',
-							component: ForgotPasswordComponent,
+							loadComponent: RouteList.loadForgotPassword,
 						},
 						{
 							path: 'reset-password',
 							title: 'Reset password',
-							component: ResetPasswordComponent,
+							loadComponent: RouteList.loadResetPassword,
 						},
 						{
 							path: 'callback/:provider',
 							title: 'Sign in',
-							component: OAuthCallbackComponent,
+							loadComponent: RouteList.loadOAuthCallback,
 						},
 					],
 				},
@@ -216,17 +310,17 @@ export class RouteList
 					path: 'account',
 					title: 'Account',
 					canActivate: [AuthGuard],
-					component: AccountComponent,
+					loadComponent: RouteList.loadAccount,
 				},
 				{
 					// Must precede the ':versionSlug' catch-all.
 					path: 'shared/:shareId',
-					component: ShareRedirectComponent,
+					loadComponent: RouteList.loadShareRedirect,
 				},
 				{
 					// Must precede the ':versionSlug' catch-all, which would send them home.
 					matcher: RouteList.legacyMatcher,
-					component: LegacyUrlRedirectComponent,
+					loadComponent: RouteList.loadLegacyUrlRedirect,
 				},
 				{
 					path: ':versionSlug',
@@ -244,22 +338,24 @@ export class RouteList
 							matcher: RouteList.codexMatcher,
 							title: 'Codex ({V})',
 							data: {description: 'Searchable codex of items, recipes, buildings and schematics in Satisfactory ({V}).'},
-							component: CodexPageComponent,
+							loadComponent: RouteList.loadCodexPage,
 						},
 						{
 							path: 'map',
 							title: 'Interactive map ({V})',
 							data: {description: MapTopicCatalog.MAP_DESCRIPTION},
-							component: MapPageComponent,
+							loadComponent: RouteList.loadMapPage,
 						},
 						{
 							matcher: RouteList.mapTopicMatcher,
-							component: MapPageComponent,
+							loadComponent: RouteList.loadMapPage,
 						},
 						{
 							matcher: RouteList.plannerMatcher,
 							title: 'Production calculator & planner ({V})',
-							component: PlannerComponent,
+							// The main page: other pages fetch its code in the background.
+							data: {preload: true},
+							loadComponent: RouteList.loadPlanner,
 						},
 						{
 							path: '**',

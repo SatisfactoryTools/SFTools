@@ -1,4 +1,7 @@
-import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
+import {PlanManager} from '@src/Model/Planner/PlanManager';
+import {Plural} from '@src/Model/Plural';
+import {Component, ChangeDetectionStrategy, computed} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowLeft, faCamera, faCheck, faCopy, faLink} from '@fortawesome/free-solid-svg-icons';
 import {ModalComponent} from '@src/Components/Common/ModalComponent';
@@ -11,7 +14,7 @@ import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 	selector: 'plan-share-dialog',
 	templateUrl: './PlanShareDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, ModalComponent, HelpButtonComponent],
+	imports: [FaIconComponent, ModalComponent, HelpButtonComponent, InfoNoteComponent],
 	styles: `
 		.share-dialog {
 			width: min(560px, calc(100vw - 2rem));
@@ -45,9 +48,28 @@ export class PlanShareDialogComponent
 	public readonly faCopy = faCopy;
 	public readonly faLink = faLink;
 
+	/** The recipient sees exactly what is stored, a failed calculation's last good result included. */
+	public readonly failedNote = computed(() => {
+		const target = this.dialog.target();
+		if (target === null) {
+			return null;
+		}
+		if (target.type !== 'folder') {
+			return this.planManager.findPlan(target.id)?.metadata.calculationFailure !== undefined
+				? "This plan's last calculation failed. The person you share it with will see the last result that worked."
+				: null;
+		}
+		if (this.dialog.isEmptyFolder(target)) {
+			return 'This folder has no plans yet. The person you share it with will see an empty folder.';
+		}
+		const failed = this.planManager.innerPlans(target.id).filter(plan => plan.metadata.calculationFailure !== undefined).length;
+		return failed === 0 ? null : `${Plural.count(failed, 'plan')} in this folder couldn't be calculated. The person you share it with will see the last results that worked.`;
+	});
+
 	public constructor(
 		public readonly dialog: ShareDialogService,
 		protected readonly platform: AppPlatform,
+		private readonly planManager: PlanManager,
 	)
 	{
 	}

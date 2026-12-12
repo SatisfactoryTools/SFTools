@@ -1,8 +1,21 @@
 @if (entry.item) {
-	<a class="io-tile" [codexLink]="'items/' + entry.item.className" [title]="entry.item.name">
-		<span class="io-amount text-nowrap">{{ formatter.amount(entry.amount) }}&times; <game-icon [hash]="entry.item.icon" [size]="24" [alt]="entry.item.name"></game-icon></span>
-		@if (caption !== null) {
-			<span class="small text-secondary text-nowrap">{{ caption }}</span>
-		}
-	</a>
+	@if (named) {
+		<span class="io-line">
+			<a class="io-link" [codexLink]="'items/' + entry.item.className">
+				<span class="io-amount text-nowrap">{{ formatter.amount(entry.amount) }}&times;</span>
+				<game-icon [hash]="entry.item.icon" [size]="24"></game-icon>
+				<span class="io-name">{{ entry.item.name }}</span>
+			</a>
+			@if (caption !== null) {
+				<span class="small text-secondary text-nowrap">&middot; {{ caption }}</span>
+			}
+		</span>
+	} @else {
+		<a class="io-tile" [codexLink]="'items/' + entry.item.className" [tooltip]="entry.item.name" container="body">
+			<span class="io-amount text-nowrap">{{ formatter.amount(entry.amount) }}&times; <game-icon [hash]="entry.item.icon" [size]="24" [alt]="entry.item.name"></game-icon></span>
+			@if (caption !== null) {
+				<span class="small text-secondary text-nowrap">{{ caption }}</span>
+			}
+		</a>
+	}
 }

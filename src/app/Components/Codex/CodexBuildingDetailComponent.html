@@ -111,8 +111,5 @@
 		}
 	</div>
 } @else {
-	<div class="container-fluid py-3">
-		<codex-detail-header backLink="buildings" backLabel="Buildings"/>
-		<p class="text-secondary mb-0">Building not found.</p>
-	</div>
+	<codex-not-found section="buildings" [segment]="buildingClassNameSignal() ?? ''"/>
 }

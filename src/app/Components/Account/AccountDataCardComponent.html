@@ -1,0 +1,96 @@
+<div class="card mb-3">
+	<div class="data-row">
+		<div class="data-text">
+			<div class="fw-semibold">Your plans</div>
+			<div class="small text-secondary">
+				@if (planCount() === 0) {
+					No plans in your account yet.
+				} @else {
+					{{ planCount() | plural: 'plan' }} in {{ versionCount() | plural: 'game version' }}.
+					@if (versionCount() > 1) {
+						You get a .zip with one .sft file per game version. Open each with Import in the Plans panel.
+					} @else {
+						You get one .sft file. Open it with Import in the Plans panel.
+					}
+				}
+			</div>
+			@if (exportError; as message) {
+				<div class="small text-danger mt-1 selectable">{{ message }}</div>
+			}
+		</div>
+		<button type="button" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" [disabled]="exporting || planCount() === 0" (click)="downloadAll()">
+			@if (exporting) {
+				<span class="spinner-border spinner-border-sm" role="status"></span>
+			} @else {
+				<fa-icon [icon]="faDownload"></fa-icon>
+			}
+			Download all my plans
+		</button>
+	</div>
+
+	@if (profile.hasPassword) {
+		<div class="data-row">
+			<div class="data-text">
+				<div class="fw-semibold">Password</div>
+				<div class="small text-secondary">For signing in with your username <span class="text-light selectable">{{ profile.login }}</span>.</div>
+				@if (passwordChanged) {
+					<div class="small text-success mt-1">Password changed. Other devices are signed out.</div>
+				}
+			</div>
+			@if (!passwordOpen) {
+				<button type="button" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" (click)="togglePasswordForm()">
+					<fa-icon [icon]="faKey"></fa-icon> Change password
+				</button>
+			} @else {
+				<form class="password-form" (ngSubmit)="changePassword()">
+					<input type="text" name="username" class="d-none" [value]="profile.login" autocomplete="username" readonly>
+					<div class="mb-2">
+						<label class="form-label small mb-1" for="current-password">Current password</label>
+						<input id="current-password" type="password" name="currentPassword" class="form-control form-control-sm" [(ngModel)]="currentPassword" required autocomplete="current-password">
+					</div>
+					<div class="mb-2">
+						<label class="form-label small mb-1" for="new-password">New password</label>
+						<input id="new-password" type="password" name="newPassword" class="form-control form-control-sm" [(ngModel)]="newPassword" required minlength="8" autocomplete="new-password">
+						<div class="form-text">At least 8 characters. Other devices will be signed out.</div>
+					</div>
+					@if (passwordError; as message) {
+						<div class="small text-danger mb-2 selectable">{{ message }}</div>
+					}
+					<div class="d-flex gap-2">
+						<button type="submit" class="btn btn-sm btn-primary" [disabled]="changingPassword || currentPassword === '' || newPassword === ''">
+							{{ changingPassword ? 'Saving…' : 'Change password' }}
+						</button>
+						<button type="button" class="btn btn-sm btn-secondary" (click)="togglePasswordForm()">Cancel</button>
+					</div>
+				</form>
+			}
+		</div>
+	}
+
+	<div class="data-row">
+		<div class="data-text">
+			<div class="fw-semibold">Sign out everywhere</div>
+			<div class="small text-secondary">Signs you out on every device and browser, this one too. Use it if you signed in on a computer that isn't yours.</div>
+			@if (signOutError; as message) {
+				<div class="small text-danger mt-1 selectable">{{ message }}</div>
+			}
+		</div>
+		<button type="button" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" [disabled]="signingOut" (click)="signOutEverywhere()">
+			<fa-icon [icon]="faRightFromBracket"></fa-icon> Sign out everywhere
+		</button>
+	</div>
+
+	<div class="data-row">
+		<div class="data-text">
+			<div class="fw-semibold">Delete account</div>
+			<div class="small text-secondary">Deletes your account and everything saved in it. This can't be undone.</div>
+		</div>
+		<button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-2" (click)="deleteOpen = true">
+			<fa-icon [icon]="faTrash"></fa-icon> Delete account&hellip;
+		</button>
+	</div>
+</div>
+
+@if (deleteOpen) {
+	<delete-account-dialog [profile]="profile" [planCount]="planCount()" [versionCount]="versionCount()" (closed)="deleteOpen = false" (downloadPlans)="downloadAll()"/>
+}

@@ -3,7 +3,7 @@
 	<div class="card">
 		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
 			@if (iconHash; as hash) {
-				<game-icon [hash]="hash" [size]="20" [alt]="displayName"></game-icon>
+				<game-icon [hash]="hash" [size]="20"></game-icon>
 			} @else {
 				<span class="text-secondary"><fa-icon [icon]="faDiagramProject"></fa-icon></span>
 			}
@@ -48,17 +48,17 @@
 
 			@if (node.sizing === 'fixed') {
 				<div class="info-row">
-					<label class="text-secondary small mb-0" for="subplan-build-count">Built</label>
+					<label class="text-secondary small mb-0" for="subplan-build-count">Copies</label>
 					<div class="input-group input-group-sm build-count flex-nowrap">
 						<input
 							id="subplan-build-count"
-							type="number"
+							numberInput
 							class="form-control form-control-sm bg-dark text-light border-secondary"
 							[(ngModel)]="buildCount"
 							(ngModelChange)="onBuildCountChange()"
 							[disabled]="readOnly"
 							min="1"
-							step="1"
+							integer
 						>
 						<span class="input-group-text bg-dark text-secondary border-secondary">×</span>
 					</div>
@@ -67,9 +67,9 @@
 			} @else if (node.idle) {
 				<div class="small text-warning">Not used: the last calculation of this plan needed none of it.</div>
 			} @else if (node.sizing === 'copies') {
-				<div class="small">Built <strong>{{ node.buildCount }}×</strong> in this plan.</div>
+				<div class="small"><strong>{{ node.buildCount === 1 ? '1 copy' : node.buildCount + ' copies' }}</strong> in this plan.</div>
 			} @else if (node.buildCount > 1) {
-				<div class="small">Built <strong>{{ node.buildCount }}×</strong> in this plan.</div>
+				<div class="small"><strong>{{ node.buildCount === 1 ? '1 copy' : node.buildCount + ' copies' }}</strong> in this plan.</div>
 			}
 
 			@if (isEmpty) {
@@ -89,18 +89,18 @@
 							<div class="io-list">
 								@for (entry of section.rows; track entry.item.className; let i = $index) {
 									<div class="io-row" [class.with-total]="showTotals">
-										<game-icon [hash]="entry.item.icon" [size]="20" [alt]="entry.item.name"></game-icon>
+										<game-icon [hash]="entry.item.icon" [size]="20"></game-icon>
 										<span class="io-name text-truncate" [title]="entry.item.name">{{ entry.item.name }}</span>
 										@if (ratesEditable) {
 											<div class="input-group input-group-sm flex-nowrap io-rate">
 												<input
-													type="number"
+													numberInput
 													class="form-control form-control-sm bg-dark text-light border-secondary"
 													[attr.aria-label]="entry.item.name + ' ' + section.label"
+													[precision]="node.sizing === 'follows' ? 'amount' : null"
 													[(ngModel)]="entry.rate"
 													(ngModelChange)="onRateChange(section, i)"
 													min="0"
-													step="any"
 												>
 												<span class="input-group-text bg-dark text-secondary border-secondary">{{ rateFormatter.unit(entry.item) }}</span>
 											</div>
@@ -118,7 +118,7 @@
 				}
 				@if (ratesEditable) {
 					<div class="small text-secondary">
-						Typing a rate resizes the subplan itself, everything in it by the same factor.@if (node.sizing === 'follows') { Its size then becomes Fixed, so the next calculation of this plan keeps it.}
+						Typing a rate resizes the subplan itself, everything in it by the same factor.@if (node.sizing === 'follows') { Its size then becomes Set count, so the next calculation of this plan keeps it.}
 					</div>
 				}
 			}

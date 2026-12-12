@@ -1,15 +1,23 @@
 @if (tooltip.content(); as content) {
 	<div
-		class="shadow"
-		style="position: fixed; z-index: 1060; pointer-events: none; max-width: 320px;
-		       background: #1e2d3b; border: 1px solid #2e4152;
-		       padding: 6px 10px; font-size: 0.875rem; color: #dde4ef;"
-		[style.left.px]="left"
-		[style.top.px]="top"
+		#box
+		class="node-tooltip shadow"
+		[style.left.px]="placement()?.left ?? 0"
+		[style.top.px]="placement()?.top ?? 0"
+		[style.visibility]="visible() ? 'visible' : 'hidden'"
 	>
-		<div class="fw-bold mb-1" style="color: #e58a72;">{{ content.title }}</div>
-		@for (line of content.lines; track line) {
+		<div class="node-tooltip-title fw-bold mb-1">{{ content.title }}</div>
+		@for (line of content.lines; track $index) {
 			<div>{{ line }}</div>
+		}
+		@for (section of content.sections ?? []; track $index) {
+			<div class="node-tooltip-heading">{{ section.heading }}</div>
+			@for (row of section.rows; track $index) {
+				<div class="node-tooltip-row">
+					<span class="text-truncate">{{ row.label }}</span>
+					<span class="node-tooltip-value">{{ row.value }}</span>
+				</div>
+			}
 		}
 	</div>
 }

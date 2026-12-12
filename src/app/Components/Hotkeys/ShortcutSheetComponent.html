@@ -1,0 +1,27 @@
+@if (sheet.visible()) {
+	<app-modal [padded]="true" [sheetOnPhone]="true" (dismiss)="sheet.close()">
+		<div class="sheet card border-secondary" role="dialog" aria-modal="true" aria-labelledby="shortcut-sheet-title">
+			<div class="card-header d-flex align-items-center gap-2">
+				<h5 id="shortcut-sheet-title" class="mb-0 flex-grow-1">Keyboard shortcuts</h5>
+				<button type="button" class="btn-close" aria-label="Close" (click)="sheet.close()"></button>
+			</div>
+			<div class="card-body sheet-body" tabindex="-1" autofocus>
+				@for (group of groups(); track group.label) {
+					<section class="sheet-group">
+						<h6>{{ group.label }}</h6>
+						@for (row of group.rows; track row.label) {
+							<div class="sheet-row">
+								<span>{{ row.label }}</span>
+								<kbd>{{ row.key }}</kbd>
+							</div>
+						}
+					</section>
+				}
+			</div>
+			<div class="card-footer d-flex flex-wrap align-items-center gap-2 small">
+				<span class="text-secondary flex-grow-1">Keys do nothing while you type in a text box.</span>
+				<a routerLink="/settings/hotkeys" (click)="sheet.close()">Change keys&hellip;</a>
+			</div>
+		</div>
+	</app-modal>
+}

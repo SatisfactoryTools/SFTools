@@ -1,10 +1,13 @@
-<span class="stats">
+<span class="stats" [class.stats-stale]="failure() && hasGraph()">
 	@switch (statsMode()) {
 		@case ('full') {
-			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false}"/>
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: true}"/>
+		}
+		@case ('plain') {
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: false}"/>
 		}
 		@case ('compact') {
-			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true}"/>
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true, ranges: false}"/>
 		}
 		@default {
 			<!-- container="body": the status bar's own box would clip the dropup. -->
@@ -21,7 +24,10 @@
 </span>
 
 <span class="right">
-	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: spotLabel()}"/>
+	<plan-sync-status [compact]="true"/>
+	@if (spot() !== 'none') {
+		<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: spot() === 'label'}"/>
+	}
 	@if (warningCount() > 0) {
 		<!-- container="body": the status bar's own box would clip the dropup. insideClick keeps it open while the kind chips are used. -->
 		<span dropdown container="body" placement="top right" [dropup]="true" [insideClick]="true" #warnings="bs-dropdown">
@@ -59,7 +65,7 @@
 								<span class="group-name">Shared resource pool</span>
 							</div>
 							<div class="warning-row kind-pool">
-								<game-icon class="row-icon" [hash]="status.item.icon" [size]="24" [alt]="status.item.name"></game-icon>
+								<game-icon class="row-icon" [hash]="status.item.icon" [size]="24"></game-icon>
 								<span class="row-body">
 									<span class="row-title">{{ status.item.name }}<mod-label class="ms-1" [mod]="status.item.mod"/></span>
 									<span class="row-text">{{ poolWarningText(status) }}</span>
@@ -75,7 +81,7 @@
 						<button class="warning-group group-button" type="button" (click)="focusWarning(entry); warnings.hide()" title="Show on the graph">
 							<span class="group-head">
 								@if (entry.nodeIcon) {
-									<game-icon [hash]="entry.nodeIcon" [size]="20" [alt]="entry.nodeName"></game-icon>
+									<game-icon [hash]="entry.nodeIcon" [size]="20"></game-icon>
 								} @else {
 									<fa-icon class="group-icon" [icon]="faDiagramProject"></fa-icon>
 								}
@@ -85,7 +91,7 @@
 							@for (detail of entry.details; track $index) {
 								<span class="warning-row" [class]="'kind-' + detail.kind">
 									@if (detail.iconHash) {
-										<game-icon class="row-icon" [hash]="detail.iconHash" [size]="24" [alt]="detail.title"></game-icon>
+										<game-icon class="row-icon" [hash]="detail.iconHash" [size]="24"></game-icon>
 									} @else {
 										<fa-icon class="row-icon row-icon-fa" [icon]="faIndustry"></fa-icon>
 									}
@@ -102,40 +108,48 @@
 			</div>
 		</span>
 	}
-	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: stateText()}"/>
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: shortState()}"/>
 </span>
 
 <!-- Invisible natural-width copies of each step; the bar picks the fullest one that fits. -->
-<span class="measure" #measureFull aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false}"/></span>
-<span class="measure" #measureCompact aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true}"/></span>
+<span class="measure" #measureFull aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: true, measuring: true}"/></span>
+<span class="measure" #measurePlain aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: false, measuring: true}"/></span>
+<span class="measure" #measureCompact aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true, ranges: false, measuring: true}"/></span>
 <span class="measure" #measureSummary aria-hidden="true"><span class="summary-toggle"><ng-container *ngTemplateOutlet="summaryToggleTpl; context: {$implicit: false}"/></span></span>
 <span class="measure" #measureMenu aria-hidden="true"><span class="summary-toggle"><ng-container *ngTemplateOutlet="summaryToggleTpl; context: {$implicit: true}"/></span></span>
 <span class="measure right-measure" #measureRightFull aria-hidden="true">
 	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: true}"/>
 	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
-	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: false}"/>
 </span>
 <span class="measure right-measure" #measureRightIcon aria-hidden="true">
 	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: false}"/>
 	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
-	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: false}"/>
 </span>
 <span class="measure right-measure" #measureRightMin aria-hidden="true">
 	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: false}"/>
 	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
-	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: false}"/>
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
+</span>
+<span class="measure right-measure" #measureRightNone aria-hidden="true">
+	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
 </span>
 
-<ng-template #statsTpl let-compact>
-	<span class="stat" [tooltip]="'Power consumption' + (powerRangeText() ? ', varies ' + powerRangeText() : '')" container="body" placement="top">@if (compact) {<fa-icon class="stat-icon" [icon]="faBolt"></fa-icon>} @else {<span class="lbl">Power </span>}<b>{{ powerText() }}</b>@if (!compact && powerRangeText()) {<small class="range">{{ powerRangeText() }}</small>}</span>
+<ng-template #statsTpl let-compact let-ranges="ranges" let-measuring="measuring">
+	@if (failure() && hasGraph()) {
+		<span class="stat last-result" tooltip="The last calculation failed. These are the figures of the last result that worked." container="body" placement="top">(last result)</span>
+	}
+	<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Power ' + powerText() + ', show power in Results'" [tooltip]="powerTooltip()" container="body" placement="top" (click)="openResults('power')">@if (compact) {<fa-icon class="stat-icon" [icon]="faBolt"></fa-icon>} @else {<span class="lbl">Power </span>}<b>{{ powerText() }}</b>@if (ranges && powerRangeText()) {<small class="range">{{ powerRangeText() }}</small>}</button>
 	@if (hasProduction()) {
-		<span class="stat" tooltip="Power production" container="body" placement="top">{{ compact ? 'Prod.' : 'Production' }} <b class="production">{{ productionText() }}</b></span>
-		<span class="stat" [tooltip]="'Production minus consumption' + (netRangeText() ? ', varies ' + netRangeText() : '')" container="body" placement="top">Net <b [class.production]="netIsSurplus()" [class.deficit]="!netIsSurplus()">{{ netText() }}</b>@if (!compact && netRangeText()) {<small class="range">{{ netRangeText() }}</small>}</span>
+		<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Production ' + productionText() + ', show power in Results'" tooltip="Power production. Show power in Results" container="body" placement="top" (click)="openResults('power')">{{ compact ? 'Prod.' : 'Production' }} <b class="production">{{ productionText() }}</b></button>
+		<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Net ' + netText() + ', show power in Results'" [tooltip]="'Production minus use' + (netRangeText() ? ', varies ' + netRangeText() : '') + '. Show power in Results'" container="body" placement="top" (click)="openResults('power')">Net <b [class.production]="netIsSurplus()" [class.deficit]="!netIsSurplus()">{{ netText() }}</b>@if (ranges && netRangeText()) {<small class="range">{{ netRangeText() }}</small>}</button>
 	}
 	@if (subplanBuilds() > 1) {
-		<span class="stat" [tooltip]="subplanBuildsText()" container="body" placement="top">@if (compact) {<fa-icon class="stat-icon" [icon]="faLayerGroup"></fa-icon>} @else {<span class="lbl">Built </span>}<b>{{ subplanBuilds() }}×</b></span>
+		<span class="stat" [tooltip]="subplanBuildsText()" container="body" placement="top">@if (compact) {<fa-icon class="stat-icon" [icon]="faLayerGroup"></fa-icon>} @else {<span class="lbl">Copies </span>}<b>{{ subplanBuilds() }}×</b></span>
 	}
-	<span class="stat" [tooltip]="buildingsTooltip()" container="body" placement="top">@if (compact) {<fa-icon class="stat-icon" [icon]="faIndustry"></fa-icon>} @else {<span class="lbl">Buildings </span>}<b>{{ rateFormatter.amount(buildings()) }}</b>@if (!compact && builtBuildings() > 0) {<small class="range">{{ rateFormatter.amount(builtBuildings()) }} done</small>}</span>
+	<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Buildings ' + rateFormatter.amount(buildings()) + ', show the build cost in Results'" [tooltip]="buildingsTooltip()" container="body" placement="top" (click)="openResults('build-cost')">@if (compact) {<fa-icon class="stat-icon" [icon]="faIndustry"></fa-icon>} @else {<span class="lbl">Buildings </span>}<b>{{ rateFormatter.amount(buildings()) }}</b>@if (ranges && builtBuildings() > 0) {<small class="range">{{ rateFormatter.amount(builtBuildings()) }} done</small>}</button>
 	@if (!compact || sloops() > 0) {
 		<span class="stat" [class.zero]="sloops() === 0" tooltip="Somersloops" container="body" placement="top"><game-icon [hash]="sloopIcon()" [size]="16" alt="Sloops"></game-icon> <b>{{ sloops() }}</b></span>
 	}
@@ -163,13 +177,17 @@
 				<tr><th>Net</th><td><b [class.production]="netIsSurplus()" [class.deficit]="!netIsSurplus()">{{ netText() }}</b>@if (netRangeText()) {<small class="range">{{ netRangeText() }}</small>}</td></tr>
 			}
 			@if (subplanBuilds() > 1) {
-				<tr><th>Built</th><td><b>{{ subplanBuilds() }}×</b><small class="range">{{ subplanBuildsText() }}</small></td></tr>
+				<tr><th>Copies</th><td><b>{{ subplanBuilds() }}×</b><small class="range">{{ subplanBuildsText() }}</small></td></tr>
 			}
 			<tr><th>Buildings</th><td><b>{{ rateFormatter.amount(buildings()) }}</b>@if (builtBuildings() > 0) {<small class="range">{{ rateFormatter.amount(builtBuildings()) }} done</small>}</td></tr>
 			<tr><th>Somersloops</th><td><b>{{ sloops() }}</b></td></tr>
 			<tr><th>Power shards</th><td><b>{{ shards() }}</b></td></tr>
 		</tbody>
 	</table>
+	<div class="summary-links">
+		<button class="dropdown-item" type="button" (click)="openResults('power')">Show power in Results</button>
+		<button class="dropdown-item" type="button" (click)="openResults('build-cost')">Show the build cost in Results</button>
+	</div>
 </ng-template>
 
 <ng-template #spotTpl let-label>
@@ -184,24 +202,35 @@
 </ng-template>
 
 <!-- container="body" keeps the tooltip out of the bar's overflow: hidden box. -->
-<ng-template #stateTpl let-text>
-	<span class="state-wrap" [class.no-text]="!text">
+<ng-template #stateTpl let-short>
+	<span class="state-wrap" role="status" aria-atomic="true">
 		@if (actions.isCalculating()) {
-			<span class="state state-busy" tooltip="calculating…" container="body" placement="top"><span class="dot"></span><span class="state-text">calculating…</span></span>
+			<span class="state state-busy" [tooltip]="busyLabel()" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ busyLabel() }}</span></span>
+			<button class="state-cancel" type="button" (click)="actions.requestCancel()" [tooltip]="'Cancel the calculation (Esc)'" container="body" placement="top" aria-label="Cancel the calculation"><fa-icon [icon]="faXmark"></fa-icon>@if (!short) {<span> Cancel</span>}</button>
+		} @else if (preparing()) {
+			<span class="state state-busy" tooltip="Downloading the part of the app that draws the graph. Only needed once." container="body" placement="top"><span class="dot"></span><span class="state-text">preparing the calculator…</span></span>
+		} @else if (failure()) {
+			<!-- container="body": the status bar's own box would clip the dropup. -->
+			<span dropdown container="body" placement="top right" [dropup]="true" [insideClick]="true">
+				<button class="state state-error state-button" type="button" dropdownToggle aria-label="No solution, see why"><span class="dot"></span><span class="state-text">{{ short ? 'no solution' : 'No solution · see why' }}</span></button>
+				<div *dropdownMenu class="dropdown-menu dropdown-menu-end failure-menu">
+					<calculation-state-banner/>
+				</div>
+			</span>
 		} @else if (actions.solveError(); as error) {
-			<span class="state" [class.state-error]="!actions.solveErrorIsSettingsProblem()" [class.state-modified]="actions.solveErrorIsSettingsProblem()" [tooltip]="actions.solveErrorDetail() ?? error" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ error }}</span></span>
-		} @else if (hasGraph() && automaticPaused()) {
-			<span class="state state-modified" tooltip="Press Calculate to build the graph again. Locked nodes are kept." container="body" placement="top"><span class="dot"></span><span class="state-text">edited by hand · calculation paused</span></span>
-		} @else if (hasGraph() && graphDirty()) {
-			<span class="state state-modified" tooltip="calculated · edited by hand" container="body" placement="top"><span class="dot"></span><span class="state-text">calculated · edited by hand</span></span>
+			<span class="state state-error" [tooltip]="actions.solveErrorDetail() ?? error" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'failed' : error }}</span></span>
 		} @else if (hasGraph() && recalculationNeeded()) {
-			<span class="state state-modified" tooltip="Its folder, its parent plan or one of its subplans changed since this plan was calculated." container="body" placement="top"><span class="dot"></span><span class="state-text">out of date · recalculate</span></span>
+			<span class="state state-modified" tooltip="The request or settings changed since this was calculated. Press Calculate." container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'out of date' : 'out of date · press Calculate' }}</span></span>
+		} @else if (hasGraph() && automaticPaused()) {
+			<span class="state state-modified" tooltip="Edited by hand, so the calculation is paused. Press Calculate to build the graph again. Locked nodes are kept." container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'paused' : 'edited by hand · calculation paused' }}</span></span>
+		} @else if (hasGraph() && graphDirty()) {
+			<span class="state state-modified" tooltip="calculated · edited by hand" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'edited' : 'calculated · edited by hand' }}</span></span>
 		} @else if (hasGraph() && poolWarnings().length > 0) {
-			<span class="state state-error" tooltip="Other plans in the folder now use raw resources this plan needs." container="body" placement="top"><span class="dot"></span><span class="state-text">over the shared limit · recalculate</span></span>
+			<span class="state state-error" tooltip="Other plans in the folder now use raw resources this plan needs." container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'over the limit' : 'over the shared limit · recalculate' }}</span></span>
 		} @else if (hasGraph()) {
-			<span class="state state-solved" tooltip="calculated · up to date" container="body" placement="top"><span class="dot"></span><span class="state-text">calculated · up to date</span></span>
+			<span class="state state-solved" tooltip="calculated · up to date" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'up to date' : 'calculated · up to date' }}</span></span>
 		} @else {
-			<span class="state state-idle" tooltip="nothing calculated yet" container="body" placement="top"><span class="dot"></span><span class="state-text">nothing calculated yet</span></span>
+			<span class="state state-idle" tooltip="nothing calculated yet" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? 'not calculated' : 'nothing calculated yet' }}</span></span>
 		}
 	</span>
 </ng-template>

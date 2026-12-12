@@ -52,7 +52,7 @@ import {CommunityLinks} from '@src/Model/CommunityLinks';
 		.support-text {
 			padding: 0.75rem 1rem;
 			font-size: 0.85rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			white-space: normal;
 		}
 		.support-link {
@@ -78,7 +78,7 @@ import {CommunityLinks} from '@src/Model/CommunityLinks';
 		}
 		.support-link .ext {
 			font-size: 0.7rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 
 		.support-inline-head {

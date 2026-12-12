@@ -33,37 +33,48 @@ html {
 	overflow-x: clip;
 }
 
-// The page summary index.php writes into <root> for crawlers; visitors see it only until the app starts.
-// Kept quiet and clipped to one screen so the hand-over does not flash a long page or a scrollbar.
-.boot-page {
-	max-width: 960px;
-	height: 100vh;
-	margin: 0 auto;
-	padding: 3rem 1rem;
-	overflow: hidden;
-	color: var(--bs-secondary-color);
-
-	h1 {
-		font-size: 1.75rem;
-	}
-
-	ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
-		padding: 0;
-		list-style: none;
-	}
-
-	a {
-		color: inherit;
-	}
-}
-
 :root {
 	--sf-primary-light: #{tint-color($primary, 40%)};
-	--sf-blue: #{$blue};
-	--sf-blue-hover: #{shade-color($blue, 15%)};
+	--sf-orange-dark: #{$sf-orange-dark};
+	--sf-orange-text: #{$sf-orange-text};
+	--sf-success-dark: #{$sf-success-dark};
+	--sf-muted: #{$body-secondary-color};
+	// White text and icons on it reach 5.1:1 ($blue was 2.9:1).
+	--sf-blue: #2f6fb8;
+	--sf-blue-hover: #285f9e;
+}
+
+// The lighter slate surfaces (card headers, dialogs, menus, fields) need lighter muted text and links for 4.5:1.
+.card-header,
+.card-footer,
+info-note,
+.modal-content,
+.dropdown-menu,
+.popover,
+.toast,
+.list-group-item,
+.form-control,
+.form-select,
+.input-group-text,
+.sf-surface-light {
+	--sf-muted: #cbd4dd;
+	--bs-secondary-color: #cbd4dd;
+	--bs-link-color: #f9caa8;
+	--bs-link-color-rgb: 249, 202, 168;
+	--bs-link-hover-color: #fcdfca;
+	--bs-link-hover-color-rgb: 252, 223, 202;
+}
+
+// Site page titles (PageFrameComponent and pages with their own header).
+.page-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.75rem 0 0.35rem;
+	font-size: 2rem;
+	font-weight: 500;
+	line-height: 1.2;
 }
 
 // App-like selection: a click-drag or double-click anywhere would otherwise highlight labels,
@@ -136,7 +147,52 @@ bs-dropdown-container .dropdown-menu {
 // Superhero's $secondary doubles as the card/modal/dropdown background, so .text-secondary is
 // invisible there. !important matches the specificity of Bootstrap's own utility rule.
 .text-secondary {
-	color: #9fb0c0 !important;
+	color: var(--sf-muted) !important;
+}
+
+// The theme colours are too dark for text on slate; these keep the hue at 4.5:1 on cards.
+.text-success {
+	color: #7dc87d !important;
+}
+// Superhero's $light (#abb6c2) was 3.3:1 as the text of the dark fields.
+.text-light {
+	color: #dfe5ec !important;
+}
+.text-danger {
+	color: #eba3a0 !important;
+}
+
+// Menu item descriptions were dimmed with opacity, 4:1 on the menu background.
+.dropdown-menu .opacity-75 {
+	opacity: 1 !important;
+	color: var(--sf-muted);
+}
+
+// White text on the light theme colours was 1.6-2.5:1.
+.alert-warning,
+.alert-info,
+.alert-success {
+	color: #1b2834;
+
+	a,
+	.alert-link {
+		color: #1b2834;
+	}
+}
+.alert-danger {
+	background-color: #{$sf-danger-dark};
+}
+.badge.bg-info,
+.badge.bg-warning,
+.badge.bg-success,
+.text-bg-info,
+.text-bg-warning,
+.text-bg-success {
+	color: #1b2834 !important;
+}
+.bg-primary,
+.text-bg-primary {
+	background-color: #{$sf-orange-dark} !important;
 }
 
 // The theme already draws the close icon white; Bootstrap's .btn-close-white filter only
@@ -148,31 +204,30 @@ bs-dropdown-container .dropdown-menu {
 
 // Same collision: a $secondary border and label vanish on the card background.
 .btn-outline-secondary {
-	--bs-btn-color: #9fb0c0;
+	--bs-btn-color: var(--sf-muted);
 	--bs-btn-border-color: #7e8f9e;
 	--bs-btn-hover-color: #fff;
-	--bs-btn-hover-bg: #7e8f9e;
+	--bs-btn-hover-bg: #5f7185;
 	--bs-btn-hover-border-color: #7e8f9e;
-	--bs-btn-active-bg: #7e8f9e;
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #5f7185;
 	--bs-btn-active-border-color: #7e8f9e;
-	--bs-btn-disabled-color: #9fb0c0;
+	--bs-btn-disabled-color: var(--sf-muted);
 	--bs-btn-disabled-border-color: #7e8f9e;
 }
 
-// $primary is orange, so a button that has to read as blue needs its own class.
-.btn-blue {
-	--bs-btn-color: #fff;
-	--bs-btn-bg: #{$blue};
-	--bs-btn-border-color: #{$blue};
+// Row × buttons stay quiet until pointed at, so a column of them does not outshout the row's own content.
+.btn-row-remove {
+	--bs-btn-color: var(--sf-muted);
+	--bs-btn-border-color: transparent;
 	--bs-btn-hover-color: #fff;
-	--bs-btn-hover-bg: #{shade-color($blue, 15%)};
-	--bs-btn-hover-border-color: #{shade-color($blue, 20%)};
+	--bs-btn-hover-bg: #{$sf-danger-dark};
+	--bs-btn-hover-border-color: #{$sf-danger-dark};
 	--bs-btn-active-color: #fff;
-	--bs-btn-active-bg: #{shade-color($blue, 20%)};
-	--bs-btn-active-border-color: #{shade-color($blue, 25%)};
-	--bs-btn-disabled-color: #fff;
-	--bs-btn-disabled-bg: #{$blue};
-	--bs-btn-disabled-border-color: #{$blue};
+	--bs-btn-active-bg: #{shade-color($sf-danger-dark, 15%)};
+	--bs-btn-active-border-color: #{shade-color($sf-danger-dark, 15%)};
+	--bs-btn-disabled-color: var(--sf-muted);
+	--bs-btn-disabled-border-color: transparent;
 }
 
 // Bootstrap's select arrow is a dark-gray SVG that all but disappears on bg-dark.
@@ -187,8 +242,77 @@ bs-dropdown-container .dropdown-menu {
 .table-sm > :not(caption) > * > :last-child { padding-right: 0.6rem; }
 
 // Numeric inputs are almost always followed by a unit, so the number sits against it.
-input[type="number"].form-control {
+input[numberinput].form-control {
 	text-align: right;
+}
+
+.number-input-hint {
+	position: fixed;
+	z-index: 1085;
+	padding: 0.35rem 0.6rem;
+	background: #1e2d3b;
+	border: 1px solid #f0ad4e;
+	color: #fff;
+	font-size: 0.8125rem;
+	pointer-events: none;
+}
+
+// !important: Bootstrap zeroes the outline on .btn, .nav-link, .navbar-toggler, .btn-close… with more specific selectors.
+:focus-visible {
+	outline: 2px solid #f0ad4e !important;
+	outline-offset: 2px !important;
+}
+// Text fields count as focus-visible on every mouse click; their amber border and ring already show it.
+.form-control:focus-visible,
+.form-select:focus-visible {
+	outline: 0 !important;
+}
+.navbar :focus-visible {
+	outline-color: #fff !important;
+}
+// The canvas fills its box edge to edge, so an outer ring would be cut off.
+.x6-graph:focus-visible {
+	outline-offset: -2px !important;
+}
+
+// iOS zooms into any focused field under 16px, and a coarse pointer needs a taller target.
+@media (pointer: coarse) {
+	.form-control,
+	.form-select,
+	.form-control-sm,
+	.form-select-sm,
+	.input-group-sm > .form-control,
+	.input-group-sm > .form-select,
+	.input-group-sm > .input-group-text,
+	.input-group-sm > .btn {
+		font-size: 16px;
+		min-height: 40px;
+	}
+
+	.dropdown-item {
+		padding-top: 10px;
+		padding-bottom: 10px;
+	}
+
+	// The hit area grows past the icon so the look stays the same; ::before because a dropdown toggle draws its caret with ::after.
+	// :where keeps this weaker than any component's own positioning.
+	:where(.help-button, .tab-close, .mob-head-btn, .btn-close, .btn-sm:has(> fa-icon:only-child), .btn-link:has(> fa-icon:only-child)) {
+		position: relative;
+	}
+	.help-button::before,
+	.tab-close::before,
+	.mob-head-btn::before,
+	.btn-close::before,
+	.btn-sm:has(> fa-icon:only-child)::before,
+	.btn-link:has(> fa-icon:only-child)::before {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: max(100%, 44px);
+		height: max(100%, 44px);
+		transform: translate(-50%, -50%);
+	}
 }
 
 // Dark controls sat on the same $dark as the cards around them. !important matches the
@@ -201,8 +325,8 @@ input[type="number"].form-control {
 }
 .form-control.bg-dark:focus,
 .form-select.bg-dark:focus {
-	border-color: var(--bs-primary) !important;
-	box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+	border-color: #f0ad4e !important;
+	box-shadow: 0 0 0 0.2rem rgba(240, 173, 78, 0.5);
 }
 .form-control.bg-dark:disabled,
 .form-select.bg-dark:disabled {
@@ -329,7 +453,7 @@ circle.pg-port-adsorbed {
 		content: attr(data-label);
 		display: inline-block;
 		margin-right: 0.35rem;
-		color: #9fb0c0;
+		color: var(--sf-muted);
 		font-size: 0.8em;
 	}
 	td.ps-4 { padding-left: 1.5rem !important; }
@@ -361,7 +485,7 @@ circle.pg-port-adsorbed {
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
-	color: #9fb0c0;
+	color: var(--sf-muted);
 	margin: 0 0 0.6rem;
 }
 .subsection-title:not(:first-child) {
@@ -420,9 +544,22 @@ circle.pg-port-adsorbed {
 .pg-zoomed-out-edges .x6-edge .pg-edge-detail {
 	display: none;
 }
-.pg-zoomed-out-nodes .x6-node text.pn-zoomed-out-name,
 .pg-zoomed-out-edges .x6-edge image.pg-edge-zoomed-out-icon {
 	display: inline;
+}
+// Grown around its own centre until the name reaches the smallest readable size on screen (--pg-zoom is set on the
+// graph container on every zoom step), but never past the node's box.
+.pg-zoomed-out-nodes .x6-node g.pn-zoomed-out {
+	display: inline;
+	transform-box: fill-box;
+	transform-origin: center;
+	transform: scale(min(var(--pn-max-scale, 1), max(1, calc(var(--pg-label-min-px, 11) / (var(--pn-font, 24) * var(--pg-zoom, 1))))));
+}
+// Connection text that would be too small to read: labels with an icon swap to it in the zoomed-out view, text-only
+// labels are hidden.
+.pg-tiny-edge-text .x6-edge .x6-edge-label:not(:has(image.pg-edge-zoomed-out-icon)),
+.pg-tiny-edge-text:not(.pg-zoomed-out-edges) .x6-edge .x6-edge-label {
+	display: none;
 }
 
 .app-error-popup {
@@ -510,12 +647,6 @@ circle.pg-port-adsorbed {
 		display: block;
 		overflow: visible;
 	}
-}
-
-// An extractor stands on it in the game: still there to find, but out of the tools' reach.
-.map-node-taken svg {
-	opacity: 0.45;
-	filter: grayscale(0.85);
 }
 
 .leaflet-div-icon.map-player-icon,
@@ -662,6 +793,13 @@ circle.pg-port-adsorbed {
 @keyframes map-highlight-halo-pulse {
 	from { stroke-opacity: 0.75; }
 	to { stroke-opacity: 0.4; }
+}
+
+// The ring stays, just without the blinking.
+@media (prefers-reduced-motion: reduce) {
+	.map-highlight-ring, .map-highlight-halo {
+		animation: none;
+	}
 }
 
 .map-popup {
@@ -834,6 +972,23 @@ circle.pg-port-adsorbed {
 	}
 }
 
+.map-popup-fact {
+	flex-wrap: wrap;
+	column-gap: 8px;
+}
+
+.map-popup-fact-note {
+	flex-basis: 100%;
+	color: var(--bs-secondary-color);
+	font-size: 0.75rem;
+}
+
+.map-popup-details summary {
+	font-size: 0.75rem;
+	color: var(--bs-secondary-color);
+	cursor: pointer;
+}
+
 .map-popup-id {
 	display: block;
 	font-size: 0.6875rem;
@@ -910,7 +1065,7 @@ circle.pg-port-adsorbed {
 	box-shadow: inset 0 2px 0 var(--bs-primary);
 }
 .panel-tabs .nav-link.active fa-icon {
-	color: var(--bs-primary);
+	color: var(--sf-orange-text);
 }
 .panel-tabs.icons .nav-link {
 	padding: 5px 8px;
@@ -930,5 +1085,43 @@ circle.pg-port-adsorbed {
 	color: #fff;
 }
 .panel-tab-select .tab-select-icon {
-	color: var(--bs-primary);
+	color: var(--sf-orange-text);
+}
+
+.setting-jump {
+	animation: setting-jump 2.2s ease-out;
+	border-radius: 0;
+}
+@keyframes setting-jump {
+	0%, 35% { background: rgba(var(--bs-primary-rgb), 0.28); box-shadow: 0 0 0 4px rgba(var(--bs-primary-rgb), 0.28); }
+	100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+
+// Results rows show their "Show on the graph" crosshair where the pointer is, so a column of them is not noise.
+// Touch screens have no hover and keep them; keyboard focus shows them too.
+@media (hover: hover) and (pointer: fine) {
+	planner-results tr go-to-node {
+		opacity: 0;
+		transition: opacity 0.1s;
+	}
+	planner-results tr:hover go-to-node,
+	planner-results go-to-node:focus-within {
+		opacity: 1;
+	}
+}
+
+// Names in the planner that open their codex page in the Codex panel.
+a.codex-panel-link {
+	color: inherit;
+	text-decoration: underline dotted rgba(255, 255, 255, 0.35);
+	text-underline-offset: 3px;
+}
+
+a.codex-panel-link:hover {
+	color: var(--bs-link-color);
+	text-decoration: underline;
+}
+
+a.codex-panel-link.codex-row-link {
+	text-decoration: none;
 }

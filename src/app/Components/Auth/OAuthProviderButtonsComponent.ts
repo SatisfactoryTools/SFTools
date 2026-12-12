@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy, Input, OnDestroy} from '@angular/cor
 import {Subscription} from 'rxjs';
 import {Router} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {OAuthApiService} from '@src/Model/API/OAuthApiService';
 import {TokenResponse} from '@src/Model/API/Schema/Auth/TokenResponse';
 import {AuthReturnUrlService} from '@src/Model/Auth/AuthReturnUrlService';
@@ -15,7 +16,7 @@ import {OAuthProviders} from '@src/Model/Auth/OAuthProviders';
 	selector: 'oauth-provider-buttons',
 	templateUrl: './OAuthProviderButtonsComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent],
+	imports: [FaIconComponent, AppTooltipDirective],
 	styles: [`
 		.provider-btn {
 			--bs-btn-color: #fff;
@@ -44,6 +45,12 @@ import {OAuthProviders} from '@src/Model/Auth/OAuthProviders';
 			flex-grow: 1;
 			text-align: center;
 		}
+		.provider-icon-btn {
+			width: 2.5rem;
+			height: 2.25rem;
+			padding: 0;
+			justify-content: center;
+		}
 		.provider-spacer {
 			width: 1.5rem;
 			flex-shrink: 0;
@@ -56,6 +63,7 @@ export class OAuthProviderButtonsComponent implements OnDestroy
 	@Input() public verb = 'Sign in with';
 	@Input() public includeSteam = true;
 	@Input() public returnUrl: string | null = null;
+	@Input() public compact = false;
 
 	public providers: OAuthProviderInfo[] = [];
 	public loading = true;

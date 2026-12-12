@@ -37,4 +37,20 @@ export class OfflineMirrorFactory
 		return new OfflineMirrorBackend<T>(api, reporter, this.storage, name, scopeOf, merger, this.connectivity, this.notifications, label);
 	}
 
+	/** Like wrap, and on the website it still keeps edits the account has not confirmed yet, so a reload or crash does not lose them. */
+	public wrapUnsaved<T>(
+		api: DataBackend<T>,
+		reporter: SyncReporter<T>,
+		name: string,
+		merger: OfflineMerger<T>,
+		label: string,
+		scopeOf: () => string | null = () => '',
+	): DataBackend<T>
+	{
+		if (this.desktop !== null) {
+			return this.wrap(api, reporter, name, merger, label, scopeOf);
+		}
+		return new OfflineMirrorBackend<T>(api, reporter, this.storage, name, scopeOf, merger, this.connectivity, this.notifications, label, true);
+	}
+
 }

@@ -2,6 +2,7 @@ import {Injectable, computed, signal} from '@angular/core';
 import {SearchNavigator} from '@src/Model/Search/SearchNavigator';
 import {SearchResult} from '@src/Model/Search/SearchResult';
 import {SearchService} from '@src/Model/Search/SearchService';
+import {SearchVersionSource} from '@src/Model/Search/SearchVersionSource';
 
 @Injectable()
 export class SearchBoxState
@@ -13,7 +14,27 @@ export class SearchBoxState
 	private readonly activeIndexSignal = signal(0);
 	public readonly activeIndex = this.activeIndexSignal.asReadonly();
 
-	public readonly results = computed<SearchResult[]>(() => this.searchService.searchFlat(this.querySignal()));
+	/** A typo fallback runs only when the query as typed finds nothing. */
+	private readonly outcome = computed<{results: SearchResult[]; correctedQuery: string | null}>(() => {
+		const query = this.querySignal();
+		const results = this.searchService.searchFlat(query);
+		if (results.length > 0) {
+			return {results, correctedQuery: null};
+		}
+		const corrected = this.searchService.correct(query);
+		return corrected === null
+			? {results, correctedQuery: null}
+			: {results: this.searchService.searchFlat(corrected), correctedQuery: corrected};
+	});
+
+	public readonly results = computed<SearchResult[]>(() => this.outcome().results);
+
+	public readonly correctedQuery = computed<string | null>(() => this.outcome().results.length > 0 ? this.outcome().correctedQuery : null);
+
+	/** The version whose game data a version-less page searches, for the "from X" note. */
+	public readonly borrowedVersionName = computed<string | null>(() => this.versionSource.borrowed() ? this.versionSource.version()?.name ?? null : null);
+
+	public readonly loadingVersionData = computed(() => this.versionSource.loading());
 
 	public readonly activeResult = computed<SearchResult | null>(
 		() => this.results()[this.activeIndexSignal()] ?? null,
@@ -26,8 +47,15 @@ export class SearchBoxState
 	public constructor(
 		private readonly searchService: SearchService,
 		private readonly navigator: SearchNavigator,
+		private readonly versionSource: SearchVersionSource,
 	)
 	{
+	}
+
+	/** On focus, so another version's data is on its way before the first letter is typed. */
+	public prepare(): void
+	{
+		this.versionSource.request();
 	}
 
 	public setQuery(query: string): void
@@ -55,20 +83,27 @@ export class SearchBoxState
 		}
 	}
 
-	public openActive(): boolean
+	public openActive(fullPage = false): boolean
 	{
 		const result = this.activeResult();
 		if (result === null) {
 			return false;
 		}
-		this.open(result);
+		this.open(result, fullPage);
 		return true;
 	}
 
-	public open(result: SearchResult): void
+	public open(result: SearchResult, fullPage = false): void
 	{
 		this.clear();
-		this.navigator.open(result);
+		this.navigator.open(result, fullPage);
+	}
+
+	/** Ctrl/middle click on a codex or help result. */
+	public openInNewTab(result: SearchResult): void
+	{
+		this.clear();
+		this.navigator.openFullPage(result);
 	}
 
 }

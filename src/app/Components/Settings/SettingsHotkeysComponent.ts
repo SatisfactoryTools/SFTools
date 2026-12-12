@@ -13,6 +13,8 @@ import {HotkeyFormatter} from '@src/Model/Hotkeys/HotkeyFormatter';
 import {HotkeyService} from '@src/Model/Hotkeys/HotkeyService';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
+import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
+import {BrowserReservedKeys} from '@src/Model/Hotkeys/BrowserReservedKeys';
 
 @Component({
 	selector: 'settings-hotkeys',
@@ -38,7 +40,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			top: 50%;
 			transform: translateY(-50%);
 			pointer-events: none;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.text-search input {
 			padding-left: 1.9rem;
@@ -49,7 +51,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 		.clear-btn {
 			border: 0;
 			background: transparent;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			padding: 0 0.4rem;
 			line-height: 1;
 		}
@@ -59,7 +61,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			align-items: center;
 			gap: 0.35rem;
 			font-size: 0.85rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.hotkey-row {
 			display: flex;
@@ -76,7 +78,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 		.hotkey-hint {
 			display: block;
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.hotkey-warning {
 			display: block;
@@ -93,7 +95,7 @@ import {TextMatcher} from '@src/Model/Search/TextMatcher';
 			background: none;
 			padding: 0 0.25rem;
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			cursor: pointer;
 		}
 		.row-actions button:hover:not(:disabled) { color: #dfe5ec; }
@@ -150,8 +152,15 @@ export class SettingsHotkeysComponent
 		private readonly formatter: HotkeyFormatter,
 		private readonly settings: SettingsManager,
 		private readonly matcher: TextMatcher,
+		protected readonly platform: AppPlatform,
 	)
 	{
+	}
+
+	/** The desktop app gets every key, so only the website warns. */
+	public isBrowserReserved(action: HotkeyAction): boolean
+	{
+		return !this.platform.desktop && BrowserReservedKeys.has(this.binding(action), this.formatter);
 	}
 
 	public binding(action: HotkeyAction): HotkeyBinding | null
@@ -241,6 +250,7 @@ export class SettingsHotkeysComponent
 		const haystack = [
 			definition.label,
 			definition.hint ?? '',
+			definition.keywords ?? '',
 			HotkeyCatalog.GROUPS.find(group => group.group === definition.group)?.label ?? '',
 			this.formatter.format(binding),
 		].join(' ').toLowerCase();

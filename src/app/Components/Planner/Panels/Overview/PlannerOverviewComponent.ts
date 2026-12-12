@@ -1,3 +1,4 @@
+import {PowerNeededNoteComponent} from '@src/Components/Planner/Panels/Power/PowerNeededNoteComponent';
 import {Component, ChangeDetectionStrategy, Signal, computed, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faAnglesDown, faAnglesUp, faChevronDown, faChevronRight, faRecycle} from '@fortawesome/free-solid-svg-icons';
@@ -34,12 +35,15 @@ import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 import {PluralPipe} from '@src/Components/Common/PluralPipe';
+import {Plural} from '@src/Model/Plural';
+import {FolderContentsText} from '@src/Model/Planner/FolderContentsText';
+import {AppStorage} from '@src/Model/Storage/AppStorage';
 
 @Component({
 	selector: 'planner-overview',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerOverviewComponent.html',
-	imports: [AppTooltipDirective, PluralPipe, ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
+	imports: [PowerNeededNoteComponent, AppTooltipDirective, PluralPipe, ModLabelComponent, FaIconComponent, GameIconComponent, CollapsibleCardComponent, InfoNoteComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
 	styles: [`
 		.overview-grid {
 			container-type: inline-size;
@@ -116,6 +120,7 @@ import {PluralPipe} from '@src/Components/Common/PluralPipe';
 			font-size: 0.75rem;
 			color: #8fa3b8;
 		}
+.headline { font-weight: 600; color: #dfe5ec; }
 		.conversion-note {
 			border-top: 2px solid #5d7489;
 			background: rgba(0, 0, 0, 0.15);
@@ -125,6 +130,8 @@ import {PluralPipe} from '@src/Components/Common/PluralPipe';
 export class PlannerOverviewComponent
 {
 
+	private static readonly UNUSED_RESOURCES_KEY = 'sftools.results.showUnusedResources';
+
 	public readonly faChevronDown = faChevronDown;
 	public readonly faChevronRight = faChevronRight;
 	public readonly faRecycle = faRecycle;
@@ -133,11 +140,11 @@ export class PlannerOverviewComponent
 
 	/** The long, less-asked lists start closed; the rest answer "what does this plan need" at a glance. */
 	public readonly cards: readonly OverviewCardDefinition[] = [
-		{id: 'resources', title: 'Resources used', details: null, defaultOpen: true},
-		{id: 'artifacts', title: 'Artifacts', details: null, defaultOpen: false},
 		{id: 'production', title: 'Production', details: 'items', defaultOpen: true},
 		{id: 'buildings', title: 'Buildings', details: 'build-cost', defaultOpen: true},
 		{id: 'power', title: 'Power', details: 'power', defaultOpen: true},
+		{id: 'resources', title: 'Resources used', details: null, defaultOpen: true},
+		{id: 'artifacts', title: 'Sloops & shards', details: null, defaultOpen: false},
 		{id: 'recipes', title: 'Recipes used', details: null, defaultOpen: false},
 	];
 
@@ -158,7 +165,14 @@ export class PlannerOverviewComponent
 		return this.showAllRecipes() ? rows : rows.filter(row => row.recipe.alternate);
 	});
 
-	public readonly outdatedPlanCount = computed(() => this.folderOverview()?.plans.filter(plan => plan.outdated).length ?? 0);
+	public readonly outdatedPlanCount = computed(() => this.folderOverview()?.plans.filter(plan => plan.outdated && !plan.failed).length ?? 0);
+
+	public readonly failedPlanCount = computed(() => this.folderOverview()?.plans.filter(plan => plan.failed).length ?? 0);
+
+	public readonly folderContentsText = computed(() => {
+		const folder = this.planManager.activeFolder();
+		return folder ? FolderContentsText.plans(this.planManager.folderContents(folder.id)) : '';
+	});
 
 	public readonly manualPlanCount = computed(() => this.folderOverview()?.plans.filter(plan => plan.manual).length ?? 0);
 
@@ -184,6 +198,42 @@ export class PlannerOverviewComponent
 
 	public readonly hasGraph = computed(() => (this.planManager.activePlan()?.graph?.nodes.length ?? 0) > 0);
 
+	public readonly noRequests = computed(() => {
+		const plan = this.planManager.activePlan();
+		return plan !== null && plan.requests.length === 0 && !this.hasGraph();
+	});
+
+	private readonly showUnusedResourcesSignal = signal(false);
+	public readonly showUnusedResources = this.showUnusedResourcesSignal.asReadonly();
+
+	public readonly visibleResources: Signal<ResourceUsageRow[]> = computed(() =>
+		this.showUnusedResources() ? this.resources() : this.resources().filter(row => !this.isUnusedResource(row)));
+
+	public readonly visiblePoolStatus: Signal<PoolResourceStatus[] | null> = computed(() => {
+		const statuses = this.poolStatus();
+		return statuses === null || this.showUnusedResources()
+			? statuses
+			: statuses.filter(status => !this.rateFormatter.isZero(status.usedByPlan) || status.overUse);
+	});
+
+	public readonly visibleFolderResources: Signal<FolderResourceRow[]> = computed(() => {
+		const rows = this.folderOverview()?.resources ?? [];
+		return this.showUnusedResources() ? rows : rows.filter(row => !this.rateFormatter.isZero(row.used) || this.folderExceedsLimit(row));
+	});
+
+	public readonly unusedResourceCount = computed(() => {
+		if (this.folderOverview() !== null) {
+			return (this.folderOverview()?.resources ?? []).filter(row => this.rateFormatter.isZero(row.used) && !this.folderExceedsLimit(row)).length;
+		}
+		const statuses = this.poolStatus();
+		if (statuses !== null) {
+			return statuses.filter(status => this.rateFormatter.isZero(status.usedByPlan) && !status.overUse).length;
+		}
+		return this.resources().filter(row => this.isUnusedResource(row)).length;
+	});
+
+	public readonly usedResourceCount = computed(() => this.resources().filter(row => !this.rateFormatter.isZero(row.used)).length);
+
 	public readonly hasFolderGraphs = computed(() =>
 		this.folderOverview()?.plans.some(plan => plan.buildings > 0 || plan.production > 0) ?? false);
 
@@ -194,6 +244,20 @@ export class PlannerOverviewComponent
 
 	public readonly power: Signal<PowerBreakdown> = computed(() =>
 		this.breakdownService.power(this.planManager.activePlan()));
+
+	public readonly headline = computed<string[]>(() => {
+		if (this.isFolderView() || !this.hasGraph()) {
+			return [];
+		}
+		const machines = this.buildCost().machines;
+		const parts = [`${this.rateFormatter.amount(machines)} ${Plural.word(machines, 'building')}`];
+		const consumption = this.power().consumption.average;
+		if (!this.rateFormatter.isZero(consumption)) {
+			parts.push(this.rateFormatter.power(consumption));
+		}
+		parts.push(Plural.count(this.usedResourceCount(), 'raw resource'));
+		return parts;
+	});
 
 	private readonly allRecipes: Signal<RecipeUsageRow[]> = computed(() =>
 		this.breakdownService.recipes(this.planManager.activePlan()));
@@ -230,9 +294,11 @@ export class PlannerOverviewComponent
 		private readonly conversions: ResourceConversionRecipeResolver,
 		public readonly rateFormatter: RateFormatter,
 		private readonly resultsTabs: ResultsTabStateService,
+		private readonly storage: AppStorage,
 	)
 	{
 		this.foldState = new CollapsibleSections(collapsedSections, 'overview');
+		this.showUnusedResourcesSignal.set(storage.getItem(PlannerOverviewComponent.UNUSED_RESOURCES_KEY) === '1');
 	}
 
 	public isRowExpanded(key: string): boolean
@@ -341,12 +407,27 @@ export class PlannerOverviewComponent
 	public limitText(row: ResourceUsageRow): string
 	{
 		if (row.disabled) {
-			return 'off';
+			return 'turned off';
 		}
 		if (row.limit === null) {
-			return '∞';
+			return 'no limit';
 		}
-		return this.rateFormatter.rate(row.limit, row.item);
+		const mapTotal = this.versionManager.activeVersionData()?.worldLimits?.[row.item.className];
+		return mapTotal !== undefined && Math.abs(mapTotal - row.limit) < 1e-6
+			? `of ${this.rateFormatter.rate(row.limit, row.item)} on the map`
+			: `of your limit ${this.rateFormatter.rate(row.limit, row.item)}`;
+	}
+
+	public toggleUnusedResources(): void
+	{
+		const show = !this.showUnusedResources();
+		this.showUnusedResourcesSignal.set(show);
+		this.storage.setItem(PlannerOverviewComponent.UNUSED_RESOURCES_KEY, show ? '1' : '0');
+	}
+
+	private isUnusedResource(row: ResourceUsageRow): boolean
+	{
+		return this.rateFormatter.isZero(row.used) && !this.exceedsLimit(row);
 	}
 
 	public netIsSurplus(): boolean

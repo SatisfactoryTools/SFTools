@@ -1,12 +1,19 @@
 import {Injectable} from '@angular/core';
 import {catchError, map, Observable, of} from 'rxjs';
 import {Data} from '@src/Model/Data/Data';
+import {Item} from '@src/Model/Data/Entities/Item';
 import {VersionManager} from '@src/Model/Data/VersionManager';
+import {RateFormatter} from '@src/Model/RateFormatter';
 import {ProductionSolverService} from '@src/Model/Planner/ProductionSolverService';
 import {ExtraPowerResolver} from '@src/Model/Planner/ExtraPowerResolver';
+import {CalculationFailure} from '@src/Model/Planner/Failure/CalculationFailure';
+import {CalculationProblem} from '@src/Model/Planner/Failure/CalculationProblem';
 import {Plan} from '@src/Model/Planner/Plan';
 import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
+import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
+import {FuelByproductDiagnoser} from '@src/Model/Planner/Solver/FuelByproductDiagnoser';
+import {ProducibleItemsResolver} from '@src/Model/Planner/Solver/ProducibleItemsResolver';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {SolverRequestBuilder} from '@src/Model/Planner/Solver/SolverRequestBuilder';
 
@@ -14,19 +21,36 @@ import {SolverRequestBuilder} from '@src/Model/Planner/Solver/SolverRequestBuild
 export class SolveFailureDiagnoser
 {
 
-	private static readonly GENERIC = 'No solution. This cannot be made with the current recipes, resource limits and locked nodes.';
+	public static readonly GENERIC: CalculationFailure = {
+		message: "This can't be made with the turned-on recipes, the resource limits and the locked nodes.",
+		problems: [],
+		tabs: ['recipes', 'resources'],
+	};
+
+	// Solver noise: a resource used up to its limit must not count as short.
+	private static readonly TOLERANCE = 1e-3;
 
 	public constructor(
 		private readonly versionManager: VersionManager,
 		private readonly requests: SolverRequestBuilder,
 		private readonly extraPower: ExtraPowerResolver,
 		private readonly pool: ResourcePoolService,
+		private readonly rateFormatter: RateFormatter,
+		private readonly producible: ProducibleItemsResolver,
+		private readonly fuelByproducts: FuelByproductDiagnoser,
 	)
 	{
 	}
 
+	/** Problems found without calculating: they fail at once instead of after the whole calculation. */
+	public precheck(plan: Plan, lockedNodes: Node[]): CalculationFailure | null
+	{
+		const data = this.versionManager.activeVersionData();
+		return data === null ? null : this.settingsReason(plan, data, lockedNodes);
+	}
+
 	/** Takes the solver as an argument: injecting it would be circular, since it delegates its own diagnosis here. */
-	public diagnose(plan: Plan, lockedNodes: Node[], solver: ProductionSolverService): Observable<string>
+	public diagnose(plan: Plan, lockedNodes: Node[], solver: ProductionSolverService): Observable<CalculationFailure>
 	{
 		const generic = SolveFailureDiagnoser.GENERIC;
 		const data = this.versionManager.activeVersionData();
@@ -41,19 +65,30 @@ export class SolveFailureDiagnoser
 
 		// Dropping the limits from a maximise plan makes it unbounded rather
 		// than solvable, so the attribution re-solve only applies to fixed rates.
-		const constrained = Object.keys(plan.settings.resourceLimits ?? {}).length > 0 || (plan.settings.disabledResources?.length ?? 0) > 0;
+		const constrained = Object.keys(plan.settings.resourceLimits ?? {}).length > 0 || (plan.settings.disabledResources?.length ?? 0) > 0
+			|| this.pool.status(plan) !== null;
 		if (constrained && this.requests.maximiseTarget(plan, data) === null) {
+			const limits = this.pool.effectiveLimits(plan);
 			const unlimited: Plan = {...plan, settings: {...plan.settings, resourceLimits: undefined, disabledResources: undefined}};
 			const poolFolder = this.pool.status(plan) === null ? null : this.planFolderName(plan);
 			return solver.solve(unlimited, lockedNodes).pipe(
-				map(result => {
+				map((result): CalculationFailure => {
 					if (result.status !== 'Optimal') {
 						return generic;
 					}
-					return poolFolder === null
-						? 'No solution: the raw resource limits are too low, or a needed resource is off. Change this in the Resources tab.'
-						: `No solution: not enough shared raw resources are left in folder ${poolFolder}. `
-							+ 'Raise the folder limits or make the other plans smaller.';
+					if (poolFolder !== null) {
+						return {
+							message: `Not enough shared raw resources are left in folder ${poolFolder}. Raise the folder limits or make the other plans smaller.`,
+							problems: [],
+							tabs: [],
+						};
+					}
+					const problems = this.shortfalls(plan, data, limits, result.nodes);
+					return {
+						message: problems.length > 0 ? '' : 'The raw resource limits are too low, or a needed resource is off.',
+						problems,
+						tabs: ['resources'],
+					};
 				}),
 				// The re-solve is only a hint: a timeout (somersloop MIPs can run for an hour) must not surface as an error.
 				catchError(() => of(generic)),
@@ -63,33 +98,111 @@ export class SolveFailureDiagnoser
 		return of(generic);
 	}
 
-	private settingsReason(plan: Plan, data: Data, lockedNodes: Node[]): string | null
+	/** What the calculation without limits used, against the limits the plan has. */
+	private shortfalls(plan: Plan, data: Data, limits: Record<string, number>, nodes: Node[]): CalculationProblem[]
+	{
+		const used = new Map<string, {item: Item; amount: number}>();
+		nodes.filter((node): node is MineNode => node instanceof MineNode).forEach(node => {
+			const entry = used.get(node.item.className) ?? {item: node.item, amount: 0};
+			entry.amount += node.amount;
+			used.set(node.item.className, entry);
+		});
+		const disabled = new Set(plan.settings.disabledResources ?? []);
+		const problems: CalculationProblem[] = [];
+		used.forEach(({item, amount}, className) => {
+			if (amount <= SolveFailureDiagnoser.TOLERANCE) {
+				return;
+			}
+			const needed = this.rateFormatter.rate(amount, item);
+			if (disabled.has(className)) {
+				problems.push({kind: 'resource-off', itemClassName: className, needed: amount,
+					text: `${item.name} is turned off, but the plan needs ${needed}.`});
+				return;
+			}
+			const limit = limits[className];
+			if (limit !== undefined && amount > limit + SolveFailureDiagnoser.TOLERANCE) {
+				problems.push({kind: 'resource-short', itemClassName: className, needed: amount, limit,
+					text: `Not enough ${item.name}: needs ${needed}, your limit is ${this.rateFormatter.rate(limit, item)}.`});
+			}
+		});
+		return problems;
+	}
+
+	private settingsReason(plan: Plan, data: Data, lockedNodes: Node[]): CalculationFailure | null
 	{
 		const unproducible = this.findUnproducibleRequests(plan, data, lockedNodes);
 		if (unproducible.length > 0) {
-			return `No solution: ${unproducible.join(', ')} cannot be made with the enabled recipes and raw resources. Check the Recipes, Machines and Resources tabs.`;
+			const problems = unproducible
+				.map(item => this.fuelByproducts.problemFor(plan, data, lockedNodes, item))
+				.filter((problem): problem is CalculationProblem => problem !== null);
+			if (problems.length === unproducible.length) {
+				return {message: '', problems, tabs: ['power', 'input']};
+			}
+			const names = unproducible.map(item => item.name);
+			const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+			return {
+				message: `${list} can't be made with the turned-on recipes and raw resources.`,
+				problems,
+				tabs: ['recipes', 'machines', 'resources'],
+			};
 		}
 
 		const extra = this.extraPower.resolve(plan.settings);
 		if ((this.requests.powerDemand(plan) > 0 || (plan.settings.producePowerForFactory ?? false))
-			&& this.requests.enabledGenerators(plan, data).length === 0) {
-			return 'No solution: power is needed (as a target or to run the factory) but no generator fuel is enabled'
-				+ (extra.isActive ? ', and the geothermal generators and augmenters do not make enough' : '')
-				+ '. Enable some fuels in the Power tab.';
+			&& this.requests.enabledGenerators(plan, data).length === 0
+			&& this.requests.maximiseTarget(plan, data)?.category !== 'power') {
+			const why = this.requests.powerDemand(plan) > 0 ? 'Power is in the request' : 'The factory makes its own power';
+			return {
+				message: '',
+				problems: [{
+					kind: 'fuels',
+					text: `${why}, but no generator fuel is turned on`
+						+ (extra.isActive ? ', and the geothermal generators and augmenters do not make enough.' : '.'),
+				}],
+				tabs: ['power'],
+			};
 		}
 
 		if (extra.matrixDemand > 0
-			&& !this.producibleItems(plan, data, lockedNodes).has(SpecialClasses.AlienPowerMatrixItem)) {
+			&& !this.producible.resolve(plan, data, lockedNodes).has(SpecialClasses.AlienPowerMatrixItem)) {
 			const matrix = data.searchItemByClassName(SpecialClasses.AlienPowerMatrixItem)?.name ?? 'Alien Power Matrix';
-			return `No solution: the boosted alien power augmenters need ${extra.matrixDemand}/min of ${matrix}, `
-				+ 'which cannot be made with the enabled recipes and the available raw resources. '
-				+ 'Check the Recipes, Machines and Resources tabs, or switch the augmenters back to the normal mode in the Power tab.';
+			return {
+				message: `The boosted alien power augmenters need ${extra.matrixDemand}/min of ${matrix}, `
+					+ "which can't be made with the turned-on recipes and raw resources. "
+					+ 'Or switch the augmenters back to the normal mode.',
+				problems: [],
+				tabs: ['recipes', 'machines', 'resources', 'power'],
+			};
 		}
 
 		if (this.requests.sinkPointsDemand(plan) > 0 && this.requests.sinkableItems(plan, data).length === 0) {
-			return 'No solution: sink points are a target but no item may go into the sink. Enable some in the Sink tab.';
+			return {
+				message: '',
+				problems: [{kind: 'sink', text: 'Sink points are in the request, but no item may go into the sink.'}],
+				tabs: ['sink'],
+			};
+		}
+
+		const maximise = this.requests.maximiseTarget(plan, data);
+		if (maximise !== null && this.unlimited(plan, data)) {
+			return {
+				message: '',
+				problems: [{kind: 'maximise-limits', text: 'To make as much as possible, the plan needs limits on raw resources or inputs. Without them there is no largest amount.'}],
+				tabs: ['resources', 'input'],
+			};
 		}
 		return null;
+	}
+
+	/** No raw resource (water aside: its extractors need no node) and no input has a finite amount. */
+	private unlimited(plan: Plan, data: Data): boolean
+	{
+		const limits = this.pool.effectiveLimits(plan);
+		const disabled = new Set(plan.settings.disabledResources ?? []);
+		const anyLimit = data.resources.some(className => className !== SpecialClasses.WaterItem
+			&& (disabled.has(className) || limits[className] !== undefined));
+		const anyInput = plan.inputs.some(input => input.itemClassName !== '' && input.amount > 0);
+		return !anyLimit && !anyInput;
 	}
 
 	private planFolderName(plan: Plan): string
@@ -98,63 +211,17 @@ export class SolveFailureDiagnoser
 		return folder === null ? 'the folder' : `"${folder}"`;
 	}
 
-	private findUnproducibleRequests(plan: Plan, data: Data, lockedNodes: Node[]): string[]
+	private findUnproducibleRequests(plan: Plan, data: Data, lockedNodes: Node[]): Item[]
 	{
-		const producible = this.producibleItems(plan, data, lockedNodes);
+		const producible = this.producible.resolve(plan, data, lockedNodes);
 
 		return plan.requests
 			.filter(request => request.itemClassName !== ''
 				&& request.itemClassName !== SpecialClasses.PowerTarget
 				&& request.itemClassName !== SpecialClasses.SinkPointsTarget)
 			.filter(request => !producible.has(request.itemClassName))
-			.map(request => data.searchItemByClassName(request.itemClassName)?.name ?? request.itemClassName);
-	}
-
-	private producibleItems(plan: Plan, data: Data, lockedNodes: Node[]): Set<string>
-	{
-		const recipes = this.requests.allowedRecipes(plan, data);
-		const limits = this.pool.effectiveLimits(plan);
-
-		const producible = new Set<string>();
-		data.resources.forEach(className => {
-			if ((limits[className] ?? Infinity) > 0) {
-				producible.add(className);
-			}
-		});
-		lockedNodes.forEach(node => node.outputs.forEach(io => producible.add(io.item.className)));
-		this.requests.inputSources(plan, data).forEach(input => producible.add(input.item.className));
-
-		const generatorPaths = this.requests.enabledGenerators(plan, data)
-			.filter(option => option.fuel.byproduct !== null)
-			.map(option => ({
-				ingredients: [option.fuel.item, ...(option.fuel.supplementalItem ? [option.fuel.supplementalItem] : [])],
-				product: option.fuel.byproduct!,
-			}));
-
-		let changed = true;
-		while (changed) {
-			changed = false;
-			for (const recipe of recipes) {
-				if (!recipe.ingredients.every(ingredient => producible.has(ingredient.item.className))) {
-					continue;
-				}
-				for (const product of recipe.products) {
-					if (!producible.has(product.item.className)) {
-						producible.add(product.item.className);
-						changed = true;
-					}
-				}
-			}
-			for (const path of generatorPaths) {
-				if (!producible.has(path.product.className)
-					&& path.ingredients.every(ingredient => producible.has(ingredient.className))) {
-					producible.add(path.product.className);
-					changed = true;
-				}
-			}
-		}
-
-		return producible;
+			.map(request => data.searchItemByClassName(request.itemClassName))
+			.filter((item): item is Item => item !== undefined);
 	}
 
 }

@@ -1,4 +1,4 @@
-<div [class]="'area ' + borderClass">
+<div [class]="'area ' + borderClass" [class.maximized]="maximized">
 	<div class="tabbar" #tabbarEl>
 		<div class="tabs">
 			@for (tab of visibleTabs; track tab.id) {
@@ -6,6 +6,7 @@
 					class="tab"
 					[class.active]="tab.id === activePanel?.id"
 					(pointerdown)="onTabPointerDown($event, tab.id)"
+					(dblclick)="toggleMaximized()"
 				>
 					<fa-icon class="tab-icon" [icon]="tab.icon"></fa-icon>
 					<span class="tab-label">{{ tab.label }}</span>
@@ -42,6 +43,15 @@
 		@if (layout.helpTopicOf(activePanel); as topic) {
 			<help-button #helpEl class="tab-help" [topic]="topic" placement="bottom"/>
 		}
+		<button
+			#maximizeEl
+			class="tab-maximize"
+			type="button"
+			[attr.aria-label]="maximized ? 'Restore size' : 'Enlarge'"
+			[attr.aria-pressed]="maximized"
+			[tooltip]="maximized ? 'Restore size (Esc)' : 'Enlarge over the graph (or double-click the tab)'" placement="bottom"
+			(click)="toggleMaximized()"
+		><fa-icon [icon]="maximized ? faRestore : faMaximize"></fa-icon></button>
 		<!-- Invisible copy of every tab at natural width, used to decide how many fit -->
 		<div class="tabs tab-measure" #measureEl aria-hidden="true">
 			@for (tab of tabs; track tab.id) {
@@ -54,7 +64,7 @@
 		</div>
 	</div>
 	@if (activePanel; as panel) {
-		<div class="area-scroll">
+		<div class="area-scroll" #scrollEl role="region" tabindex="-1" [attr.data-panel-id]="panel.id" [attr.aria-label]="panel.label">
 			<ng-container [ngComponentOutlet]="panel.component"></ng-container>
 		</div>
 	}
@@ -62,5 +72,7 @@
 
 <div
 	[class]="'resize-handle ' + handleClass + (isResizing ? ' resizing' : '')"
+	[attr.title]="side === 'top' ? 'Drag to resize. Double-click to fit the content.' : null"
 	(pointerdown)="onResizeStart($event)"
+	(dblclick)="fitToContent()"
 ></div>

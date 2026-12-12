@@ -46,29 +46,12 @@ export class VisitedSharesManager extends SyncableService<VisitedShareStore>
 			'shared plans',
 		);
 		// A visit can arrive while the initial load is in flight and would be overwritten by it, so it waits for the load.
-		// Anonymous entries are adopted here too: onLogin does not cover a page load that starts authenticated.
 		toObservable(this.loaded).pipe(filter(Boolean), take(1)).subscribe(() => {
 			if (this.pendingVisit !== null) {
 				const payload = this.pendingVisit;
 				this.pendingVisit = null;
 				this.recordVisit(payload);
 			}
-			if (authService.isAuthenticated()) {
-				this.adoptLocalEntries();
-			}
-		});
-	}
-
-	private adoptLocalEntries(): void
-	{
-		this.localBackend.load().subscribe(local => {
-			if (local === null || local.shares.length === 0) {
-				return;
-			}
-			new MergeVisitedSharesConflictResolver().resolve({local, remote: this.data()}).subscribe(merged => {
-				this.persist(merged);
-				this.localBackend.clear().subscribe();
-			});
 		});
 	}
 

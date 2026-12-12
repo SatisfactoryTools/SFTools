@@ -1,10 +1,13 @@
+@if (!readOnly()) {
+	<calculation-state-banner variant="panel"/>
+}
 @if (readOnly()) {
 	<div class="px-2 pt-2">
 		<info-note>{{ readOnlyNote() }}</info-note>
 	</div>
 }
 @if (selectedEdge(); as edge) {
-	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly()">
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
 		<edge-editor [edge]="edge"></edge-editor>
 	</fieldset>
 } @else if (selectedNodes().length === 0) {
@@ -12,24 +15,23 @@
 		<info-note>Click a node or connection in the graph to see its details.</info-note>
 	</div>
 } @else if (selectedNodes().length > 1) {
-	<div class="p-2">
-		<info-note>{{ selectedNodes().length }} nodes selected. Select one node to edit it.</info-note>
-		<div class="d-flex justify-content-end mt-2"><inspector-menu-button/></div>
-	</div>
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
+		<multi-node-editor [nodes]="selectedNodes()"/>
+	</fieldset>
 } @else if (singleRecipeNode(); as node) {
-	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly()">
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
 		<recipe-node-editor [node]="node"></recipe-node-editor>
 	</fieldset>
 } @else if (singleSubplanNode(); as node) {
 	<!-- No disabled fieldset here: a read-only plan's subplans can still be opened, so the editor disables just its own fields. -->
 	<subplan-node-editor [node]="node" [readOnly]="readOnly()"></subplan-node-editor>
 } @else if (singleAmountNode(); as node) {
-	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly()">
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
 		<amount-node-editor [node]="node"></amount-node-editor>
 	</fieldset>
 } @else if (isAugmenterNode()) {
 	<div class="p-2">
-		<info-note>Alien power augmenters are set in the Production request panel, Power tab.</info-note>
+		<info-note>Alien power augmenters are set in the Production request panel, Generators tab.</info-note>
 	</div>
 } @else {
 	<div class="p-2">

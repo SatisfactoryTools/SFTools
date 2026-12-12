@@ -1,6 +1,7 @@
 import {MapCoordinateFormatter} from '@src/Model/Map/MapCoordinateFormatter';
 import {MapLayerId} from '@src/Model/Map/MapLayerId';
 import {MapMarker} from '@src/Model/Map/MapMarker';
+import {MapMarkerFact} from '@src/Model/Map/MapMarkerFact';
 import {MapMarkerShapes} from '@src/Model/Map/MapMarkerShapes';
 import {MapPin} from '@src/Model/Map/MapPin';
 import {MapUnlockCost} from '@src/Model/Map/MapUnlockCost';
@@ -17,7 +18,7 @@ export class MapMarkerPopup
 	private readonly shapes = new MapMarkerShapes();
 
 	/** `toggle` is given when marks can be changed by hand. */
-	public build(marker: MapMarker, units: MapCoordinateFormatter, toggle: ((kind: 'taken' | 'collected') => void) | null): HTMLElement
+	public build(marker: MapMarker, units: MapCoordinateFormatter, toggle: ((kind: 'taken' | 'collected') => void) | null, facts: ReadonlyArray<MapMarkerFact> = []): HTMLElement
 	{
 		const root = this.element('div', 'map-popup-body selectable');
 
@@ -37,6 +38,15 @@ export class MapMarkerPopup
 			const amount = this.element('div', 'map-popup-amount');
 			amount.append(this.element('span', '', 'Amount'), this.element('strong', '', this.numbers.format(marker.amount)));
 			root.append(amount);
+		}
+
+		for (const fact of facts) {
+			const row = this.element('div', 'map-popup-amount map-popup-fact');
+			row.append(this.element('span', '', fact.label), this.element('strong', '', fact.value));
+			if (fact.note !== null) {
+				row.append(this.element('small', 'map-popup-fact-note', fact.note));
+			}
+			root.append(row);
 		}
 
 		if (marker.kind !== 'collectible' && marker.kind !== 'player' && (marker.taken || toggle !== null)) {
@@ -61,8 +71,11 @@ export class MapMarkerPopup
 			coordinates.append(cell);
 		}
 		root.append(coordinates);
+		// The game's own name for it: only modders and save editors need it.
 		if (marker.kind !== 'player') {
-			root.append(this.element('code', 'map-popup-id', marker.id));
+			const details = this.element('details', 'map-popup-details');
+			details.append(this.element('summary', '', 'Details'), this.element('code', 'map-popup-id', marker.id));
+			root.append(details);
 		}
 		return root;
 	}

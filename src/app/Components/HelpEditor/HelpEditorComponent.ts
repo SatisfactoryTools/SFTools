@@ -4,8 +4,9 @@ import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faTrash} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
 import {CollapsibleCardComponent} from '@src/Components/Common/CollapsibleCardComponent';
@@ -22,13 +23,13 @@ import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 @Component({
 	templateUrl: './HelpEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [
+	imports: [NumberInputDirective, 
 		DatePipe,
 		FormsModule,
 		RouterLink,
 		FaIconComponent,
 		AppTooltipDirective,
-		BackLinkComponent,
+		PageFrameComponent,
 		CollapsibleCardComponent,
 		InfoNoteComponent,
 	],

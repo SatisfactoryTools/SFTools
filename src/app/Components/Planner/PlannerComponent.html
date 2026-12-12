@@ -1,7 +1,9 @@
 <!-- user-select/dragstart: a shift+rubberband over the SVG labels would otherwise start a text selection, and the next drag would move that instead of the nodes. -->
 <div
 	#graphContainer
-	style="position: absolute; inset: 0; user-select: none;"
+	style="position: absolute; inset: 0; user-select: none; transition: opacity 0.2s, filter 0.2s;"
+	[style.opacity]="canvasState() === 'failed' ? 0.4 : canvasState() === 'stale' ? 0.7 : null"
+	[style.filter]="canvasState() === 'failed' ? 'grayscale(0.8)' : null"
 	(contextmenu)="$event.preventDefault()"
 	(dragstart)="$event.preventDefault()"
 ></div>
@@ -9,6 +11,7 @@
 <planner-panel-container></planner-panel-container>
 <planner-context-menu></planner-context-menu>
 <planner-node-tooltip></planner-node-tooltip>
+<planner-find-node></planner-find-node>
 
 @if (addNodeOpen()) {
 	<add-node-dialog
@@ -38,3 +41,5 @@
 @if (planLink.unavailable()) {
 	<plan-link-unavailable-dialog></plan-link-unavailable-dialog>
 }
+
+<move-local-plans-dialog/>

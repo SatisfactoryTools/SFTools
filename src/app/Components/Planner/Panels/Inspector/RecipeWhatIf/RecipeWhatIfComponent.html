@@ -1,0 +1,32 @@
+<div class="card">
+	<div class="card-body p-2 d-flex flex-column gap-2">
+		@if (running()) {
+			<div class="d-flex align-items-center gap-2" role="status">
+				<span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
+				<span class="flex-grow-1 small">Calculating the plan without this recipe…</span>
+				<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="cancel()">Cancel</button>
+			</div>
+		} @else if (result(); as result) {
+			<div class="small selectable" role="status">
+				<div>{{ summary(result) }}</div>
+				@if (result.goalText) {
+					<div class="mt-1">{{ result.goalText }}</div>
+				}
+			</div>
+			<div class="d-flex flex-wrap gap-2">
+				@if (canTurnOff()) {
+					<button type="button" class="btn btn-sm btn-outline-warning py-0" (click)="turnOff()">Turn this recipe off</button>
+				}
+				<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="cancel()">Close</button>
+			</div>
+		} @else if (error(); as error) {
+			<div class="small text-warning" role="status">Couldn't check this: {{ error }}</div>
+			<div class="d-flex flex-wrap gap-2">
+				<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="run()">Try again</button>
+				<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="cancel()">Close</button>
+			</div>
+		} @else {
+			<button type="button" class="btn btn-sm btn-outline-secondary align-self-start" (click)="run()">What if I don't use this recipe?</button>
+		}
+	</div>
+</div>

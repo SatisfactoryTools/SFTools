@@ -11,6 +11,7 @@ import {FolderRecipeRow} from '@src/Model/Planner/Breakdown/FolderRecipeRow';
 import {FolderResourceRow} from '@src/Model/Planner/Breakdown/FolderResourceRow';
 import {PlanAmount} from '@src/Model/Planner/Breakdown/PlanAmount';
 import {PlanBreakdownService} from '@src/Model/Planner/Breakdown/PlanBreakdownService';
+import {ResourceUsageRow} from '@src/Model/Planner/Breakdown/ResourceUsageRow';
 import {Folder} from '@src/Model/Planner/Folder';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
@@ -37,6 +38,7 @@ export class FolderOverviewService
 	{
 		const plans = this.planManager.innerPlans(folder.id).filter(plan => plan.parentPlanId === null);
 		const resourcesMode = this.planManager.folderGroupMode(folder, 'resources');
+		const resourceRows = new Map(plans.map(plan => [plan.id, this.breakdown.resources(plan)]));
 
 		const planRows: FolderPlanRow[] = plans.map(plan => {
 			const power = this.breakdown.power(plan);
@@ -46,12 +48,16 @@ export class FolderOverviewService
 				name: this.planNames.displayName(plan),
 				manual: (plan.settings.calculationMode ?? 'automatic') !== 'automatic' || (plan.metadata.graphDirty ?? false),
 				outdated: (plan.metadata.recalculationNeeded ?? false) || this.pool.overUsed(plan).length > 0,
+				failed: plan.metadata.calculationFailure !== undefined,
 				consumption: power.consumption,
 				production: power.production,
 				net: power.net,
 				shards: cost.shards,
 				sloops: cost.sloops,
 				buildings: cost.machines,
+				resources: (resourceRows.get(plan.id) ?? [])
+					.filter(row => row.used > 1e-6)
+					.sort((a, b) => b.used - a.used),
 			};
 		});
 
@@ -61,7 +67,7 @@ export class FolderOverviewService
 			plans: planRows,
 			fixedSummary: SettingsGroups.fixedSummaryOf(folder),
 			resourcesMode,
-			resources: this.resources(folder, plans, resourcesMode !== 'default'),
+			resources: this.resources(folder, plans, resourceRows, resourcesMode !== 'default'),
 			production: this.production(plans),
 			buildings,
 			totalBuildings: buildings.reduce((sum, row) => sum + row.machines, 0),
@@ -74,7 +80,7 @@ export class FolderOverviewService
 		};
 	}
 
-	private resources(folder: Folder, plans: Plan[], folderLimits: boolean): FolderResourceRow[]
+	private resources(folder: Folder, plans: Plan[], resourceRows: Map<string, ResourceUsageRow[]>, folderLimits: boolean): FolderResourceRow[]
 	{
 		const data = this.versionManager.activeVersionData();
 		if (!data) {
@@ -82,7 +88,7 @@ export class FolderOverviewService
 		}
 		const limits = folderLimits ? folder.settings?.resourceLimits ?? {} : {};
 		const disabled = new Set(folderLimits ? folder.settings?.disabledResources ?? [] : []);
-		const perPlan = plans.map(plan => ({plan, rows: this.breakdown.resources(plan)}));
+		const perPlan = plans.map(plan => ({plan, rows: resourceRows.get(plan.id) ?? []}));
 
 		return data.resources
 			.map(className => data.searchItemByClassName(className))

@@ -63,7 +63,7 @@ export class GameManager extends SyncableService<GameStore>
 			notifications,
 			desktop !== null,
 			'Games',
-			'Could not save your game to your account. It works here, but is lost when you close the page.',
+			'Could not save your game to your account. We will keep trying while this page is open.',
 		);
 		const remoteBackend = offlineMirrors.wrap(apiBackend, apiBackend, 'games', new PreferLocalOfflineMerger<GameStore>(), 'game');
 		super(
@@ -134,6 +134,7 @@ export class GameManager extends SyncableService<GameStore>
 			players: save.players ?? base.players,
 			takenMarks: keepMarks ? GameManager.prune(base.takenMarks, takenNodes) : {},
 			collectedMarks: keepMarks ? GameManager.prune(base.collectedMarks, collected) : {},
+			...(save.world !== null ? {world: save.world} : {}),
 		};
 		const store = this.data();
 		this.persist({
@@ -172,7 +173,7 @@ export class GameManager extends SyncableService<GameStore>
 	/** A game made by hand marks alone: someone who marks a node before loading any save. */
 	private updateActive(change: (game: Game) => Game): void
 	{
-		const game = this.activeGame() ?? this.importSave({saveIdentifier: null, sessionName: null, takenNodes: null, collected: null, players: null}, null, 'update');
+		const game = this.activeGame() ?? this.importSave({saveIdentifier: null, sessionName: null, takenNodes: null, collected: null, players: null, world: null}, null, 'update');
 		if (game === null) {
 			return;
 		}

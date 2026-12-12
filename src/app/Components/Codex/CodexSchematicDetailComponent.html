@@ -29,6 +29,25 @@
 			</table>
 		</codex-section>
 
+		@if (isHardDrive(schematic)) {
+			<codex-section heading="Possible rewards" [flush]="true">
+				<div class="px-3 pt-2 pb-1">
+					<p class="small text-secondary mb-1">Each hard drive you research lets you pick one of a few alternate recipes from this list.</p>
+					@if (hardDriveTopic(); as topic) {
+						<codex-map-link [topic]="topic"/>
+					}
+				</div>
+				<codex-schematic-list [schematics]="alternateSchematics()"/>
+			</codex-section>
+		} @else if (schematic.type === alternateType) {
+			<codex-section heading="Where to find">
+				<p class="mb-1">Researched from a hard drive in the MAM. Hard drives lie at crash sites.</p>
+				@if (hardDriveTopic(); as topic) {
+					<codex-map-link [topic]="topic"/>
+				}
+			</codex-section>
+		}
+
 		@if (schematic.cost.length > 0) {
 			<codex-section heading="Cost">
 				<codex-item-amount-list [amounts]="schematic.cost"/>
@@ -96,8 +115,5 @@
 		}
 	</div>
 } @else {
-	<div class="container-fluid py-3">
-		<codex-detail-header backLink="schematics" backLabel="Schematics"/>
-		<p class="text-secondary mb-0">Schematic not found.</p>
-	</div>
+	<codex-not-found section="schematics" [segment]="schematicClassNameSignal() ?? ''"/>
 }

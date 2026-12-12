@@ -22,13 +22,13 @@ import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 			display: inline-flex;
 		}
 		.help-button {
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			font-size: 0.85em;
 			line-height: 1;
 			cursor: pointer;
 		}
 		.help-button:hover {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 	`,
 })

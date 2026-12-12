@@ -24,8 +24,19 @@ export class ResourceAreaCalculator
 	{
 	}
 
-	/** Taken nodes, those with an extractor already on them in the game, count for nothing. */
+	/** Taken nodes, those with an extractor already on them in the game, count for nothing when the area asks for free nodes only. */
 	public summary(area: ResourceArea, conveyors: MapConveyors, world: WorldNodesSchema, data: Data, taken: ReadonlySet<string>): ResourceAreaSummary
+	{
+		return this.count(area.points, area.waterWells, conveyors, world, data, area.freeOnly === true ? taken : new Set());
+	}
+
+	/** The whole map without the taken nodes, at the fastest conveyors like the version's map limits. Water stays unlimited. */
+	public freeWorldSummary(world: WorldNodesSchema, data: Data, taken: ReadonlySet<string>): ResourceAreaSummary
+	{
+		return this.count(null, false, MapPlanDefaults.CONVEYORS, world, data, taken);
+	}
+
+	private count(points: [number, number][] | null, waterWells: boolean, conveyors: MapConveyors, world: WorldNodesSchema, data: Data, taken: ReadonlySet<string>): ResourceAreaSummary
 	{
 		const nodes = new Map<string, PurityCounts>();
 		const satellites = new Map<string, PurityCounts>();
@@ -33,7 +44,7 @@ export class ResourceAreaCalculator
 		let takenCount = 0;
 		for (const node of world.resourceNodes) {
 			const counts = this.counts(nodes, node.resource);
-			if (!MapAreaGeometry.contains(area.points, node.location[0], node.location[1])) {
+			if (!this.inside(points, node.location)) {
 				continue;
 			}
 			if (taken.has(node.name)) {
@@ -46,7 +57,7 @@ export class ResourceAreaCalculator
 		for (const core of world.frackingCores) {
 			const counts = this.counts(satellites, core.resource);
 			for (const satellite of core.satellites) {
-				if (!MapAreaGeometry.contains(area.points, satellite.location[0], satellite.location[1])) {
+				if (!this.inside(points, satellite.location)) {
 					continue;
 				}
 				if (taken.has(satellite.name)) {
@@ -58,8 +69,8 @@ export class ResourceAreaCalculator
 			}
 		}
 
-		const geysers = this.freeGeysers(world, taken, area);
-		takenCount += world.geysers.filter(geyser => taken.has(geyser.name) && MapAreaGeometry.contains(area.points, geyser.location[0], geyser.location[1])).length;
+		const geysers = this.freeGeysers(world, taken, points);
+		takenCount += world.geysers.filter(geyser => taken.has(geyser.name) && this.inside(points, geyser.location)).length;
 
 		const caps = MapConveyorCaps.of(conveyors);
 		const limits = new Map<string, number | null>();
@@ -68,7 +79,7 @@ export class ResourceAreaCalculator
 			const item = data.searchItemByClassName(className) ?? null;
 			const nodeCounts = nodes.get(className) ?? null;
 			const satelliteCounts = satellites.get(className) ?? null;
-			const limit = className === SpecialClasses.WaterItem && !area.waterWells
+			const limit = className === SpecialClasses.WaterItem && !waterWells
 				? null
 				: this.limits.rowLimit(nodeCounts, satelliteCounts, (item?.form ?? ItemForm.Solid) === ItemForm.Solid, caps.belt, caps.pipe, caps.minerMultiplier);
 			limits.set(className, limit);
@@ -82,7 +93,7 @@ export class ResourceAreaCalculator
 		return {rows, limits, nodeCount, takenCount, geysers};
 	}
 
-	/** The settings' own area counted again, after its conveyors or taken nodes changed. */
+	/** The settings' own area counted again: after the user redrew it, changed its conveyors or asked for a recount. */
 	public recount(settings: PlanSettings, world: WorldNodesSchema, data: Data, taken: ReadonlySet<string>): PlanSettings
 	{
 		const area = settings.resourceArea;
@@ -94,11 +105,11 @@ export class ResourceAreaCalculator
 	}
 
 	/** Free geysers in the area, or anywhere without one. */
-	public freeGeysers(world: WorldNodesSchema, taken: ReadonlySet<string>, area: ResourceArea | null = null): PurityCounts
+	public freeGeysers(world: WorldNodesSchema, taken: ReadonlySet<string>, points: [number, number][] | null = null): PurityCounts
 	{
 		const geysers: PurityCounts = {impure: 0, normal: 0, pure: 0};
 		for (const geyser of world.geysers) {
-			if (!taken.has(geyser.name) && (area === null || MapAreaGeometry.contains(area.points, geyser.location[0], geyser.location[1]))) {
+			if (!taken.has(geyser.name) && (points === null || MapAreaGeometry.contains(points, geyser.location[0], geyser.location[1]))) {
 				geysers[MapMarkerBuilder.purity(geyser.purity)]++;
 			}
 		}
@@ -135,6 +146,11 @@ export class ResourceAreaCalculator
 			pure: Math.min(generators.pure, free.pure),
 		};
 		return capped.impure + capped.normal + capped.pure > 0 ? capped : undefined;
+	}
+
+	private inside(points: [number, number][] | null, location: readonly number[]): boolean
+	{
+		return points === null || MapAreaGeometry.contains(points, location[0], location[1]);
 	}
 
 	private counts(map: Map<string, PurityCounts>, className: string): PurityCounts

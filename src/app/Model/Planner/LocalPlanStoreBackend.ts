@@ -25,6 +25,11 @@ export class LocalPlanStoreBackend implements DataBackend<PlanStore>
 	{
 	}
 
+	public static keyFor(versionId: string): string
+	{
+		return LocalPlanStoreBackend.KEY_PREFIX + versionId;
+	}
+
 	public countPlans(versionId: string): number
 	{
 		const plans = (this.storage.getJson(LocalPlanStoreBackend.KEY_PREFIX + versionId) as Partial<PlanStore> | null)?.plans;

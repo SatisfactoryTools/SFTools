@@ -1,14 +1,14 @@
 <div class="input-group input-group-sm">
 	<input
-		type="number"
+		numberInput
 		class="form-control form-control-sm bg-dark text-light border-secondary"
 		style="min-width: 80px;"
 		[id]="inputId"
+		[attr.aria-label]="label"
 		min="1"
 		max="250"
-		step="any"
-		[value]="value"
-		(change)="onInput($any($event.target).value)"
+		[numberValue]="value"
+		(numberChange)="onInput($event)"
 	/>
 	@for (preset of presets; track preset) {
 		<button

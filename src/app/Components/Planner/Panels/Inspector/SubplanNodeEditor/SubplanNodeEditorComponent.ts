@@ -2,6 +2,7 @@ import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faArrowUpRightFromSquare, faBoxOpen, faDiagramProject} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {GoToNodeButtonComponent} from '@src/Components/Planner/Panels/GoToNode/GoToNodeButtonComponent';
@@ -27,7 +28,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	selector: 'subplan-node-editor',
 	templateUrl: './SubplanNodeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [InspectorMenuButtonComponent, FormsModule, FaIconComponent, AppTooltipDirective, GameIconComponent, GoToNodeButtonComponent],
+	imports: [NumberInputDirective, InspectorMenuButtonComponent, FormsModule, FaIconComponent, AppTooltipDirective, GameIconComponent, GoToNodeButtonComponent],
 	styles: [`
 		.info-row {
 			display: flex;
@@ -101,7 +102,7 @@ export class SubplanNodeEditorComponent implements OnChanges, OnDestroy
 		},
 		{
 			sizing: 'fixed',
-			label: 'Fixed',
+			label: 'Set count',
 			description: 'Built exactly as it is, as many times as set here. This plan works around it.',
 		},
 	];

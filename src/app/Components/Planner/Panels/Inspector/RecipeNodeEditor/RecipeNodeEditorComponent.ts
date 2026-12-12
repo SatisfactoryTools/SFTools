@@ -1,8 +1,10 @@
 import {Component, ChangeDetectionStrategy, Input, OnChanges, OnDestroy} from '@angular/core';
+import {CodexPanelLinkDirective} from '@src/Components/Planner/CodexPanelLinkDirective';
 import {NgTemplateOutlet} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faRotateLeft, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -34,12 +36,13 @@ import {DebouncedApply} from '@src/Components/Planner/Panels/Inspector/Debounced
 import {NodeLockButtonComponent} from '@src/Components/Planner/Panels/Inspector/NodeLockButtonComponent';
 import {InspectorMenuButtonComponent} from '@src/Components/Planner/Panels/Inspector/InspectorMenuButtonComponent';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
+import {RecipeWhatIfComponent} from '@src/Components/Planner/Panels/Inspector/RecipeWhatIf/RecipeWhatIfComponent';
 
 @Component({
 	selector: 'recipe-node-editor',
 	templateUrl: './RecipeNodeEditorComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, InspectorMenuButtonComponent, FormsModule, NgTemplateOutlet, BsDropdownModule, FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, ClockSpeedInputComponent, HelpButtonComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
+	imports: [CodexPanelLinkDirective, RecipeWhatIfComponent, NumberInputDirective, ModLabelComponent, InspectorMenuButtonComponent, FormsModule, NgTemplateOutlet, BsDropdownModule, FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, ClockSpeedInputComponent, HelpButtonComponent, GoToNodeButtonComponent, NodeLockButtonComponent],
 	styles: [`
 		@container panel (max-width: 300px) {
 			.groups-table td.stack-grow {

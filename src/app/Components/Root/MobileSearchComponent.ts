@@ -4,6 +4,7 @@ import {faMagnifyingGlass, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {FitViewportDirective} from '@src/Components/Common/FitViewportDirective';
 import {HotkeyBlockDirective} from '@src/Components/Common/HotkeyBlockDirective';
 import {SearchResultListComponent} from '@src/Components/Common/SearchResultListComponent';
+import {SearchStatusComponent} from '@src/Components/Common/SearchStatusComponent';
 import {SearchBoxState} from '@src/Model/Search/SearchBoxState';
 import {SearchResult} from '@src/Model/Search/SearchResult';
 import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
@@ -12,7 +13,7 @@ import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 	selector: 'mobile-search',
 	templateUrl: './MobileSearchComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, SearchResultListComponent, FitViewportDirective, HotkeyBlockDirective],
+	imports: [FaIconComponent, SearchResultListComponent, SearchStatusComponent, FitViewportDirective, HotkeyBlockDirective],
 	providers: [SearchBoxState],
 	styles: `
 		.search-screen {
@@ -24,7 +25,7 @@ import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 			flex-direction: column;
 		}
 		.search-bar {
-			background: var(--bs-primary);
+			background: var(--sf-orange-dark);
 			padding: 0.5rem;
 		}
 		.search-results {
@@ -61,6 +62,7 @@ export class MobileSearchComponent implements OnDestroy
 	public show(): void
 	{
 		this.state.clear();
+		this.state.prepare();
 		this.visible = true;
 		// Rendered right away, not on the next tick: the focus must happen inside the tap gesture, which is what brings the on-screen keyboard up.
 		this.changeDetector.detectChanges();
@@ -94,6 +96,11 @@ export class MobileSearchComponent implements OnDestroy
 			this.visible = false;
 			this.releaseBody();
 		}
+	}
+
+	protected openInNewTab(result: SearchResult): void
+	{
+		this.state.openInNewTab(result);
 	}
 
 	protected open(result: SearchResult): void

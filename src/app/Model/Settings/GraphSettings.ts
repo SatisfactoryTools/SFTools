@@ -43,6 +43,9 @@ export interface GraphSettings
 
 	readonly nodeAccentColors: NodeColors;
 
+	/** Which default node colours nodeAccentColors was saved against; see SettingsDefaults.normalizeGraph. */
+	readonly nodeColorsVersion: number;
+
 	/** Node fill = accent colour × this (0-1). */
 	readonly nodeFillAmount: number;
 

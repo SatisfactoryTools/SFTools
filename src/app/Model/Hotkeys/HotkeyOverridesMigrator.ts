@@ -1,3 +1,4 @@
+import {HotkeyAction} from '@src/Model/Hotkeys/HotkeyAction';
 import {HotkeyBinding} from '@src/Model/Hotkeys/HotkeyBinding';
 import {HotkeyCatalog} from '@src/Model/Hotkeys/HotkeyCatalog';
 import {HotkeyFormatter} from '@src/Model/Hotkeys/HotkeyFormatter';
@@ -26,7 +27,39 @@ export class HotkeyOverridesMigrator
 		'plans.deletePlan': {key: 'Delete', ctrl: true},
 	};
 
+	/**
+	 * Actions that got a new or different factory key (web-safe keys, Ctrl+K search, `?` sheet, Settings on Ctrl+,).
+	 * Untouched ones simply follow the new key, but where the user already put that key on another action, theirs stays
+	 * and the new default is left unbound.
+	 */
+	private static readonly MOVED_DEFAULTS: readonly HotkeyAction[] = [
+		'plans.newPlan',
+		'plans.newFolder',
+		'plans.rename',
+		'app.search',
+		'app.searchSlash',
+		'app.searchAlt',
+		'app.shortcuts',
+		'app.settings',
+	];
+
 	public static migrate(overrides: HotkeyOverrides): HotkeyOverrides
+	{
+		const result = HotkeyOverridesMigrator.mergeRetired(overrides);
+		const formatter = new HotkeyFormatter();
+		const taken = new Set(Object.values(result)
+			.filter((binding): binding is HotkeyBinding => binding !== null && binding !== undefined)
+			.map(binding => formatter.signature(binding)));
+		HotkeyOverridesMigrator.MOVED_DEFAULTS.forEach(action => {
+			const factory = HotkeyCatalog.definition(action)?.default ?? null;
+			if (!(action in result) && factory !== null && taken.has(formatter.signature(factory))) {
+				result[action] = null;
+			}
+		});
+		return result;
+	}
+
+	private static mergeRetired(overrides: HotkeyOverrides): HotkeyOverrides
 	{
 		const result = {...overrides};
 		const formatter = new HotkeyFormatter();
@@ -50,16 +83,15 @@ export class HotkeyOverridesMigrator
 		return result;
 	}
 
-	/** A key the user picked beats a factory key that was merely left alone. */
+	/** A key the user picked beats a factory key that was merely left alone; a factory key left alone follows today's factory key. */
 	private static inherited(merge: HotkeyMerge, overrides: HotkeyOverrides): HotkeyBinding | null
 	{
 		const picked = merge.sources.map(source => overrides[source] ?? null).find(binding => binding !== null);
 		if (picked) {
 			return picked;
 		}
-		return merge.sources
-			.map(source => source in overrides ? null : HotkeyOverridesMigrator.RETIRED_DEFAULTS[source] ?? null)
-			.find(binding => binding !== null) ?? null;
+		const keptFactoryKey = merge.sources.some(source => !(source in overrides) && HotkeyOverridesMigrator.RETIRED_DEFAULTS[source] !== undefined);
+		return keptFactoryKey ? HotkeyCatalog.definition(merge.target)?.default ?? null : null;
 	}
 
 }

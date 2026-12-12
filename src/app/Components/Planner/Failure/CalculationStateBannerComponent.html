@@ -1,0 +1,58 @@
+@switch (state()) {
+	@case ('failed') {
+		@if (failure(); as failure) {
+			<div class="csb csb-failed" [class.csb-panel]="variant !== 'canvas'" role="alert">
+				@if (variant === 'calculator') {
+					<div class="csb-title"><fa-icon [icon]="faCircleExclamation"></fa-icon><span><b>Couldn't calculate.</b>&ngsp;The reason and possible fixes are shown over the graph.</span></div>
+				} @else if (variant === 'panel') {
+					<div class="csb-title"><fa-icon [icon]="faCircleExclamation"></fa-icon><span><b>Couldn't calculate.</b>@if (hasGraph()) {&ngsp;These numbers are from the last result that worked.}</span></div>
+				} @else {
+					<div class="csb-title">
+						<fa-icon [icon]="faCircleExclamation"></fa-icon>
+						<b>Couldn't calculate.</b>
+						@if (hasGraph()) {
+							<span class="csb-sub">Showing the last result that worked.</span>
+						}
+					</div>
+					@if (failure.diagnosing) {
+						<p class="csb-text">Looking for the reason…</p>
+					}
+					@if (failure.message) {
+						<p class="csb-text">{{ failure.message }}</p>
+					}
+					@for (problem of failure.problems; track $index) {
+						<div class="csb-problem">
+							<div>{{ problem.text }}</div>
+							@if (!readOnly() && fixesFor(problem).length > 0) {
+								<div class="csb-fixes">
+									<span class="csb-label">Possible fixes:</span>
+									@for (fix of fixesFor(problem); track fix.label) {
+										<button type="button" class="btn btn-sm btn-primary" (click)="fix.run()">{{ fix.label }}</button>
+									}
+								</div>
+							}
+						</div>
+					}
+					<div class="csb-actions">
+						@for (tab of failure.tabs; track tab) {
+							<button type="button" class="btn btn-sm btn-secondary" (click)="fixService.openTab(tab)">{{ fixService.tabFix(tab).label }}</button>
+						}
+						@if (undoLabel(); as label) {
+							<button type="button" class="btn btn-sm btn-secondary" (click)="undo()">Undo: {{ label }}</button>
+						}
+					</div>
+				}
+			</div>
+		}
+	}
+	@case ('stale') {
+		<div class="csb csb-stale" [class.csb-panel]="variant !== 'canvas'" role="status">
+			<div class="csb-inline">
+				<span><fa-icon [icon]="faRotate" class="me-2" style="color: var(--csb-color)"></fa-icon>The request changed since the last calculation.@if (variant === 'panel') {&ngsp;These numbers are out of date.}</span>
+				@if (!readOnly()) {
+					<button type="button" class="btn btn-sm btn-warning" (click)="calculate()">Calculate</button>
+				}
+			</div>
+		</div>
+	}
+}

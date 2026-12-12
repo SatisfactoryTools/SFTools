@@ -7,7 +7,10 @@ import {ClockOverrideKind} from '@src/Components/Planner/Panels/Calculator/Tabs/
 import {ClockOverrideRow} from '@src/Components/Planner/Panels/Calculator/Tabs/Overclocking/ClockOverrideRow';
 import {ClockSpeedInputComponent} from '@src/Components/Planner/Panels/Calculator/Tabs/Overclocking/ClockSpeedInputComponent';
 import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
+import {FormsModule} from '@angular/forms';
 import {Formulas} from '@src/Model/Planner/Formulas';
+import {GroupingMode} from '@src/Model/Planner/GroupingMode';
+import {GroupingModeResolver} from '@src/Model/Planner/GroupingModeResolver';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 
@@ -15,7 +18,7 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 	selector: 'calculator-overclocking-tab',
 	templateUrl: './CalculatorOverclockingTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ClockOverrideCardComponent, ClockSpeedInputComponent, InfoNoteComponent],
+	imports: [ClockOverrideCardComponent, ClockSpeedInputComponent, FormsModule, InfoNoteComponent],
 })
 export class CalculatorOverclockingTabComponent implements OnDestroy
 {
@@ -37,6 +40,7 @@ export class CalculatorOverclockingTabComponent implements OnDestroy
 	public constructor(
 		private readonly planManager: PlanManager,
 		private readonly versionManager: VersionManager,
+		private readonly groupingModes: GroupingModeResolver,
 	)
 	{
 		this.loadedOwnerId = this.ownerId();
@@ -69,6 +73,16 @@ export class CalculatorOverclockingTabComponent implements OnDestroy
 		if (!isFinite(value)) return;
 		const clock = Formulas.clampClock(value);
 		this.planManager.patchActiveSettings({defaultClockSpeed: clock === 100 ? undefined : clock});
+	}
+
+	public get groupingMode(): GroupingMode
+	{
+		return this.groupingModes.resolve(this.planManager.activeSettings());
+	}
+
+	public setGroupingMode(mode: GroupingMode): void
+	{
+		this.planManager.patchActiveSettings({defaultGroupingMode: mode});
 	}
 
 	public get recipeOptions(): ItemPickerOption[]

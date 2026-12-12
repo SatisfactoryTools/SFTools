@@ -1,0 +1,70 @@
+<p class="small text-secondary px-2 pt-2 mb-1"><strong class="text-light">This step only.</strong> The ingredients' own recipes aren't included.</p>
+<div class="table-responsive">
+	<table class="table table-sm mb-0 table-stack">
+		<thead>
+			<tr class="small">
+				<th class="fw-normal text-secondary" [attr.aria-sort]="ariaSort('name')">
+					<button type="button" class="sort-btn" (click)="sortBy('name')">Recipe <fa-icon [icon]="sortIcon('name')"></fa-icon></button>
+				</th>
+				<th class="fw-normal text-secondary">Needs per 1 item</th>
+				<th class="fw-normal text-secondary" [attr.aria-sort]="ariaSort('machines')">
+					<button type="button" class="sort-btn" (click)="sortBy('machines')">Machines for {{ rate }}/min <fa-icon [icon]="sortIcon('machines')"></fa-icon></button>
+				</th>
+				<th class="fw-normal text-secondary" [attr.aria-sort]="ariaSort('power')">
+					<button type="button" class="sort-btn" (click)="sortBy('power')">Power for {{ rate }}/min <fa-icon [icon]="sortIcon('power')"></fa-icon></button>
+				</th>
+				@if (target() !== null) {
+					<th></th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows(); track row.recipe.className) {
+				<tr>
+					<td class="align-middle stack-full">
+						<span class="d-inline-flex align-items-center flex-wrap gap-2 fw-semibold">
+							<codex-entity-link [link]="'recipes/' + row.recipe.className" [name]="row.recipe.name" [mod]="row.recipe.mod"/>
+							@if (row.recipe.alternate) {
+								<span class="badge bg-warning text-dark">Alternate</span>
+							}
+						</span>
+					</td>
+					<td class="align-middle stack-full">
+						<div class="io-stack">
+							@for (entry of row.inputs; track $index) {
+								<codex-item-amount-tile [entry]="entry" [named]="true"/>
+							}
+							@for (entry of row.byproducts; track $index) {
+								<span class="small text-secondary d-inline-flex align-items-center gap-1">also makes <codex-item-amount-tile [entry]="entry" [named]="true"/></span>
+							}
+						</div>
+					</td>
+					<td class="align-middle stack-grow" [attr.data-label]="'Machines for ' + rate + '/min'">
+						<span class="d-inline-flex align-items-center gap-1 text-nowrap">
+							{{ formatter.machineCount(row.machines) }} &times;
+							<a class="machine-link" [codexLink]="'buildings/' + row.machine.className">
+								<game-icon [hash]="row.machine.icon" [size]="24"></game-icon>
+								<span class="machine-name">{{ row.machine.name }}</span>
+							</a>
+						</span>
+					</td>
+					<td class="align-middle stack-grow text-nowrap" [attr.data-label]="'Power for ' + rate + '/min'">
+						{{ formatter.power(row.power) }}
+						@if (row.powerVaries) {
+							<span class="small text-secondary" tooltip="This machine's power use goes up and down. This is the average.">avg.</span>
+						}
+					</td>
+					@if (target() !== null) {
+						<td class="align-middle text-end">
+							@if (isOn(row.recipe)) {
+								<span class="small text-secondary text-nowrap">On in your plan</span>
+							} @else if (canTry(row.recipe)) {
+								<button type="button" class="btn btn-sm btn-outline-primary text-nowrap" [tooltip]="tryTooltip()" container="body" (click)="tryRecipe(row.recipe)">Try in my plan</button>
+							}
+						</td>
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>

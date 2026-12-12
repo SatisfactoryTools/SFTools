@@ -171,6 +171,89 @@ import {MapPurity} from '@src/Model/Map/MapPurity';
 			align-items: center;
 			gap: 0.5rem;
 		}
+		/* Over the end of the name, so it takes no room from names while hidden. */
+		.category-row .item-label {
+			position: relative;
+		}
+		.only-btn {
+			position: absolute;
+			right: 0;
+			top: 50%;
+			transform: translateY(-50%);
+			padding: 0 0.35rem;
+			font-size: 0.75rem;
+			line-height: 1.4;
+			background: var(--bs-body-bg);
+			box-shadow: -6px 0 6px var(--bs-body-bg);
+			visibility: hidden;
+		}
+		.category-row:hover .only-btn, .only-btn:focus-visible {
+			visibility: visible;
+		}
+		@media (pointer: coarse) {
+			.only-btn {
+				visibility: visible;
+			}
+		}
+		.game-head {
+			grid-column: 1 / -1;
+			margin-top: 0.35rem;
+			padding: 0.45rem 0 0.15rem 0;
+			border-top: 1px solid #34475a;
+			font-size: 0.75rem;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+			color: var(--bs-secondary-color);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.game-head + .layer {
+			border-top: none;
+		}
+		.game-empty {
+			grid-column: 1 / -1;
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.2rem;
+			margin-top: 0.35rem;
+			padding: 0.5rem 0.6rem;
+			border: 1px dashed #4e5d6c;
+			background: rgba(255, 255, 255, 0.03);
+			color: var(--bs-secondary-color);
+			text-align: left;
+		}
+		.game-empty:hover {
+			background: rgba(255, 255, 255, 0.07);
+			color: var(--bs-body-color);
+		}
+		.game-empty-title {
+			font-weight: 500;
+		}
+		.game-empty-text {
+			font-size: 0.875rem;
+		}
+		.game-empty-rows {
+			display: flex;
+			flex-direction: column;
+			gap: 0.3rem;
+			margin-top: 0.25rem;
+			opacity: 0.5;
+			font-size: 0.875rem;
+		}
+		.game-empty-rows > span {
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+		}
+		.fake-switch {
+			display: inline-block;
+			width: 2.2em;
+			height: 1.2em;
+			border-radius: 1em;
+			border: 1px solid #6c7a89;
+		}
 		.marker-icon {
 			width: 22px;
 			height: 22px;
@@ -195,13 +278,24 @@ export class MapLayersComponent implements OnChanges
 	@Input({required: true}) public state!: MapLayerState;
 	/** Null when the version has no photo map, or the browser cannot show it. */
 	@Input() public photo: MapPhoto | null = null;
+	/** The loaded game's name; null before a save is loaded. */
+	@Input() public gameName: string | null = null;
 	@Output() public readonly stateChange = new EventEmitter<MapLayerState>();
+	@Output() public readonly loadSave = new EventEmitter<void>();
 	@Output() public readonly closed = new EventEmitter<void>();
 	/** An unfolded list whose markers are not loaded yet. */
 	@Output() public readonly listWanted = new EventEmitter<void>();
 
+	/** What the save adds sits in a group of its own, under the layers every visitor has. */
+	private static readonly GAME_LAYERS: ReadonlyArray<string> = ['taken', 'collected', 'players'];
+
+	public mainLayers: MapLayer[] = [];
+	public gameLayers: MapLayer[] = [];
+
 	public ngOnChanges(): void
 	{
+		this.mainLayers = this.layers.filter(layer => !MapLayersComponent.GAME_LAYERS.includes(layer.id));
+		this.gameLayers = this.layers.filter(layer => MapLayersComponent.GAME_LAYERS.includes(layer.id));
 		if (this.layers.some(layer => this.isExpanded(layer) && this.isPending(layer))) {
 			this.listWanted.emit();
 		}
@@ -215,6 +309,19 @@ export class MapLayersComponent implements OnChanges
 	public setIds(ids: ReadonlyArray<string>, shown: boolean): void
 	{
 		this.stateChange.emit(this.state.withShown(ids, shown));
+	}
+
+	/** Hides every other category of the layer, and turns the layer on. */
+	public showOnly(layer: MapLayer, category: MapCategory, event: Event): void
+	{
+		// Inside the row's label: the click must not also tick the checkbox.
+		event.preventDefault();
+		const all = layer.groups.flatMap(group => group.categories.flatMap(entry => entry.ids));
+		let state = this.state.withLayer(layer.id, true).withShown(all, false).withShown(category.ids, true);
+		if (layer.id === 'nodes' && state.isLayerOn('usedOnly')) {
+			state = state.withLayer('usedOnly', false);
+		}
+		this.stateChange.emit(state);
 	}
 
 	public setDrawn(drawn: boolean): void

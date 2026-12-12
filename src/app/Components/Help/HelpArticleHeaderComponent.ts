@@ -19,7 +19,7 @@ import {Component, ChangeDetectionStrategy, Input} from '@angular/core';
 			font-weight: 600;
 			letter-spacing: 0.09em;
 			text-transform: uppercase;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		.article-summary {
 			margin-bottom: 0;

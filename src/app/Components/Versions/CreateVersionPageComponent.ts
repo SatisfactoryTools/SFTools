@@ -17,7 +17,11 @@ import {Version} from '@src/Model/API/Schema/Version';
 import {VersionsApiService} from '@src/Model/API/VersionsApiService';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {VersionManager} from '@src/Model/Data/VersionManager';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {WorldSettingsLabels} from '@src/Model/Data/WorldSettingsLabels';
+import {WorldDataMode} from '@src/Model/API/Schema/World/WorldDataMode';
+import {WorldDataPurity} from '@src/Model/API/Schema/World/WorldDataPurity';
+import {PendingGameImport} from '@src/Model/Game/PendingGameImport';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 import {Plural} from '@src/Model/Plural';
@@ -25,7 +29,7 @@ import {Plural} from '@src/Model/Plural';
 @Component({
 	templateUrl: './CreateVersionPageComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, FormsModule, RouterLink, ItemPickerComponent, InfoNoteComponent, BackLinkComponent, HelpButtonComponent, VersionWorldEditorComponent],
+	imports: [FaIconComponent, FormsModule, RouterLink, ItemPickerComponent, InfoNoteComponent, PageFrameComponent, HelpButtonComponent, VersionWorldEditorComponent],
 	providers: [VersionWorldEditor],
 	styles: `
 		.step-icon {
@@ -34,7 +38,7 @@ import {Plural} from '@src/Model/Plural';
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			font-size: 0.8rem;
 			flex-shrink: 0;
 		}
@@ -92,6 +96,9 @@ export class CreateVersionPageComponent
 
 	public mods: Mod[] = [];
 
+	/** The session name of a save read for this world (empty when unnamed): the new version's map loads it. Null when no save waits for it. */
+	public readonly carriedGame: string | null;
+
 	public modsFailed = false;
 	public selection = new ModSelection([]);
 
@@ -102,22 +109,32 @@ export class CreateVersionPageComponent
 		protected readonly versionManager: VersionManager,
 		public readonly world: VersionWorldEditor,
 		private readonly router: Router,
+		pendingGames: PendingGameImport,
 		route: ActivatedRoute,
 	)
 	{
 		this.baseId = this.baseVersions[0]?.id ?? '';
 		// Filled in from elsewhere, e.g. a save file whose world this version lacks.
 		const params = route.snapshot.queryParamMap;
-		const modVersions = params.get('mods')?.split(',') ?? [];
+		const modIds = params.get('mods')?.split(',') ?? [];
 		this.prefill(params.get('base'), params.get('recipeCost'), params.get('powerCost'), params.get('seed'), params.get('mode'), params.get('purity'));
+		const pending = pendingGames.pending()?.save ?? null;
+		const linkedWorld = {seed: Number(params.get('seed') ?? 0), mode: params.get('mode') as WorldDataMode | null, purity: params.get('purity') as WorldDataPurity | null};
+		this.carriedGame = pending?.world != null && WorldSettingsLabels.same(pending.world, linkedWorld) ? pending.sessionName ?? '' : null;
 		this.modsApi.listMods().subscribe({
 			next: mods => {
 				this.mods = mods.filter(mod => mod.versions.length > 0);
 				this.selection = new ModSelection(this.mods);
-				for (const versionId of modVersions) {
-					const mod = this.mods.find(candidate => candidate.versions.some(version => version.id === versionId));
+				// Each id is a mod version, or a whole mod (as the supported mods page links it), which picks its latest version.
+				for (const id of modIds) {
+					const wholeMod = this.mods.find(candidate => candidate.id === id);
+					if (wholeMod !== undefined) {
+						this.selection.add(wholeMod, this.latestVersionOf(wholeMod).id);
+						continue;
+					}
+					const mod = this.mods.find(candidate => candidate.versions.some(version => version.id === id));
 					if (mod !== undefined) {
-						this.selection.add(mod, versionId);
+						this.selection.add(mod, id);
 					}
 				}
 			},
@@ -263,7 +280,8 @@ export class CreateVersionPageComponent
 		}).subscribe({
 			next: version => {
 				this.versionManager.registerCreatedVersion(version);
-				void this.router.navigate(['/', this.versionManager.urlSlug(version)]);
+				// The map loads the save that waits for this world.
+				void this.router.navigate(this.carriedGame !== null ? ['/', this.versionManager.urlSlug(version), 'map'] : ['/', this.versionManager.urlSlug(version)]);
 			},
 			error: (err: unknown) => {
 				this.saving = false;

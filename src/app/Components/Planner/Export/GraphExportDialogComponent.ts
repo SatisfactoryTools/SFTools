@@ -116,6 +116,8 @@ export class GraphExportDialogComponent implements OnInit
 	private readonly numberFormat = new Intl.NumberFormat('en');
 	private previewRequest = 0;
 
+	public readonly failed = computed(() => this.planManager.activePlanFailure() !== null);
+
 	public constructor(
 		private readonly dialog: GraphExportDialogService,
 		private readonly plannerGraph: PlannerGraphService,

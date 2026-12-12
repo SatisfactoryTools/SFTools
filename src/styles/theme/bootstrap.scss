@@ -1,6 +1,28 @@
+// The Satisfactory brand orange. Kept for fills without text, borders, and accents.
 $sfOrange: #DF691A;
+// Same hue, just dark enough for white text (4.6:1): navbar, primary buttons, solid badges.
+$sf-orange-dark: #c2540d;
+// Orange text and links on the slate surfaces (4.6:1 on cards, 5.5:1 on the page).
+$sf-orange-text: #f5a46b;
+// $success and $danger with white text reach 4.5:1 only this dark.
+$sf-success-dark: #3a863a;
+$sf-success-text: #7dc87d;
+$sf-danger-dark: #d43e39;
+$sf-danger-text: #eba3a0;
 
 $primary: $sfOrange;
+$link-color: $sf-orange-text;
+$link-hover-color: #f9c39c;
+// Active menu items, pills and pagination carry white text; checkboxes keep the brand orange.
+$component-active-bg: $sf-orange-dark;
+$form-check-input-checked-bg-color: $sfOrange;
+$form-check-input-checked-border-color: $sfOrange;
+
+// Amber, the selection colour: the orange ring Bootstrap derives from $primary is ~1.3:1 on the slate surfaces.
+$sf-focus: #f0ad4e;
+$focus-ring-opacity: .5;
+$focus-ring-color: rgba($sf-focus, $focus-ring-opacity);
+$input-focus-border-color: $sf-focus;
 
 @import "./variables";
 @import "bootstrap/scss/bootstrap";
@@ -9,3 +31,34 @@ $web-font-path: false;
 $font-size-sm: $font-size-base;
 @import "./bootswatch";
 $font-size-sm: $font-size-base * .875;
+
+// Solid buttons get the darker shade behind their white text; outline buttons get the light shade for their text.
+// background-color repeats the colour because the Bootswatch rule above sets it directly.
+.btn-primary {
+	@include button-variant($sf-orange-dark, $sf-orange-dark, $white, shade-color($sf-orange-dark, 15%), shade-color($sf-orange-dark, 20%), $white);
+	background-color: $sf-orange-dark;
+}
+.btn-success {
+	@include button-variant($sf-success-dark, $sf-success-dark, $white, shade-color($sf-success-dark, 15%), shade-color($sf-success-dark, 20%), $white);
+	background-color: $sf-success-dark;
+}
+.btn-danger {
+	@include button-variant($sf-danger-dark, $sf-danger-dark, $white, shade-color($sf-danger-dark, 15%), shade-color($sf-danger-dark, 20%), $white);
+	background-color: $sf-danger-dark;
+}
+.btn-outline-primary {
+	@include button-outline-variant($sfOrange, $white, $sf-orange-dark, $sf-orange-dark, $white);
+	--bs-btn-color: #{$sf-orange-text};
+}
+.btn-outline-success {
+	@include button-outline-variant($success, $white, $sf-success-dark, $sf-success-dark, $white);
+	--bs-btn-color: #{$sf-success-text};
+}
+.btn-outline-danger {
+	@include button-outline-variant($danger, $white, $sf-danger-dark, $sf-danger-dark, $white);
+	--bs-btn-color: #{$sf-danger-text};
+}
+// Dark text on the light hover fill (white on it was 2.1:1).
+.btn-outline-light {
+	@include button-outline-variant($light, #1b2834);
+}

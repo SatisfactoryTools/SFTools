@@ -1,3 +1,4 @@
+import {WorldSettings} from '@src/Model/Data/WorldSettings';
 import {GamePlayer} from '@src/Model/Game/GamePlayer';
 
 /** One playthrough, as its save files describe it. Plans never own it: it belongs to a game version. */
@@ -18,4 +19,6 @@ export interface Game
 	/** Marked by hand on the map; kept over newer saves until a save agrees with them. */
 	readonly takenMarks: Record<string, boolean>;
 	readonly collectedMarks: Record<string, boolean>;
+	/** How the save placed its nodes; absent for games loaded before it was kept, or made by hand. */
+	readonly world?: WorldSettings;
 }

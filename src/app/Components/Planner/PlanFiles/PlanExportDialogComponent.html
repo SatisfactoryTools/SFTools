@@ -11,6 +11,10 @@
 				is listed before the import.
 			</info-note>
 
+			@if (failedCount() > 0) {
+				<info-note kind="warning">{{ failedCount() | plural: 'selected plan' }} couldn't be calculated last time. The file keeps the last results that worked.</info-note>
+			}
+
 			@if (rows().length === 0) {
 				<div class="text-secondary">There are no plans to export.</div>
 			} @else {
@@ -64,7 +68,7 @@
 									(change)="togglePlan(row.id)"
 								/>
 								<label class="form-check-label d-flex align-items-center gap-2 text-truncate flex-grow-1" for="export-row-{{ row.id }}">
-									<plan-tree-icon [iconHash]="planIconHash(row)" [subplan]="row.plan !== null && row.plan.parentPlanId !== null" [alt]="row.name"></plan-tree-icon>
+									<plan-tree-icon [iconHash]="planIconHash(row)" [subplan]="row.plan !== null && row.plan.parentPlanId !== null"></plan-tree-icon>
 									<span class="export-row-label text-truncate">{{ row.name }}</span>
 								</label>
 							}

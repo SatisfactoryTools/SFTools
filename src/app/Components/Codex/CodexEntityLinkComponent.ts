@@ -16,7 +16,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 			align-items: center;
 			gap: 0.35rem;
 			text-decoration: none;
-			color: inherit;
+			color: var(--bs-link-color);
 			min-width: 0;
 		}
 		a.entity-link:not(.btn):hover .entity-name {

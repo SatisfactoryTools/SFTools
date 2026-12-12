@@ -1,6 +1,7 @@
-import {Injectable, Optional, Signal, computed, signal} from '@angular/core';
+import {CalculationFailure} from '@src/Model/Planner/Failure/CalculationFailure';
+import {Injectable, NgZone, Optional, Signal, computed, signal} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
-import {Observable, Subject, distinctUntilChanged, map, skip} from 'rxjs';
+import {Observable, Subject, distinctUntilChanged, filter, finalize, map, skip} from 'rxjs';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {FoldersApiService} from '@src/Model/API/FoldersApiService';
 import {PlansApiService} from '@src/Model/API/PlansApiService';
@@ -12,13 +13,23 @@ import {OfflineMirrorFactory} from '@src/Model/Sync/OfflineMirrorFactory';
 import {SyncableService} from '@src/Model/Sync/SyncableService';
 import {UseLocalConflictResolver} from '@src/Model/Sync/UseLocalConflictResolver';
 import {Folder} from '@src/Model/Planner/Folder';
+import {FolderContents} from '@src/Model/Planner/FolderContents';
 import {FolderGroupMode} from '@src/Model/Planner/FolderGroupMode';
 import {Graph} from '@src/Model/Planner/Graph/Graph';
 import {LocalPlanStoreBackend} from '@src/Model/Planner/LocalPlanStoreBackend';
 import {Plan} from '@src/Model/Planner/Plan';
 import {PlanApiDataBackend} from '@src/Model/Planner/PlanApiDataBackend';
+import {PlanConflict} from '@src/Model/Planner/PlanConflict';
+import {PlanConflictChoice} from '@src/Model/Planner/PlanConflictChoice';
+import {PlanDeletion} from '@src/Model/Planner/PlanDeletion';
+import {PlanRemoteUpdate} from '@src/Model/Planner/PlanRemoteUpdate';
+import {PlanSignature} from '@src/Model/Planner/PlanSignature';
+import {PlanSyncFailure} from '@src/Model/Planner/PlanSyncFailure';
+import {PlanSyncStatus} from '@src/Model/Planner/PlanSyncStatus';
+import {PlanDefaultsSeeder} from '@src/Model/Planner/PlanDefaultsSeeder';
 import {PlanLabelAssigner} from '@src/Model/Planner/PlanLabelAssigner';
 import {PlanSettings} from '@src/Model/Planner/PlanSettings';
+import {PlanMetadata} from '@src/Model/Planner/PlanMetadata';
 import {PlanStore} from '@src/Model/Planner/PlanStore';
 import {PlanStoreOfflineMerger} from '@src/Model/Planner/PlanStoreOfflineMerger';
 import {PlanStoreTree} from '@src/Model/Planner/PlanStoreTree';
@@ -85,6 +96,9 @@ export class PlanManager extends SyncableService<PlanStore>
 	});
 
 	/** Plans persisted before metadata existed lack it. */
+	public readonly activePlanFailure: Signal<CalculationFailure | null> = computed(() =>
+		this.activePlan()?.metadata.calculationFailure ?? null);
+
 	public readonly activePlanGraphDirty: Signal<boolean> = computed(() =>
 		this.activePlan()?.metadata?.graphDirty ?? false,
 	);
@@ -115,6 +129,30 @@ export class PlanManager extends SyncableService<PlanStore>
 	private readonly storeLoadedSubject = new Subject<string | null>();
 	public readonly storeLoaded: Observable<string | null> = this.storeLoadedSubject.asObservable();
 
+	private readonly apiBackend: PlanApiDataBackend;
+
+	public readonly syncStatus: Signal<PlanSyncStatus>;
+	public readonly syncFailure: Signal<PlanSyncFailure | null>;
+	public readonly unsavedPlanIds: Signal<ReadonlySet<string>>;
+	public readonly syncConflict: Signal<PlanConflict | null>;
+	public readonly nextSaveAttempt: Signal<number | null>;
+
+	/** Edits the account does not have yet, while saving them keeps failing or waits for an answer to a conflict. */
+	public readonly hasUnsavedChanges: Signal<boolean> = computed(() =>
+		this.isAuthenticated() && (this.syncStatus() === 'waiting' || this.syncStatus() === 'conflict'));
+
+	private readonly remoteUpdateSignal = signal<PlanRemoteUpdate | null>(null);
+	public readonly remoteUpdate: Signal<PlanRemoteUpdate | null> = this.remoteUpdateSignal.asReadonly();
+
+	/** Plans whose content was swapped for a copy saved elsewhere: an open canvas has to show it again. */
+	private readonly plansReplacedSubject = new Subject<string[]>();
+	public readonly plansReplaced: Observable<string[]> = this.plansReplacedSubject.asObservable();
+
+	private readonly savedToAccountSubject = new Subject<string>();
+	public readonly savedToAccount: Observable<string> = this.savedToAccountSubject.asObservable();
+
+	private refreshing = false;
+
 	public constructor(
 		authService: AuthService,
 		plansApiService: PlansApiService,
@@ -124,16 +162,18 @@ export class PlanManager extends SyncableService<PlanStore>
 		plannerLocation: PlannerLocationService,
 		private readonly settingsManager: SettingsManager,
 		private readonly labels: PlanLabelAssigner,
+		private readonly defaultsSeeder: PlanDefaultsSeeder,
 		storage: AppStorage,
 		connectivity: ConnectivityService,
 		mirrors: OfflineMirrorFactory,
+		private readonly zone: NgZone,
 		@Optional() desktop: DesktopBridge | null,
 	)
 	{
 		const localBackend = new LocalPlanStoreBackend(storage, versionManager, plannerLocation);
-		const apiBackend = new PlanApiDataBackend(plansApiService, foldersApiService, versionManager, notifications, desktop !== null);
-		// The desktop app keeps working on the account's plans while offline.
-		const remoteBackend = mirrors.wrap<PlanStore>(
+		const apiBackend = new PlanApiDataBackend(plansApiService, foldersApiService, versionManager);
+		// The desktop app keeps working on the account's plans while offline; the website keeps the edits not saved yet.
+		const remoteBackend = mirrors.wrapUnsaved<PlanStore>(
 			apiBackend,
 			apiBackend,
 			'plans',
@@ -149,8 +189,20 @@ export class PlanManager extends SyncableService<PlanStore>
 			PlanManager.EMPTY_STORE,
 			notifications,
 			'plans',
+			false,
 		);
 		this.localPlanBackend = localBackend;
+		this.apiBackend = apiBackend;
+		this.syncStatus = apiBackend.status;
+		this.syncFailure = apiBackend.failure;
+		this.unsavedPlanIds = apiBackend.unsavedPlanIds;
+		this.syncConflict = apiBackend.conflict;
+		this.nextSaveAttempt = apiBackend.nextAttempt;
+		apiBackend.synced.subscribe(({scope}) => this.savedToAccountSubject.next(scope));
+		// Another tab wrote this device's plans.
+		storage.externalChanges.pipe(
+			filter(key => key === LocalPlanStoreBackend.keyFor(versionManager.activeVersion()?.id ?? '')),
+		).subscribe(() => this.zone.run(() => this.onLocalStoreChangedElsewhere()));
 		// A localStorage load settles synchronously inside super(), before onLoaded can reach the signal.
 		if (this.loaded()) {
 			this.loadedVersionIdSignal.set(versionManager.activeVersion()?.id ?? null);
@@ -165,6 +217,7 @@ export class PlanManager extends SyncableService<PlanStore>
 			distinctUntilChanged(),
 			skip(1),
 		).subscribe(() => {
+			this.remoteUpdateSignal.set(null);
 			if (!this.activePlanShared()) {
 				this.activePlanIdSignal.set(null);
 				this.activeFolderIdSignal.set(null);
@@ -201,12 +254,258 @@ export class PlanManager extends SyncableService<PlanStore>
 
 	protected override onLogout(): void
 	{
+		this.remoteUpdateSignal.set(null);
 		this.activePlanIdSignal.set(null);
 		this.activeFolderIdSignal.set(null);
 		this.setActiveBackend(this.localBackend);
 		this.setData(PlanManager.EMPTY_STORE);
 		this.localStoreSignal.set(PlanManager.EMPTY_STORE);
 		this.loadFrom(this.localBackend);
+	}
+
+	public activeVersionId(): string | null
+	{
+		return this.versionManager.activeVersion()?.id ?? null;
+	}
+
+	public retrySave(): void
+	{
+		this.apiBackend.retryNow();
+	}
+
+	public retryLoad(): void
+	{
+		this.reload();
+	}
+
+	/** `shownName` is the plan's shown name; the stored one may be blank. */
+	public resolveConflict(choice: PlanConflictChoice, shownName: string): void
+	{
+		const conflict = this.apiBackend.conflict();
+		if (conflict === null) {
+			return;
+		}
+		const {local, remote} = conflict;
+		if (this.remoteUpdateSignal()?.planIds.includes(remote.id)) {
+			this.remoteUpdateSignal.set(null);
+		}
+		if (choice === 'local') {
+			this.apiBackend.adoptRevision(remote);
+			this.persist(this.data());
+			this.apiBackend.settleConflict();
+			return;
+		}
+		let store = this.data();
+		if (choice === 'both') {
+			store = this.withDeviceCopy(store, store.plans.find(plan => plan.id === local.id) ?? local, shownName);
+		}
+		this.apiBackend.adoptPlan(remote);
+		this.persist({...store, plans: store.plans.map(plan => plan.id === remote.id ? remote : plan)});
+		this.apiBackend.settleConflict();
+		this.plansReplacedSubject.next([remote.id]);
+	}
+
+	/** A copy of this device's version next to the plan; a subplan's copy goes to the top level, where nothing has to point at it. */
+	private withDeviceCopy(store: PlanStore, local: Plan, shownName: string): PlanStore
+	{
+		const withLocal: PlanStore = {...store, plans: store.plans.map(plan => plan.id === local.id ? local : plan)};
+		const {moved} = PlanStoreTree.extractSubtree(withLocal, local.id, 'plan');
+		const copy = PlanStoreTree.copyTree([], moved.plans);
+		const folderId = local.parentPlanId === null ? local.folderId : PlanStoreTree.topLevelFolderIdOf(local, store.plans);
+		const root: Plan = {
+			...copy.plans.find(plan => plan.id === copy.idMap.get(local.id))!,
+			name: `${shownName} (this device)`,
+			autoName: false,
+			folderId,
+			parentPlanId: null,
+			order: PlanStoreTree.nextOrder(PlanStoreTree.orderedEntries(store, folderId)),
+		};
+		return {...store, plans: [...store.plans, ...copy.plans.map(plan => plan.id === root.id ? root : plan)]};
+	}
+
+	/** Looks for plans saved from another tab or device; a change to the open plan waits for the user (remoteUpdate). */
+	public refreshFromServer(): void
+	{
+		if (!this.isAuthenticated() || this.loadFailed() || !this.loadedForActiveVersion() || !this.apiBackend.idle() || this.refreshing) {
+			return;
+		}
+		const versionId = this.versionManager.activeVersion()?.id ?? null;
+		this.refreshing = true;
+		this.apiBackend.fetchRemote().pipe(finalize(() => this.refreshing = false)).subscribe({
+			next: remote => {
+				// Anything that happened meanwhile makes this answer stale.
+				if (remote === null || versionId !== (this.versionManager.activeVersion()?.id ?? null) || !this.apiBackend.idle() || !this.isAuthenticated()) {
+					return;
+				}
+				this.applyRemote(remote);
+			},
+			// A failed check changes nothing; the next one tries again.
+			error: () => undefined,
+		});
+	}
+
+	public loadLatest(): void
+	{
+		const update = this.remoteUpdateSignal();
+		this.remoteUpdateSignal.set(null);
+		if (update === null) {
+			return;
+		}
+		if (!this.isAuthenticated()) {
+			this.localPlanBackend.load().subscribe(store => {
+				this.setData(store ?? PlanManager.EMPTY_STORE);
+				this.plansReplacedSubject.next([...update.planIds]);
+			});
+			return;
+		}
+		this.takeRemote(update.remote, new Set(update.planIds), new Set());
+	}
+
+	public keepMine(): void
+	{
+		const update = this.remoteUpdateSignal();
+		this.remoteUpdateSignal.set(null);
+		if (update === null) {
+			return;
+		}
+		if (this.isAuthenticated()) {
+			const remotePlans = new Map(update.remote.plans.map(plan => [plan.id, plan]));
+			for (const id of update.planIds) {
+				const remote = remotePlans.get(id);
+				if (remote === undefined) {
+					this.apiBackend.forget(id);
+				} else {
+					this.apiBackend.adoptRevision(remote);
+				}
+			}
+		}
+		this.persist(this.data());
+	}
+
+	private applyRemote(remote: PlanStore): void
+	{
+		const backend = this.apiBackend;
+		const remotePlans = new Map(remote.plans.map(plan => [plan.id, plan]));
+		const changedPlans = new Set<string>();
+		for (const plan of remote.plans) {
+			const synced = backend.syncedPlan(plan.id);
+			if (synced === null || backend.serverRevision(plan.id) !== plan.revision || synced.folderId !== plan.folderId || synced.parentPlanId !== plan.parentPlanId) {
+				changedPlans.add(plan.id);
+			}
+		}
+		backend.syncedPlanIds().filter(id => !remotePlans.has(id)).forEach(id => changedPlans.add(id));
+
+		const remoteFolders = new Map(remote.folders.map(folder => [folder.id, folder]));
+		const changedFolders = new Set<string>();
+		for (const folder of remote.folders) {
+			const synced = backend.syncedFolder(folder.id);
+			if (synced === null || backend.serverRevision(folder.id) !== folder.revision || synced.parentId !== folder.parentId) {
+				changedFolders.add(folder.id);
+			}
+		}
+		backend.syncedFolderIds().filter(id => !remoteFolders.has(id)).forEach(id => changedFolders.add(id));
+
+		if (changedPlans.size === 0 && changedFolders.size === 0) {
+			return;
+		}
+		const open = this.openPlanIds();
+		const held = [...changedPlans].filter(id => open.has(id));
+		this.takeRemote(remote, new Set([...changedPlans].filter(id => !open.has(id))), changedFolders);
+		if (held.length > 0) {
+			const activeId = this.activePlanIdSignal();
+			this.remoteUpdateSignal.set({planIds: held, remote, deleted: activeId !== null && !remotePlans.has(activeId)});
+		}
+	}
+
+	private takeRemote(remote: PlanStore, planIds: ReadonlySet<string>, folderIds: ReadonlySet<string>): void
+	{
+		const remotePlans = new Map(remote.plans.map(plan => [plan.id, plan]));
+		const remoteFolders = new Map(remote.folders.map(folder => [folder.id, folder]));
+		planIds.forEach(id => remotePlans.has(id) ? this.apiBackend.adoptPlan(remotePlans.get(id)!) : this.apiBackend.forget(id));
+		folderIds.forEach(id => remoteFolders.has(id) ? this.apiBackend.adoptFolder(remoteFolders.get(id)!) : this.apiBackend.forget(id));
+		const current = this.data();
+		const store: PlanStore = {
+			folders: this.replaceEntries(current.folders, remote.folders, folderIds),
+			plans: this.replaceEntries(current.plans, remote.plans, planIds),
+		};
+		this.setData(store);
+		const activeId = this.activePlanIdSignal();
+		if (activeId !== null && planIds.has(activeId) && !remotePlans.has(activeId)) {
+			this.activePlanIdSignal.set(null);
+		}
+		this.plansReplacedSubject.next([...planIds]);
+	}
+
+	private replaceEntries<E extends {id: string}>(current: readonly E[], remote: readonly E[], ids: ReadonlySet<string>): E[]
+	{
+		const remoteById = new Map(remote.map(entry => [entry.id, entry]));
+		const currentIds = new Set(current.map(entry => entry.id));
+		return [
+			...current.flatMap(entry => !ids.has(entry.id) ? [entry] : remoteById.has(entry.id) ? [remoteById.get(entry.id)!] : []),
+			...remote.filter(entry => ids.has(entry.id) && !currentIds.has(entry.id)),
+		];
+	}
+
+	/** The open plan, the plans it sits in and its subplans: what the canvas shows or links to. */
+	private openPlanIds(): Set<string>
+	{
+		const activeId = this.activePlanIdSignal();
+		if (activeId === null) {
+			return new Set();
+		}
+		const plans = this.data().plans;
+		const ids = new Set([activeId, ...PlanStoreTree.collectDescendantPlanIds(activeId, plans)]);
+		let parentId = plans.find(plan => plan.id === activeId)?.parentPlanId ?? null;
+		while (parentId !== null && !ids.has(parentId)) {
+			ids.add(parentId);
+			parentId = plans.find(plan => plan.id === parentId)?.parentPlanId ?? null;
+		}
+		return ids;
+	}
+
+	/** Another tab saved this device's plans: everything but the open plan follows at once. */
+	private onLocalStoreChangedElsewhere(): void
+	{
+		if (this.isAuthenticated()) {
+			this.refreshLocalStore();
+			return;
+		}
+		if (!this.loadedForActiveVersion()) {
+			return;
+		}
+		this.localPlanBackend.load().subscribe(stored => {
+			const theirs = stored ?? PlanManager.EMPTY_STORE;
+			const current = this.data();
+			const ours = new Map(current.plans.map(plan => [plan.id, PlanSignature.plan(plan)]));
+			const theirsById = new Map(theirs.plans.map(plan => [plan.id, plan]));
+			const changed = new Set<string>();
+			theirs.plans.filter(plan => ours.get(plan.id) !== PlanSignature.plan(plan)).forEach(plan => changed.add(plan.id));
+			current.plans.filter(plan => !theirsById.has(plan.id)).forEach(plan => changed.add(plan.id));
+			const open = this.openPlanIds();
+			const held = [...changed].filter(id => open.has(id));
+			const heldIds = new Set(held);
+			const kept = current.plans.filter(plan => heldIds.has(plan.id));
+			this.setData({
+				folders: theirs.folders,
+				plans: [...theirs.plans.filter(plan => !heldIds.has(plan.id)), ...kept],
+			});
+			this.plansReplacedSubject.next([...changed].filter(id => !heldIds.has(id)));
+			if (held.length > 0) {
+				const activeId = this.activePlanIdSignal();
+				this.remoteUpdateSignal.set({planIds: held, remote: theirs, deleted: activeId !== null && !theirsById.has(activeId)});
+			}
+		});
+	}
+
+	/** Top-level entries of this device's plans; their subplans and folder contents come along. */
+	public moveAllLocalToAccount(ids: readonly string[] | null = null): number
+	{
+		const entries = this.localPlanTree().entries
+			.map(entry => 'folder' in entry ? {id: entry.folder.id, type: 'folder' as const} : {id: entry.plan.id, type: 'plan' as const})
+			.filter(entry => ids === null || ids.includes(entry.id));
+		const before = this.localPlans().length;
+		entries.forEach(entry => this.moveLocalToAccount(entry.id, entry.type));
+		return before - this.localPlans().length;
 	}
 
 	private refreshLocalStore(): void
@@ -227,6 +526,9 @@ export class PlanManager extends SyncableService<PlanStore>
 		// May run inside the base constructor, before these fields exist.
 		const versionId = this.versionManager?.activeVersion()?.id ?? null;
 		this.loadedVersionIdSignal?.set(versionId);
+		if (this.defaultsSeeder !== undefined) {
+			this.storeFollowedDefaults(this.activePlanId(), this.activeFolderId());
+		}
 		this.storeLoadedSubject?.next(versionId);
 	}
 
@@ -389,9 +691,87 @@ export class PlanManager extends SyncableService<PlanStore>
 		this.notifyScrubbed(scrubbed.scrubbedIds);
 	}
 
+	/** Deletes like deleteFolder/deletePlan and returns what Undo needs to bring it all back. */
+	public deleteUndoable(id: string, type: 'plan' | 'folder'): PlanDeletion | null
+	{
+		return this.deleteManyUndoable([{id, type}]);
+	}
+
+	/** One Undo brings back everything deleted here; entries already gone with an earlier one are skipped. */
+	public deleteManyUndoable(entries: readonly {id: string; type: 'plan' | 'folder'}[]): PlanDeletion | null
+	{
+		const before = this.data();
+		const activePlanId = this.activePlanId();
+		const activeFolderId = this.activeFolderId();
+		let deleted = false;
+		entries.forEach(({id, type}) => {
+			const current = this.data();
+			if (type === 'folder') {
+				if (current.folders.some(f => f.id === id)) {
+					this.deleteFolder(id);
+					deleted = true;
+				}
+			} else if (!this.isReadOnlyPlan(id) && current.plans.some(p => p.id === id)) {
+				this.deletePlan(id);
+				deleted = true;
+			}
+		});
+		if (!deleted) return null;
+		const after = this.data();
+		const remainingPlans = new Map(after.plans.map(p => [p.id, p]));
+		const remainingFolders = new Set(after.folders.map(f => f.id));
+		return {
+			folders: before.folders.filter(f => !remainingFolders.has(f.id)),
+			plans: before.plans.filter(p => !remainingPlans.has(p.id)),
+			scrubbedParents: before.plans
+				.filter(p => remainingPlans.has(p.id) && remainingPlans.get(p.id)!.graph !== p.graph)
+				.map(p => ({before: p, after: remainingPlans.get(p.id)!})),
+			activePlanId,
+			activeFolderId,
+		};
+	}
+
+	/** Parents edited since the delete keep their edits; the restored subplan then simply has no node there. */
+	public restoreDeletion(deletion: PlanDeletion): void
+	{
+		const store = this.data();
+		const existingFolders = new Set(store.folders.map(f => f.id));
+		const existingPlans = new Set(store.plans.map(p => p.id));
+		const folders = deletion.folders
+			.filter(f => !existingFolders.has(f.id))
+			.filter(f => f.parentId === null || existingFolders.has(f.parentId) || deletion.folders.some(d => d.id === f.parentId))
+			.map(f => ({...f, revision: null}));
+		const restoredFolderIds = new Set([...existingFolders, ...folders.map(f => f.id)]);
+		const plans = deletion.plans
+			.filter(p => !existingPlans.has(p.id))
+			.map(p => ({...p, folderId: p.folderId !== null && !restoredFolderIds.has(p.folderId) ? null : p.folderId, revision: null}));
+		const parents = new Map(deletion.scrubbedParents.map(entry => [entry.before.id, entry]));
+		this.mutate(current => ({
+			folders: [...current.folders, ...folders],
+			plans: [
+				...current.plans.map(p => {
+					const entry = parents.get(p.id);
+					return entry !== undefined && p.graph === entry.after.graph
+						? {...p, graph: entry.before.graph, metadata: entry.before.metadata}
+						: p;
+				}),
+				...plans,
+			],
+		}));
+		const restoredParentIds = deletion.scrubbedParents.map(entry => entry.before.id);
+		if (restoredParentIds.length > 0) {
+			this.notifyScrubbed(restoredParentIds);
+		}
+		if (deletion.activePlanId !== null && plans.some(p => p.id === deletion.activePlanId) && this.activePlanId() === null && this.activeFolderId() === null) {
+			this.setActivePlan(deletion.activePlanId);
+		} else if (deletion.activeFolderId !== null && folders.some(f => f.id === deletion.activeFolderId) && this.activePlanId() === null && this.activeFolderId() === null) {
+			this.setActiveFolder(deletion.activeFolderId);
+		}
+	}
+
 	public createPlan(name: string = '', folderId: string | null = null): Plan
 	{
-		return this.insertPlan(name, folderId, null, this.effectiveFolderSettings(folderId));
+		return this.insertPlan(name, folderId, null, this.seedDefaults(this.effectiveFolderSettings(folderId)));
 	}
 
 	public fixedFolderForFolder(folderId: string | null): Folder | null
@@ -446,8 +826,15 @@ export class PlanManager extends SyncableService<PlanStore>
 	public enableFolderSettings(folderId: string): void
 	{
 		if (this.customSettingsBlocker(folderId) === null) {
-			this.setFolderSettings(folderId, this.effectiveFolderSettings(folderId));
+			this.setFolderSettings(folderId, this.seedDefaults(this.effectiveFolderSettings(folderId)));
 		}
+	}
+
+	public folderContents(folderId: string): FolderContents
+	{
+		const inner = this.innerPlans(folderId);
+		const plans = inner.filter(plan => plan.parentPlanId === null).length;
+		return {plans, subplans: inner.length - plans, folders: PlanStoreTree.collectDescendantIds(folderId, this.folders()).length};
 	}
 
 	/** Tree order, which batch recalculation relies on. */
@@ -504,12 +891,14 @@ export class PlanManager extends SyncableService<PlanStore>
 
 	public setActivePlan(id: string): void
 	{
+		this.storeFollowedDefaults(id, null);
 		this.activePlanIdSignal.set(id);
 		this.activeFolderIdSignal.set(null);
 	}
 
 	public setActiveFolder(id: string | null): void
 	{
+		this.storeFollowedDefaults(null, id);
 		this.activeFolderIdSignal.set(id);
 		this.activePlanIdSignal.set(null);
 	}
@@ -640,8 +1029,31 @@ export class PlanManager extends SyncableService<PlanStore>
 			graph,
 			metadata: graphDirty === undefined
 				? p.metadata
-				: {...p.metadata, graphDirty, recalculationNeeded: graphDirty ? p.metadata.recalculationNeeded : undefined},
+				: {
+					...p.metadata,
+					graphDirty,
+					recalculationNeeded: graphDirty ? p.metadata.recalculationNeeded : undefined,
+					calculationFailure: graphDirty ? p.metadata.calculationFailure : undefined,
+				},
 		}));
+	}
+
+	/** Undefined clears it. The graph stays: it is the last result that worked. */
+	public setCalculationFailure(planId: string, failure: CalculationFailure | undefined): void
+	{
+		this.changePlan(planId, p => ({...p, metadata: {...p.metadata, calculationFailure: failure}}));
+	}
+
+	/** Plan history: request, settings, graph and state go back in one write, so nothing sees them disagree. */
+	public restoreState(planId: string, state: {requests: ProductionRequest[]; inputs: PlanInput[]; settings: PlanSettings; graph: Graph | null; metadata: PlanMetadata}): void
+	{
+		if (this.isReadOnlyPlan(planId)) return;
+		this.mutate(store => PlanStoreTree.pushParentSettings({
+			...store,
+			plans: store.plans.map(p => p.id === planId
+				? {...p, requests: state.requests, inputs: state.inputs, settings: state.settings, graph: state.graph, metadata: state.metadata}
+				: p),
+		}, planId));
 	}
 
 	/** One write, so watchers see a resized plan's graph, requests and inputs change together. */
@@ -933,19 +1345,89 @@ export class PlanManager extends SyncableService<PlanStore>
 		return plan;
 	}
 
+	/** A new plan's settings: the user's plan defaults plus the map's limits. */
 	public defaultSettings(): PlanSettings
 	{
 		// Water stays unlimited: its extractors need no node.
 		const worldLimits = this.versionManager.activeVersionData()?.worldLimits ?? null;
 		if (worldLimits === null) {
-			return {calculationMode: 'automatic'};
+			return this.seedDefaults({calculationMode: 'automatic'});
 		}
 		const limits = {...worldLimits};
 		delete limits[SpecialClasses.WaterItem];
-		return {
+		return this.seedDefaults({
 			calculationMode: 'automatic',
 			...(Object.keys(limits).length > 0 ? {resourceLimits: limits} : {}),
+		});
+	}
+
+	private seedDefaults(settings: PlanSettings): PlanSettings
+	{
+		return this.defaultsSeeder.seed(settings, this.versionManager.activeVersionData());
+	}
+
+	/**
+	 * Plans and folders made before plan defaults were copied into new plans followed the owner's defaults live. When
+	 * the owner opens one, the defaults it follows are stored into it (and into what shares its settings: subplans,
+	 * folders with their own settings above it and the plans a folder fixes settings for), so nothing visible changes
+	 * and it stops moving when a default changes. Shared and device plans are not the user's to change.
+	 */
+	private storeFollowedDefaults(planId: string | null, folderId: string | null): void
+	{
+		const store = this.data();
+		const plan = planId === null ? undefined : store.plans.find(p => p.id === planId);
+		if (planId !== null && plan === undefined) {
+			return;
+		}
+		const planIds = new Set<string>();
+		const folderIds = new Set<string>();
+		if (plan !== undefined) {
+			let root = plan;
+			while (root.parentPlanId !== null && !planIds.has(root.id)) {
+				planIds.add(root.id);
+				root = store.plans.find(p => p.id === root.parentPlanId) ?? root;
+			}
+			[root.id, ...PlanStoreTree.collectDescendantPlanIds(root.id, store.plans)].forEach(id => planIds.add(id));
+		}
+		let id = plan !== undefined ? PlanStoreTree.topLevelFolderIdOf(plan, store.plans) : folderId;
+		const seen = new Set<string>();
+		while (id !== null && !seen.has(id)) {
+			seen.add(id);
+			const folder = store.folders.find(f => f.id === id);
+			if (folder === undefined) {
+				break;
+			}
+			if (folder.settings !== null) {
+				folderIds.add(folder.id);
+				if (folder.fixedGroups.length > 0) {
+					const inside = new Set([folder.id, ...PlanStoreTree.collectDescendantIds(folder.id, store.folders)]);
+					store.plans
+						.filter(p => inside.has(PlanStoreTree.topLevelFolderIdOf(p, store.plans) ?? ''))
+						.forEach(p => planIds.add(p.id));
+				}
+			}
+			id = folder.parentId;
+		}
+		const data = this.versionManager.activeVersionData();
+		let changed = false;
+		const seedPlan = (p: Plan): Plan => {
+			if (!planIds.has(p.id)) return p;
+			const settings = this.defaultsSeeder.seed(p.settings, data);
+			if (settings === p.settings) return p;
+			changed = true;
+			return {...p, settings};
 		};
+		const seedFolder = (f: Folder): Folder => {
+			if (!folderIds.has(f.id) || f.settings === null) return f;
+			const settings = this.defaultsSeeder.seed(f.settings, data);
+			if (settings === f.settings) return f;
+			changed = true;
+			return {...f, settings};
+		};
+		const next: PlanStore = {...store, plans: store.plans.map(seedPlan), folders: store.folders.map(seedFolder)};
+		if (changed) {
+			this.mutate(() => next);
+		}
 	}
 
 }

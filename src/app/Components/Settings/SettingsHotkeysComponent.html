@@ -1,5 +1,10 @@
 <settings-section [resetCategories]="['hotkeys']" helpTopic="settings.hotkeys" title="Hotkeys" [icon]="sectionIcon" description="Keyboard shortcuts for the planner and the rest of the tools.">
-	<info-note>Click a field and press the keys you want. Keys do nothing while you are typing in a text box.</info-note>
+	<info-note>
+		Click a field and press the keys you want. Keys do nothing while you are typing in a text box.
+		@if (!platform.desktop) {
+			Some keys, like Ctrl+N, Ctrl+T and Ctrl+W, belong to the browser and never reach this page.
+		}
+	</info-note>
 
 	<div class="hotkey-search">
 		<span class="text-search">
@@ -55,6 +60,9 @@
 					}
 					@if (conflictingWith(definition.action); as clashing) {
 						<span class="hotkey-warning">Also used by: {{ clashing }}</span>
+					}
+					@if (isBrowserReserved(definition.action)) {
+						<span class="hotkey-warning">The browser keeps this key for itself, so it won't work here. Pick another one.</span>
 					}
 				</span>
 				<hotkey-input

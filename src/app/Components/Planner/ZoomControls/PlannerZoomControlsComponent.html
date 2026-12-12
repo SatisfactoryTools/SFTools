@@ -1,15 +1,20 @@
-<button class="zb" type="button" [tooltip]="'Undo' + hotkeys.suffix('planner.undo')" placement="right" [disabled]="!history.canUndo()" (click)="undo()"><fa-icon [icon]="faArrowRotateLeft"></fa-icon></button>
-<button class="zb" type="button" [tooltip]="'Redo' + hotkeys.suffix('planner.redo')" placement="right" [disabled]="!history.canRedo()" (click)="redo()"><fa-icon [icon]="faArrowRotateRight"></fa-icon></button>
+<button class="zb" type="button" [tooltip]="'Undo' + hotkeys.suffix('planner.undo')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.undo')" placement="right" [disabled]="!history.canUndo()" (click)="undo()"><fa-icon [icon]="faArrowRotateLeft"></fa-icon></button>
+<button class="zb" type="button" [tooltip]="'Redo' + hotkeys.suffix('planner.redo')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.redo')" placement="right" [disabled]="!history.canRedo()" (click)="redo()"><fa-icon [icon]="faArrowRotateRight"></fa-icon></button>
 <button
 	class="zb"
 	type="button"
 	[class.zb-on]="layoutLock.locked()"
 	[attr.aria-pressed]="layoutLock.locked()"
-	[tooltip]="(layoutLock.locked() ? 'Unfreeze the layout: nodes and connections can be moved again' : 'Freeze the layout: nodes and connections cannot be moved') + hotkeys.suffix('planner.lockLayout')"
+	[tooltip]="(layoutLock.locked() ? 'Unfreeze the layout: nodes and connections can be moved again' : 'Freeze the layout: nodes and connections cannot be moved') + hotkeys.suffix('planner.lockLayout')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.lockLayout')"
 	placement="right"
 	(click)="layoutLock.toggle()"
 ><span class="lock-icon"><fa-icon [icon]="faUpDownLeftRight"></fa-icon>@if (layoutLock.locked()) {<fa-icon class="lock-badge" [icon]="faSnowflake"></fa-icon>}</span></button>
-<button class="zb" type="button" [tooltip]="'Zoom in' + hotkeys.suffix('planner.zoomIn')" placement="right" (click)="zoomIn()"><fa-icon [icon]="faPlus"></fa-icon></button>
-<button class="zb" type="button" [tooltip]="'Zoom out' + hotkeys.suffix('planner.zoomOut')" placement="right" (click)="zoomOut()"><fa-icon [icon]="faMinus"></fa-icon></button>
-<button class="zb" type="button" [tooltip]="'Zoom to fit' + hotkeys.suffix('planner.zoomFit')" placement="right" (click)="zoomFit()"><fa-icon [icon]="faExpand"></fa-icon></button>
-<button class="zb" type="button" [tooltip]="'Export as image' + hotkeys.suffix('planner.export')" placement="right" (click)="exportImage()"><fa-icon [icon]="faImage"></fa-icon></button>
+<button class="zb" type="button" [tooltip]="'Zoom in' + hotkeys.suffix('planner.zoomIn')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.zoomIn')" placement="right" (click)="zoomIn()"><fa-icon [icon]="faPlus"></fa-icon></button>
+<button class="zb" type="button" [tooltip]="'Zoom out' + hotkeys.suffix('planner.zoomOut')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.zoomOut')" placement="right" (click)="zoomOut()"><fa-icon [icon]="faMinus"></fa-icon></button>
+<button class="zb" type="button" [tooltip]="'Zoom to fit' + hotkeys.suffix('planner.zoomFit')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.zoomFit')" placement="right" (click)="zoomFit()"><fa-icon [icon]="faExpand"></fa-icon></button>
+@if (plannerGraph.simplified()) {
+	<span class="zb zb-marker" tabindex="0" [tooltip]="simplifiedTooltip" placement="right" [attr.aria-label]="simplifiedLabel()"><fa-icon [icon]="faEyeLowVision"></fa-icon></span>
+}
+<button class="zb" type="button" [class.zb-on]="findNode.open()" [attr.aria-pressed]="findNode.open()" [tooltip]="'Find a node' + hotkeys.suffix('graph.findNode')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('graph.findNode')" placement="right" (click)="findNode.requestToggle()"><fa-icon [icon]="faMagnifyingGlass"></fa-icon></button>
+<ng-template #simplifiedTooltip>Simplified view below {{ plannerGraph.simplifiedBelowPercent() }}% zoom<br>Zoom in for details<br>Settings → Graph</ng-template>
+<button class="zb" type="button" [tooltip]="'Export as image' + hotkeys.suffix('planner.export')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.export')" placement="right" (click)="exportImage()"><fa-icon [icon]="faImage"></fa-icon></button>

@@ -2,7 +2,7 @@
 
 	<div class="card">
 		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
-			<game-icon [hash]="item?.icon ?? null" [size]="20" [alt]="itemName"></game-icon>
+			<game-icon [hash]="item?.icon ?? null" [size]="20"></game-icon>
 			<span class="fw-semibold flex-grow-1 text-truncate" [title]="itemName">{{ itemName }}</span>
 			<span class="badge text-bg-secondary">Connection</span>
 			<button
@@ -33,12 +33,11 @@
 				<div class="input-group input-group-sm">
 					<input
 						id="edge-amount"
-						type="number"
+						numberInput
 						class="form-control form-control-sm bg-dark text-light border-secondary"
 						[(ngModel)]="amount"
 						(ngModelChange)="onAmountChange()"
 						min="0"
-						step="any"
 					>
 					@if (unit; as unitLabel) {
 						<span class="input-group-text bg-dark text-secondary border-secondary">{{ unitLabel }}</span>

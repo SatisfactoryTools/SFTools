@@ -35,6 +35,18 @@ export class HotkeyFormatter
 		return parts.join('+');
 	}
 
+	public aria(binding: HotkeyBinding): string
+	{
+		const parts: string[] = [];
+		if (binding.ctrl) parts.push('Control');
+		if (binding.alt) parts.push('Alt');
+		if (this.usesShift(binding.key) && binding.shift) parts.push('Shift');
+		if (binding.meta) parts.push('Meta');
+		const key = this.normalizeKey(binding.key);
+		parts.push(key === ' ' ? 'Space' : key === '+' ? 'Plus' : key.length === 1 ? key.toUpperCase() : key);
+		return parts.join('+');
+	}
+
 	public fromEvent(event: KeyboardEvent): HotkeyBinding | null
 	{
 		// Chrome's autofill dispatches keydown events without a key.

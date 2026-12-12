@@ -11,6 +11,23 @@
 		></clock-speed-input>
 	</div>
 
+	<section class="border-top border-bottom border-secondary py-2" aria-labelledby="machine-groups-heading">
+		<label class="d-block fw-semibold" id="machine-groups-heading" for="default-grouping-mode">Machine groups</label>
+		<div class="form-text mt-0 mb-2">Used for new machines, calculated or added by hand.</div>
+		<select
+			id="default-grouping-mode"
+			class="form-select form-select-sm w-auto bg-dark text-light border-secondary"
+			[ngModel]="groupingMode"
+			(ngModelChange)="setGroupingMode($event)"
+		>
+			<option value="underclock-last">Underclock the last machine</option>
+			<option value="overclock-last">Overclock the last machine</option>
+			<option value="clock-equally">Same clock for all</option>
+			<option value="no-clocking">Whole machines only</option>
+		</select>
+		<div class="form-text mt-1">How a node splits its work between machines. Nodes you already have keep their own.</div>
+	</section>
+
 	<clock-override-card
 		heading="Per machine type"
 		noun="machine"

@@ -4,6 +4,7 @@ import {Subscription} from 'rxjs';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faLink, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
@@ -23,7 +24,7 @@ import {SettingsGroupLocks} from '@src/Model/Planner/SettingsGroupLocks';
 	selector: 'calculator-input-tab',
 	templateUrl: './CalculatorInputTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, FaIconComponent, ItemPickerComponent, InfoNoteComponent, AppTooltipDirective],
+	imports: [NumberInputDirective, FormsModule, FaIconComponent, ItemPickerComponent, InfoNoteComponent, AppTooltipDirective],
 })
 export class CalculatorInputTabComponent implements OnDestroy
 {

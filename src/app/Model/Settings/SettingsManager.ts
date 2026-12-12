@@ -55,7 +55,7 @@ export class SettingsManager extends SyncableService<Settings>
 			notifications,
 			desktop !== null,
 			'Settings',
-			'Could not save your settings to your account. They work here, but are lost when you close the page.',
+			'Could not save your settings to your account. We will keep trying while this page is open.',
 		);
 		// The desktop app keeps the account's settings while offline.
 		const remoteBackend = offlineMirrors.wrap(apiBackend, apiBackend, 'settings', new PreferLocalOfflineMerger<Settings>(), 'settings');

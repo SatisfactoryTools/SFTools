@@ -49,7 +49,7 @@
 									class="text-secondary"
 									[class.invisible]="row.materials.length === 0"
 								></fa-icon>
-								<game-icon [hash]="row.icon" [size]="20" [alt]="row.name"></game-icon>
+								<game-icon [hash]="row.icon" [size]="20"></game-icon>
 								<span>
 									@if (row.kind === 'subplan') {
 										<span class="text-secondary">Subplan:</span>
@@ -69,7 +69,7 @@
 							<tr class="stack-sub">
 								<td class="ps-4 stack-grow">
 									<span class="d-inline-flex align-items-center gap-1">
-										<game-icon [hash]="material.item.icon" [size]="18" [alt]="material.item.name"></game-icon>
+										<game-icon [hash]="material.item.icon" [size]="18"></game-icon>
 										{{ material.item.name }}<mod-label class="ms-1" [mod]="material.item.mod"/>
 									</span>
 								</td>
@@ -100,7 +100,7 @@
 					<tr>
 						<td>
 							<span class="d-inline-flex align-items-center gap-1">
-								<game-icon [hash]="material.item.icon" [size]="18" [alt]="material.item.name"></game-icon>
+								<game-icon [hash]="material.item.icon" [size]="18"></game-icon>
 								{{ material.item.name }}<mod-label class="ms-1" [mod]="material.item.mod"/>
 							</span>
 						</td>

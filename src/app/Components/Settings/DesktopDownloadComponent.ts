@@ -42,7 +42,7 @@ import {VisitorPlatformService} from '@src/Model/Desktop/VisitorPlatformService'
 			align-items: center;
 			justify-content: center;
 			font-size: 1.75rem;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		.download-body {
 			flex: 1 1 14rem;
@@ -71,7 +71,7 @@ import {VisitorPlatformService} from '@src/Model/Desktop/VisitorPlatformService'
 		.download-meta,
 		.download-note {
 			font-size: 0.875rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.download-buttons {
 			display: flex;

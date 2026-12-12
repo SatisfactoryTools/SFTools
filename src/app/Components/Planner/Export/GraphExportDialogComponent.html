@@ -14,6 +14,9 @@
 			} @else if (snapshot() === null && error() === null) {
 				<info-note kind="info">The graph is empty. There is nothing to export.</info-note>
 			} @else if (snapshot(); as snapshot) {
+				@if (failed()) {
+					<info-note kind="warning" class="mb-3">This plan's last calculation failed. The image shows the last result that worked.</info-note>
+				}
 
 				<div class="mb-3">
 					<div class="fw-semibold mb-1">Format</div>

@@ -24,7 +24,7 @@ export class SettingsFieldLabels
 		showFluidUnit: {label: 'Show fluid m³ unit', format: SettingsFieldLabels.yesNo},
 	};
 
-	public static readonly GRAPH: Record<Exclude<keyof GraphSettings, 'nodeAccentColors'>, SettingsFieldLabel> = {
+	public static readonly GRAPH: Record<Exclude<keyof GraphSettings, 'nodeAccentColors' | 'nodeColorsVersion'>, SettingsFieldLabel> = {
 		sloopGlow: {label: 'Sloop glow', format: SettingsFieldLabels.yesNo},
 		simplifyWhenZoomedOut: {label: 'Simplify the graph when zoomed out', format: SettingsFieldLabels.yesNo},
 		showEdgeItemIcons: {label: 'Item icons on connections', format: SettingsFieldLabels.yesNo},
@@ -112,7 +112,7 @@ export class SettingsFieldLabels
 		generator: 'Generator colour',
 		augmenter: 'Alien power augmenter colour',
 		sink: 'Sink colour',
-		mine: 'Mine colour',
+		mine: 'Resource colour',
 		input: 'Input colour',
 		product: 'Product colour',
 		byproduct: 'Byproduct colour',

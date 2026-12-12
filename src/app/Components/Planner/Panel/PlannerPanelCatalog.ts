@@ -1,4 +1,4 @@
-import {faBook, faChartPie, faCircleQuestion, faCrosshairs, faDiagramProject, faFolderTree, faListCheck, faMap} from '@fortawesome/free-solid-svg-icons';
+import {faBook, faChartPie, faCircleQuestion, faCrosshairs, faFolderTree, faListCheck, faMap} from '@fortawesome/free-solid-svg-icons';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {CalculatorComponent} from '@src/Components/Planner/Panels/Calculator/CalculatorComponent';
 import {PlannerCodexComponent} from '@src/Components/Planner/Panels/Codex/PlannerCodexComponent';
@@ -7,7 +7,6 @@ import {PlannerInspectorComponent} from '@src/Components/Planner/Panels/Inspecto
 import {PlannerMapComponent} from '@src/Components/Planner/Panels/Map/PlannerMapComponent';
 import {PlannerResultsComponent} from '@src/Components/Planner/Panels/Results/PlannerResultsComponent';
 import {PlannerPlansComponent} from '@src/Components/Planner/Panels/Plans/PlannerPlansComponent';
-import {PlannerSettingsComponent} from '@src/Components/Planner/Panels/Settings/PlannerSettingsComponent';
 
 /** Every panel the planner offers, in rail order. */
 export class PlannerPanelCatalog
@@ -15,6 +14,9 @@ export class PlannerPanelCatalog
 
 	/** Still "overview", the id it had before Power, Items and Build cost moved in, so saved layouts keep its place. */
 	public static readonly RESULTS = 'overview';
+
+	/** The former "Plan layout" panel, now the Rearrange ▾ options in the Production request panel. */
+	public static readonly LAYOUT_OPTIONS = 'settings';
 
 	public static readonly PANELS: readonly PanelDefinition[] = [
 		{
@@ -56,15 +58,6 @@ export class PlannerPanelCatalog
 			defaultSide: 'right',
 		},
 		{
-			id: 'settings',
-			helpTopic: 'panel.settings',
-			hotkey: 'panel.plannerSettings',
-			label: 'Plan layout',
-			icon: faDiagramProject,
-			component: PlannerSettingsComponent,
-			defaultSide: 'right',
-		},
-		{
 			id: 'codex',
 			helpTopic: 'panel.codex',
 			hotkey: 'panel.codex',
@@ -72,7 +65,6 @@ export class PlannerPanelCatalog
 			icon: faBook,
 			component: PlannerCodexComponent,
 			defaultSide: 'right',
-			defaultFloating: true,
 			defaultFloatWidth: 500,
 			defaultFloatHeight: 400,
 		},
@@ -84,7 +76,6 @@ export class PlannerPanelCatalog
 			icon: faCircleQuestion,
 			component: PlannerHelpComponent,
 			defaultSide: 'right',
-			defaultFloating: true,
 			defaultFloatWidth: 500,
 			defaultFloatHeight: 400,
 		},

@@ -22,15 +22,31 @@ export class SaveSettingsMapper
 		});
 
 		// The recipe manager already lists what the schematics unlocked, but a save may carry only one of the two managers.
+		const schematics = new Set<string>();
 		unlocks.schematics.forEach(className => {
-			const schematic = data.searchSchematicByClassName(className);
-			if (!schematic) {
+			if (data.searchSchematicByClassName(className)) {
+				schematics.add(className);
+			} else {
 				unknownEntries++;
-				return;
 			}
-			schematic.unlock.recipes.forEach(recipe => unlockedRecipes.add(recipe.className));
 		});
+		this.recipesOfSchematics(schematics, data).forEach(className => unlockedRecipes.add(className));
 
+		return this.mapUnlocked(unlockedRecipes, data, unlocks.sessionName, unknownEntries);
+	}
+
+	public recipesOfSchematics(schematics: ReadonlySet<string>, data: Data): Set<string>
+	{
+		const recipes = new Set<string>();
+		schematics.forEach(className => {
+			data.searchSchematicByClassName(className)?.unlock.recipes.forEach(recipe => recipes.add(recipe.className));
+		});
+		return recipes;
+	}
+
+	/** Shared by the save file and the tier choice, so both turn unlocks into the same recipes, machines and fuels. */
+	public mapUnlocked(unlockedRecipes: ReadonlySet<string>, data: Data, sessionName: string | null = null, unknownEntries = 0): SaveSettingsMapResult
+	{
 		const machines = data.getProductionMachines();
 		const disabledMachines = machines
 			.filter(machine => !this.isBuildingUnlocked(machine, data, unlockedRecipes))
@@ -63,7 +79,7 @@ export class SaveSettingsMapper
 			disabledMachines: disabledMachines.length > 0 ? disabledMachines : undefined,
 			enabledFuels: Object.keys(enabledFuels).length > 0 ? enabledFuels : undefined,
 			summary: {
-				sessionName: unlocks.sessionName,
+				sessionName,
 				machinesEnabled: machines.length - disabledMachines.length,
 				machinesTotal: machines.length,
 				recipesEnabled: enabledRecipes.length,
@@ -76,13 +92,13 @@ export class SaveSettingsMapper
 	}
 
 	/** A building whose build recipe is missing from the dataset cannot be checked - treat it as unlocked. */
-	private isBuildingUnlocked(building: Building, data: Data, unlockedRecipes: Set<string>): boolean
+	private isBuildingUnlocked(building: Building, data: Data, unlockedRecipes: ReadonlySet<string>): boolean
 	{
 		const buildRecipe = data.searchBuildRecipeForBuilding(building.className);
 		return buildRecipe === undefined || unlockedRecipes.has(buildRecipe.className);
 	}
 
-	private resolveSourceableItems(data: Data, unlockedRecipes: Set<string>): Set<string>
+	private resolveSourceableItems(data: Data, unlockedRecipes: ReadonlySet<string>): Set<string>
 	{
 		const sourceable = new Set<string>(data.resources);
 		data.getRecipesForMachines().forEach(recipe => {

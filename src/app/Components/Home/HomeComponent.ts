@@ -1,11 +1,10 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faBookOpen, faCircleInfo, faCircleQuestion, faDesktop, faDiagramProject, faHeart, faMap, faPlay, faPlus, faPuzzlePiece, faRightFromBracket, faSliders} from '@fortawesome/free-solid-svg-icons';
-import {ServerStatusLinkComponent} from '@src/Components/Common/ServerStatusLinkComponent';
+import {faBookOpen, faCircleInfo, faCircleQuestion, faDesktop, faDiagramProject, faFileImport, faHeart, faMap, faPlay, faPlus, faPuzzlePiece, faRightFromBracket, faSliders} from '@fortawesome/free-solid-svg-icons';
+import {ServerUnreachableComponent} from '@src/Components/Common/ServerUnreachableComponent';
 import {OAuthProviderButtonsComponent} from '@src/Components/Auth/OAuthProviderButtonsComponent';
 import {SupporterTickerComponent} from '@src/Components/Supporters/SupporterTickerComponent';
-import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {FeatureCardComponent} from '@src/Components/Common/FeatureCardComponent';
 import {FeatureCardItem} from '@src/Components/Common/FeatureCardItem';
 import {VersionCardComponent} from '@src/Components/Home/VersionCardComponent';
@@ -29,7 +28,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 @Component({
 	templateUrl: './HomeComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, InfoNoteComponent, HelpButtonComponent, SupporterTickerComponent, VersionCardComponent, FeatureCardComponent, ServerStatusLinkComponent],
+	imports: [RouterLink, FaIconComponent, OAuthProviderButtonsComponent, HelpButtonComponent, SupporterTickerComponent, VersionCardComponent, FeatureCardComponent, ServerUnreachableComponent],
 	styles: [`
 		:host {
 			display: block;
@@ -144,7 +143,6 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 		.hero-sub {
 			display: block;
 			font-size: 0.75rem;
-			opacity: 0.8;
 			font-weight: 400;
 		}
 		.hero-links {
@@ -172,7 +170,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 			background: rgba(var(--bs-primary-rgb), 0.15);
 		}
 		.hero-links fa-icon {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		.hero-cta {
 			display: grid;
@@ -221,10 +219,6 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 		.hero-donate a:hover {
 			text-decoration: underline;
 		}
-		.side-note {
-			font-size: 0.8rem;
-		}
-
 		.side-card {
 			box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.35);
 		}
@@ -293,7 +287,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 			gap: 0.75rem 1rem;
 		}
 		.mods-strip-icon {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			font-size: 1.4rem;
 		}
 		.mods-strip-text {
@@ -306,7 +300,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 		}
 		.mods-strip-lead {
 			font-size: 0.875rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.mods-strip-actions {
 			display: flex;
@@ -341,7 +335,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 		}
 		.mod-chip-more {
 			padding-left: 0.6rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.mod-chip:hover {
 			background: rgba(var(--bs-primary-rgb), 0.12);
@@ -390,7 +384,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 			font-weight: 600;
 			text-transform: uppercase;
 			letter-spacing: 0.04em;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			margin-bottom: 0.35rem;
 		}
 		.map-topics {
@@ -441,7 +435,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 		.section-head p {
 			margin: 0;
 			font-size: 0.9rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		.version-grid {
 			display: grid;
@@ -459,7 +453,7 @@ import {HelpButtonComponent} from '@src/Components/Help/HelpButtonComponent';
 			background: transparent;
 			border: 1px dashed #4e5d6c;
 			border-left-color: var(--bs-primary);
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			text-decoration: none;
 			transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 		}
@@ -488,6 +482,7 @@ export class HomeComponent
 	public readonly faPuzzlePiece = faPuzzlePiece;
 	public readonly faPlus = faPlus;
 	public readonly faMap = faMap;
+	public readonly faFileImport = faFileImport;
 	public readonly faSliders = faSliders;
 	public readonly faCircleInfo = faCircleInfo;
 	public readonly faCircleQuestion = faCircleQuestion;

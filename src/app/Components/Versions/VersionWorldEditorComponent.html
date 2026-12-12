@@ -4,11 +4,11 @@
 	<div class="col-6 col-md-3">
 		<label class="form-label small mb-1">Seed</label>
 		<input
-			type="number"
+			numberInput
 			class="form-control form-control-sm bg-dark text-light border-secondary"
 			[class.is-invalid]="!world.seedValid"
 			[(ngModel)]="world.seed"
-			step="1"
+			integer
 		/>
 	</div>
 	<div class="col-6 col-md-3">
@@ -64,7 +64,7 @@
 				@for (row of world.rows; track row.className) {
 					<tr>
 						<td class="text-nowrap align-middle">
-							<game-icon [hash]="row.iconHash" [size]="18" [alt]="row.name"></game-icon>
+							<game-icon [hash]="row.iconHash" [size]="18"></game-icon>
 							{{ row.name }}
 						</td>
 						<td class="text-nowrap align-middle">
@@ -72,9 +72,9 @@
 								-
 							} @else if (world.customise) {
 								<span class="d-inline-flex align-items-center gap-1">
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.impure" (ngModelChange)="world.onCountChange(row)"/>
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.normal" (ngModelChange)="world.onCountChange(row)"/>
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.pure" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.impure" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.normal" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.nodes.pure" (ngModelChange)="world.onCountChange(row)"/>
 								</span>
 							} @else {
 								{{ world.countsText(row.nodes) }}
@@ -85,11 +85,11 @@
 								-
 							} @else if (world.customise) {
 								<span class="d-inline-flex align-items-center gap-1">
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 56px;" [(ngModel)]="row.cores" (ngModelChange)="world.onCountChange(row)" title="Well cores"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 56px;" [(ngModel)]="row.cores" (ngModelChange)="world.onCountChange(row)" title="Well cores"/>
 									<span class="text-secondary">·</span>
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.impure" (ngModelChange)="world.onCountChange(row)"/>
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.normal" (ngModelChange)="world.onCountChange(row)"/>
-									<input type="number" min="0" step="1" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.pure" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.impure" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.normal" (ngModelChange)="world.onCountChange(row)"/>
+									<input numberInput min="0" integer class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 62px;" [(ngModel)]="row.satellites.pure" (ngModelChange)="world.onCountChange(row)"/>
 								</span>
 							} @else {
 								{{ row.cores }} cores · {{ world.countsText(row.satellites) }}
@@ -99,7 +99,7 @@
 							@if (world.customise) {
 								<div class="d-inline-flex flex-column align-items-end">
 									<div class="input-group input-group-sm" style="width: 160px;">
-										<input type="number" min="0" step="any" class="form-control form-control-sm bg-dark text-light border-secondary text-end" [(ngModel)]="row.limit" (ngModelChange)="world.onLimitChange()"/>
+										<input numberInput min="0" class="form-control form-control-sm bg-dark text-light border-secondary text-end" [(ngModel)]="row.limit" (ngModelChange)="world.onLimitChange()"/>
 										<span class="input-group-text bg-dark text-secondary border-secondary">/min</span>
 									</div>
 									@if (!world.limitMatches(row)) {

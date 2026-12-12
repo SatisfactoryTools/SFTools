@@ -40,7 +40,7 @@
 							} @else {
 								<fa-icon [icon]="faCaretRight" class="invisible" [fixedWidth]="true"></fa-icon>
 							}
-							<plan-tree-icon [kind]="row.kind" [open]="true" [iconHash]="row.iconHash" [subplan]="row.subplan" [alt]="row.name"></plan-tree-icon>
+							<plan-tree-icon [kind]="row.kind" [open]="true" [iconHash]="row.iconHash" [subplan]="row.subplan"></plan-tree-icon>
 							<span class="import-row-label text-truncate flex-grow-1">{{ row.name }}</span>
 							@if (row.warningCount > 0) {
 								<span class="text-warning small text-nowrap">

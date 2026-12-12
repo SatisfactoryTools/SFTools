@@ -1,6 +1,7 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faChevronRight} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
@@ -26,7 +27,7 @@ import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 	selector: 'calculator-power-tab',
 	templateUrl: './CalculatorPowerTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [ModLabelComponent, CollapsibleCardComponent, FaIconComponent, GameIconComponent, InfoNoteComponent, PowerDrawComponent],
+	imports: [NumberInputDirective, ModLabelComponent, CollapsibleCardComponent, FaIconComponent, GameIconComponent, InfoNoteComponent, PowerDrawComponent],
 })
 export class CalculatorPowerTabComponent
 {
@@ -255,10 +256,12 @@ export class CalculatorPowerTabComponent
 	public get geyserCapNote(): string | null
 	{
 		const cap = this.geyserCaps.cap(this.planManager.activeSettings());
-		if (cap?.source === 'area') {
-			return 'At most the free geysers inside the plan\'s resource area.';
+		if (cap?.source !== 'area') {
+			return null;
 		}
-		return cap !== null && cap.taken > 0 ? `${cap.taken} geysers already have a generator in your game: they are left out.` : null;
+		return cap.taken > 0
+			? `At most the free geysers inside the plan's resource area. ${cap.taken} more already have a generator in your game.`
+			: 'At most the geysers inside the plan\'s resource area.';
 	}
 
 	private geothermalPowerOf(key: keyof GeothermalGenerators, count: number): PowerDraw

@@ -19,7 +19,7 @@ import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 			top: 50%;
 			transform: translateY(-50%);
 			pointer-events: none;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 		input {
 			padding-left: 1.9rem;
@@ -34,7 +34,7 @@ import {SearchKeyNavigation} from '@src/Model/Search/SearchKeyNavigation';
 			transform: translateY(-50%);
 			border: 0;
 			background: transparent;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			padding: 0 0.4rem;
 			line-height: 1;
 		}

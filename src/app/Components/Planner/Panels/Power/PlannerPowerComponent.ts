@@ -13,13 +13,14 @@ import {PowerDraw} from '@src/Model/Planner/PowerDraw';
 import {RateFormatter} from '@src/Model/RateFormatter';
 import {PlanResultHintComponent} from '@src/Components/Planner/Panels/ResultHint/PlanResultHintComponent';
 import {TextMatcher} from '@src/Model/Search/TextMatcher';
+import {PowerNeededNoteComponent} from '@src/Components/Planner/Panels/Power/PowerNeededNoteComponent';
 import {ModLabelComponent} from '@src/Components/Mods/ModLabelComponent';
 
 @Component({
 	selector: 'planner-power',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerPowerComponent.html',
-	imports: [ModLabelComponent, FaIconComponent, GameIconComponent, PlanResultHintComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
+	imports: [PowerNeededNoteComponent, ModLabelComponent, FaIconComponent, GameIconComponent, PlanResultHintComponent, PowerDrawComponent, GoToNodeButtonComponent, BuiltMarkComponent],
 })
 export class PlannerPowerComponent
 {
@@ -45,6 +46,10 @@ export class PlannerPowerComponent
 		this.filterRows(this.breakdown().rows, this.searchTerm().trim().toLowerCase()));
 
 	public readonly hasRows = computed(() => this.breakdown().rows.length > 0);
+
+	public readonly showPowerNeeded = computed(() => !this.isFolderView()
+		&& this.rateFormatter.isZero(this.breakdown().production)
+		&& !this.rateFormatter.isZero(this.breakdown().consumption.average));
 
 	public constructor(
 		private readonly planManager: PlanManager,

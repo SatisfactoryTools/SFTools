@@ -33,22 +33,22 @@
 				@case ('recipe') {
 					<div>
 						<label class="form-label small mb-1">Recipe</label>
-						<item-picker [options]="recipeOptions" [value]="recipeClassName" placeholder="- select a recipe -" (valueChange)="recipeClassName = $event"></item-picker>
+						<item-picker #mainPicker [options]="recipeOptions" [value]="recipeClassName" placeholder="- select a recipe -" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="recipeClassName = $event" (enterPick)="onMainEnterPick()"></item-picker>
 					</div>
 				}
 				@case ('generator') {
 					<div>
 						<label class="form-label small mb-1">Generator</label>
-						<item-picker [options]="generatorOptions" [value]="generatorClassName" placeholder="- select a generator -" (valueChange)="onGeneratorChange($event)"></item-picker>
+						<item-picker #mainPicker [options]="generatorOptions" [value]="generatorClassName" placeholder="- select a generator -" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="onGeneratorChange($event)" (enterPick)="onMainEnterPick()"></item-picker>
 					</div>
 					@if (generatorClassName) {
 						<div>
 							<label class="form-label small mb-1">Fuel</label>
-							<item-picker [options]="fuelOptions" [value]="fuelItemClassName" placeholder="- select a fuel -" (valueChange)="onFuelChange($event)"></item-picker>
+							<item-picker #fuelPicker [options]="fuelOptions" [value]="fuelItemClassName" placeholder="- select a fuel -" (valueChange)="onFuelChange($event)" (enterPick)="focusAmount()"></item-picker>
 						</div>
 						<div>
 							<label class="form-label small mb-1">{{ amountLabel }}</label>
-							<input type="number" min="0" step="any" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
+							<input #amountInput numberInput min="0" [attr.aria-label]="amountLabel" (keydown.enter)="submit()" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
 						</div>
 					}
 				}
@@ -61,13 +61,13 @@
 								<span>{{ filterItem?.name ?? connectFilter.itemClassName }}</span>
 							</div>
 						} @else {
-							<item-picker [options]="itemOptions" [value]="itemClassName" placeholder="- select an item -" (valueChange)="itemClassName = $event"></item-picker>
+							<item-picker #mainPicker [options]="itemOptions" [value]="itemClassName" placeholder="- select an item -" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="itemClassName = $event" (enterPick)="onMainEnterPick()"></item-picker>
 						}
 					</div>
 					@if (itemClassName) {
 						<div>
 							<label class="form-label small mb-1">{{ amountLabel }}</label>
-							<input type="number" min="0" step="any" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
+							<input #amountInput numberInput min="0" [attr.aria-label]="amountLabel" (keydown.enter)="submit()" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
 						</div>
 					}
 				}

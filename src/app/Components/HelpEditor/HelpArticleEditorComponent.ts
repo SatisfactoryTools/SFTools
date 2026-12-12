@@ -3,6 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faTrash, faUpRightFromSquare} from '@fortawesome/free-solid-svg-icons';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
 import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
@@ -35,7 +36,7 @@ import {Plural} from '@src/Model/Plural';
 	changeDetection: ChangeDetectionStrategy.Eager,
 	// The preview renders article links, which need a HelpNavigation host; here they lead to the fullscreen reader.
 	providers: [{provide: HelpNavigation, useClass: PageHelpNavigation}],
-	imports: [
+	imports: [NumberInputDirective, 
 		FormsModule,
 		RouterLink,
 		FaIconComponent,

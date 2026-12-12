@@ -111,6 +111,12 @@ export class PlanExportDialogComponent implements OnInit
 		return this.rows().filter(row => visible.has(row.id));
 	});
 
+	public readonly failedCount: Signal<number> = computed(() => {
+		const selected = this.selectedPlansSignal();
+		const plans = this.request.source === 'local' ? this.planManager.localPlans() : this.planManager.plans();
+		return plans.filter(plan => selected.has(plan.id) && plan.metadata.calculationFailure !== undefined).length;
+	});
+
 	public readonly suggestedName: Signal<string> = computed(() => {
 		const names = this.treeBuilder.rootEntries(this.tree().entries, this.selection())
 			.map(entry => 'folder' in entry ? entry.folder.name : this.planNames.displayName(entry.plan));

@@ -13,6 +13,9 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 			vertical-align: top;
 			text-align: inherit;
 		}
+		.value {
+			white-space: nowrap;
+		}
 		.range {
 			display: block;
 			line-height: 1.2;

@@ -15,6 +15,12 @@ export class DesktopBridge
 	{
 	}
 
+	/** For code that runs before Angular, such as the hotkey defaults: the same check connect() makes. */
+	public static detected(): boolean
+	{
+		return typeof window !== 'undefined' && (window as unknown as {__TAURI__?: TauriGlobal}).__TAURI__ !== undefined;
+	}
+
 	public static async connect(apiUrl: string): Promise<DesktopBridge | null>
 	{
 		const tauri = (window as unknown as {__TAURI__?: TauriGlobal}).__TAURI__;

@@ -1,6 +1,7 @@
 import {NgTemplateOutlet} from '@angular/common';
 import {Component, ChangeDetectionStrategy, Input, OnChanges} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {ModImageFieldComponent} from '@src/Components/ModEditor/ModImageFieldComponent';
 import {ColorSchema} from '@src/Model/API/Schema/Data/Parts/ColorSchema';
 import {FuelSchema} from '@src/Model/API/Schema/Data/Parts/FuelSchema';
@@ -12,7 +13,7 @@ import {ModFieldDescriptor} from '@src/Model/ModEditor/ModFieldDescriptor';
 	selector: 'mod-entry-form',
 	templateUrl: './ModEntryFormComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, NgTemplateOutlet, ModImageFieldComponent],
+	imports: [NumberInputDirective, FormsModule, NgTemplateOutlet, ModImageFieldComponent],
 })
 export class ModEntryFormComponent implements OnChanges
 {

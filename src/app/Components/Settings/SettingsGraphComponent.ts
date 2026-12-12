@@ -66,6 +66,8 @@ import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreCompon
 		.label-box-pill.dark-text { color: #0b1520; }
 		.node-preview.dark-text { color: #0b1520; }
 		.node-preview.dark-text .group-line { color: #22303f; }
+		.node-preview.white-text,
+		.node-preview.white-text .group-line { color: #fff; }
 		.preset-list {
 			display: grid;
 			grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -134,7 +136,7 @@ export class SettingsGraphComponent
 		{key: 'generator', label: 'Generator'},
 		{key: 'augmenter', label: 'Alien power augmenter'},
 		{key: 'sink', label: 'Sink'},
-		{key: 'mine', label: 'Mine'},
+		{key: 'mine', label: 'Resource'},
 		{key: 'input', label: 'Input'},
 		{key: 'product', label: 'Product'},
 		{key: 'byproduct', label: 'Byproduct'},
@@ -328,6 +330,11 @@ export class SettingsGraphComponent
 	public get previewDarkText(): boolean
 	{
 		return NodeFillResolver.needsDarkText(this.previewFill);
+	}
+
+	public get previewWhiteText(): boolean
+	{
+		return NodeFillResolver.needsWhiteText(this.previewFill);
 	}
 
 	public setNodeColor(key: keyof NodeColors, color: string): void

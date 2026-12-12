@@ -1,8 +1,10 @@
 import {Component, ChangeDetectionStrategy, Input, computed, signal} from '@angular/core';
 import {PowerDrawComponent} from '@src/Components/Common/PowerDrawComponent';
+import {CodexNotFoundComponent} from '@src/Components/Codex/CodexNotFoundComponent';
 import {CodexDetailHeaderComponent} from '@src/Components/Codex/CodexDetailHeaderComponent';
 import {CodexRecipeListComponent} from '@src/Components/Codex/CodexRecipeListComponent';
 import {CodexSchematicListComponent} from '@src/Components/Codex/CodexSchematicListComponent';
+import {CodexUseRecipeComponent} from '@src/Components/Codex/CodexUseRecipeComponent';
 import {CodexSectionComponent} from '@src/Components/Codex/CodexSectionComponent';
 import {Recipe} from '@src/Model/Data/Entities/Recipe';
 import {Schematic} from '@src/Model/Data/Entities/Schematic';
@@ -15,6 +17,8 @@ import {PowerDraw} from '@src/Model/Planner/PowerDraw';
 	templateUrl: './CodexRecipeDetailComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [
+		CodexUseRecipeComponent,
+		CodexNotFoundComponent,
 		CodexDetailHeaderComponent,
 		CodexRecipeListComponent,
 		CodexSchematicListComponent,
@@ -25,7 +29,7 @@ import {PowerDraw} from '@src/Model/Planner/PowerDraw';
 export class CodexRecipeDetailComponent
 {
 
-	private readonly recipeClassNameSignal = signal<string | null>(null);
+	protected readonly recipeClassNameSignal = signal<string | null>(null);
 
 	@Input({required: true})
 	public set recipeClassName(value: string)

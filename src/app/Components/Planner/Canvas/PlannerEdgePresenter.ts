@@ -27,7 +27,7 @@ export class PlannerEdgePresenter
 	private static readonly LABEL_NAME_CHAR_WIDTH = 7.9;
 	private static readonly LABEL_PADDING_X = 20;
 	private static readonly LABEL_HEIGHT = 46;
-	private static readonly LABEL_FONT_SIZE = 13;
+	public static readonly LABEL_FONT_SIZE = 13;
 	private static readonly LABEL_NAME_FONT_SIZE = 14;
 	private static readonly LABEL_NAME_Y = -9;
 	private static readonly LABEL_RATE_Y = 11;

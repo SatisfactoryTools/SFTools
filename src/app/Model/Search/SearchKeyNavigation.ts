@@ -21,7 +21,7 @@ export class SearchKeyNavigation
 				return false;
 			case 'Enter':
 				event.preventDefault();
-				return list.openActive();
+				return list.openActive(event.ctrlKey || event.metaKey);
 			default:
 				return false;
 		}

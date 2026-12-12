@@ -1,0 +1,95 @@
+@if (folder(); as folder) {
+	<div class="folder-title">
+		<fa-icon [icon]="faFolderOpen" class="folder-icon"></fa-icon>
+		<span class="folder-name" [title]="folder.name">{{ folder.name }}</span>
+		<span class="text-secondary">{{ contentsText() }}</span>
+		<span class="flex-grow-1"></span>
+		<button class="btn btn-sm btn-outline-success" type="button" (click)="createPlan()"><fa-icon [icon]="faPlus"></fa-icon> New plan here</button>
+		@if (progress(); as progress) {
+			<span class="text-secondary">
+				<span class="spinner-border spinner-border-sm me-1" role="status"></span>
+				Recalculating {{ progress.done + 1 }}/{{ progress.total }}: {{ progress.currentName }}
+			</span>
+			<button class="btn btn-sm btn-danger" type="button" tooltip="Stop after the current plan" placement="bottom" aria-label="Stop recalculating" (click)="cancelRecalculation()"><fa-icon [icon]="faXmark"></fa-icon></button>
+		} @else {
+			<button
+				class="btn btn-sm"
+				[class.btn-warning]="outdatedPlans().length > 0"
+				[class.btn-outline-secondary]="outdatedPlans().length === 0"
+				type="button"
+				tooltip="Recalculate all automatic plans in this folder, in list order" placement="bottom"
+				[disabled]="plannerActions.isCalculating() || empty()"
+				(click)="recalculate()"
+			><fa-icon [icon]="faPlay"></fa-icon> Recalculate plans@if (outdatedPlans().length > 0) { ({{ outdatedPlans().length }} outdated)}</button>
+		}
+	</div>
+
+	@if (skippedOutdatedPlans().length > 0) {
+		<info-note kind="warning" class="d-block mt-2">
+			{{ skippedOutdatedPlans().length | plural: 'outdated plan is' : 'outdated plans are' }} in manual mode or edited by hand. Recalculate {{ skippedOutdatedPlans().length | pluralWord: 'it' : 'them' }} yourself.
+		</info-note>
+	}
+
+	<button type="button" class="disclosure" [attr.aria-expanded]="disclosure.open()" aria-controls="folder-settings-body" (click)="disclosure.toggle()">
+		<fa-icon [icon]="disclosure.open() ? faCaretDown : faCaretRight" [fixedWidth]="true"></fa-icon>
+		<span class="fw-semibold text-nowrap">Folder settings</span>
+		<span class="disclosure-summary text-secondary">· {{ summary() }}</span>
+	</button>
+
+	@if (disclosure.open()) {
+		<div class="disclosure-body" id="folder-settings-body">
+			@if (folder.settings === null) {
+				@if (customSettingsBlocker(); as blocker) {
+					<info-note kind="warning">{{ blocker }}</info-note>
+				} @else {
+					<div class="small text-secondary mb-2">A folder can hand its settings to the plans inside in two ways. You can mix them: pick one per tab.</div>
+					<div class="choices">
+						<div class="choice">
+							<span class="choice-title">{{ modeLabels.default }}</span>
+							<span class="choice-text">New plans made in this folder start with its settings. Each plan can still change its own. Plans already here keep theirs.</span>
+							<div><button class="btn btn-sm btn-outline-light" type="button" (click)="useDefaults()">Set defaults for new plans</button></div>
+						</div>
+						<div class="choice" [class.flash]="disclosure.highlight() === 'resources'">
+							<span class="choice-title">{{ modeLabels.fixed }}</span>
+							<span class="choice-text">Pick tabs, like Recipes, that every plan inside must use. A change there changes all plans. Resources can also be one shared pool: all plans inside draw from one shared set of limits.</span>
+							@if (fixGroupsBlocker(); as blocker) {
+								<span class="small text-warning">{{ blocker }}</span>
+							} @else {
+								<div class="d-flex flex-wrap gap-2">
+									<button class="btn btn-sm btn-outline-light" type="button" (click)="chooseShared()">Choose tabs…</button>
+									<button class="btn btn-sm btn-outline-light" type="button" [tooltip]="modeHints.pool" placement="bottom" (click)="sharePool()">Share resource limits</button>
+								</div>
+							}
+						</div>
+					</div>
+				}
+			} @else {
+				<div class="small text-secondary mb-2">For each tab: a default that new plans start with, or the same for every plan inside.</div>
+				<div class="group-rows">
+					@for (group of groups; track group) {
+						<div class="group-row">
+						<label class="small" [for]="'folder-mode-' + group">{{ groupLabel(group) }}</label>
+						<select
+							class="form-select form-select-sm bg-dark text-light border-secondary"
+							[id]="'folder-mode-' + group"
+							[class.flash]="disclosure.highlight() === group"
+							[value]="modeOf(group)"
+							(change)="onModeChange(group, $any($event.target))"
+						>
+							@for (mode of modesOf(group); track mode) {
+								<option [value]="mode" [selected]="modeOf(group) === mode" [disabled]="mode !== 'default' && fixGroupsBlocker() !== null" [title]="modeHints[mode]">{{ modeLabels[mode] }}</option>
+							}
+						</select>
+						</div>
+					}
+				</div>
+				@if (fixGroupsBlocker(); as blocker) {
+					<div class="small text-warning mt-2">{{ blocker }}</div>
+				}
+				@if (modeOf('resources') === 'pool') {
+					<div class="small text-secondary mt-2">Shared pool: all plans inside draw from one shared set of limits. Plans higher in the list get them first.</div>
+				}
+			}
+		</div>
+	}
+}

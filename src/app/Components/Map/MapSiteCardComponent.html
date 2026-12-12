@@ -44,7 +44,7 @@
 	@for (use of explanation.resources; track use.className) {
 		<div class="resource">
 			<span class="dot" [style.background]="sites.color(use.className)"></span>
-			<game-icon [hash]="iconHash(use)" [size]="18" [alt]="row(use)?.name ?? use.className"/>
+			<game-icon [hash]="iconHash(use)" [size]="18"/>
 			<span class="name">{{ row(use)?.name ?? use.className }}</span>
 			<span class="detail">{{ detail(use) }}</span>
 		</div>

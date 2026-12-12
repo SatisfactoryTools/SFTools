@@ -67,7 +67,7 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 			margin-bottom: 0.35rem;
 		}
 		.version-arrow {
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			transition: transform 0.15s, color 0.15s;
 		}
 		.version-card:hover .version-arrow {
@@ -95,7 +95,7 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 		}
 		.game-range {
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			margin: -0.15rem 0 0.4rem;
 		}
 		.last-opened {
@@ -119,7 +119,7 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 			color: #c5d0db;
 			white-space: nowrap;
 		}
-		.tag-official { background: rgba(var(--bs-primary-rgb), 0.25); color: var(--sf-primary-light); }
+		.tag-official { background: rgba(var(--bs-primary-rgb), 0.25); color: #f9caa8; }
 		.tag-experimental { background: rgba(240, 173, 78, 0.25); color: #f7d08a; }
 		.tag-ficsmas { background: rgba(217, 83, 79, 0.28); color: #f3a6a3; }
 		.tag-custom { background: rgba(91, 192, 222, 0.22); color: #a6e3f2; }
@@ -133,7 +133,7 @@ import {AppStorage} from '@src/Model/Storage/AppStorage';
 			align-items: flex-end;
 			gap: 0.1rem;
 			font-size: 0.8rem;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			white-space: nowrap;
 			text-align: right;
 		}
@@ -269,7 +269,11 @@ export class VersionCardComponent
 	/** Only removes the user's link (or localStorage entry) - the version itself is shared and keeps existing. */
 	public async remove(): Promise<void>
 	{
-		if (await this.confirmDialog.ask({message: `Remove "${this.version.name}" from your versions? Plans that use it keep working.`, confirmLabel: 'Remove', danger: true})) {
+		const plans = this.localPlanStore.countPlans(this.version.id) + (this.planCounts.countFor(this.version.id)?.planCount ?? 0);
+		const message = plans === 0
+			? `Remove "${this.version.name}" from your versions?`
+			: `Remove "${this.version.name}" from your versions? It has ${Plural.count(plans, 'plan')}. ${plans === 1 ? 'It' : 'They'} will be hidden with the version.`;
+		if (await this.confirmDialog.ask({message, confirmLabel: 'Remove', danger: true})) {
 			this.versionManager.removeCustomVersion(this.version);
 		}
 	}

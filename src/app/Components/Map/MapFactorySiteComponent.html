@@ -37,7 +37,7 @@
 			</div>
 		}
 		@case ('ready') {
-			<p class="small text-secondary mb-2">Green spots have the nodes the plan needs closest. Click the map to see which nodes a factory there would use. Node output follows the belts and pipes at the bottom of the map.</p>
+			<p class="small text-secondary mb-2">Green spots have the nodes the plan needs closest. Click the map to see which nodes a factory there would use.</p>
 		}
 	}
 
@@ -74,6 +74,10 @@
 			</div>
 		}
 	</fieldset>
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+		<span class="small text-secondary">Mined with</span>
+		<map-conveyors/>
+	</div>
 
 	@if (sites.status() === 'ready') {
 		@if (sites.result(); as result) {
@@ -90,14 +94,20 @@
 			}
 		}
 		<div class="site-label text-secondary mt-3 mb-1">Resources the plan mines</div>
+		@if (allFitOneNode(sites.rows())) {
+			<info-note class="d-block mb-2">{{ sites.rows().length === 1 ? 'One node is enough for what the plan mines' : 'One node of each resource is enough for what the plan mines' }}. A factory next to {{ sites.rows().length === 1 ? 'it' : 'them' }} needs no long belts.</info-note>
+		}
 		@for (row of sites.rows(); track row.className) {
 			<div class="site-row">
 				<span class="d-flex align-items-center gap-2" style="min-width: 0">
-					<game-icon [hash]="iconHash(row)" [size]="20" [alt]="row.name"/>
+					<game-icon [hash]="iconHash(row)" [size]="20"/>
 					<span class="text-truncate">{{ row.name }}</span>
 				</span>
 				<span class="numbers small text-end">{{ rate(row, row.demand) }}</span>
 			</div>
+			@if (fitsOneNode(row) && !allFitOneNode(sites.rows())) {
+				<div class="small text-secondary mb-1">One node is enough.</div>
+			}
 			@if (shortfall(row)) {
 				<div class="small text-warning mb-1">
 					{{ row.nodeCount === 0 ? 'No nodes to mine it from.' : 'The ' + row.nodeCount + ' nodes give only ' + rate(row, row.capacity) + '. The heatmap uses them all.' }}

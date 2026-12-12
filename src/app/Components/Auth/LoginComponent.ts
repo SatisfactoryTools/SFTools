@@ -37,6 +37,7 @@ export class LoginComponent
 	{
 		this.returnUrl = AuthReturnUrlService.sanitize(route.snapshot.queryParamMap.get('returnUrl'));
 		this.showPasswordForm = route.snapshot.queryParamMap.get('method') === 'password';
+		this.login = route.snapshot.queryParamMap.get('login') ?? '';
 	}
 
 	public submit(): void
@@ -49,7 +50,7 @@ export class LoginComponent
 				void this.router.navigateByUrl(this.returnUrl);
 			},
 			error: (err: HttpErrorResponse) => {
-				this.error = ApiErrorMessage.of(err, 'Login failed. Please try again.');
+				this.error = err.status === 401 ? 'Wrong username or password.' : ApiErrorMessage.of(err, 'Login failed. Please try again.');
 				this.loading = false;
 			},
 		});

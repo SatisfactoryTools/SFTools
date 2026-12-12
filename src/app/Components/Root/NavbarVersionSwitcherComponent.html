@@ -1,4 +1,4 @@
-<li class="nav-item dropdown" dropdown>
+<li class="nav-item dropdown" dropdown (isOpenChange)="onOpen($event)">
 	<a class="nav-link dropdown-toggle" dropdownToggle href="javascript: void(0);">
 		<fa-icon [icon]="faCodeBranch"></fa-icon>
 		@if (versionManager.activeVersion(); as version) {
@@ -15,6 +15,9 @@
 					[tooltip]="gameVersionsTooltip(version)" placement="right" container="body"
 				>
 					{{ version.name }}
+					@if (planCountText(version); as plans) {
+						<span class="text-secondary small"> · {{ plans }}</span>
+					}
 					@if (version.experimental) {
 						<span class="badge bg-warning text-dark ms-1">Experimental</span>
 					}

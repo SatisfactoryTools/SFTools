@@ -1,9 +1,14 @@
-import {Component, OnDestroy, ChangeDetectionStrategy, computed} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy, ElementRef, Injector, QueryList, ViewChildren, afterNextRender, computed} from '@angular/core';
+import {RequestRateFocus} from '@src/Components/Planner/Panels/Calculator/Tabs/Production/RequestRateFocus';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faBook, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {CodexPanelLinkDirective} from '@src/Components/Planner/CodexPanelLinkDirective';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
+import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
+import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
 import {ItemPickerOption} from '@src/Components/Common/ItemPickerOption';
@@ -23,16 +28,36 @@ import {VersionManager} from '@src/Model/Data/VersionManager';
 	selector: 'calculator-production-tab',
 	templateUrl: './CalculatorProductionTabComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, FaIconComponent, ItemPickerComponent, InfoNoteComponent],
+	styles: [`
+		.goal-cell {
+			display: flex;
+			gap: 6px;
+		}
+		.goal-select {
+			flex: 0 0 auto;
+			width: auto;
+		}
+		.goal-amount {
+			flex: 1 1 140px;
+			min-width: 0;
+		}
+		@container panel (max-width: 520px) {
+			.goal-cell { flex-wrap: wrap; }
+		}
+	`],
+	imports: [AppTooltipDirective, CodexPanelLinkDirective, FormsModule, FaIconComponent, ItemPickerComponent, InfoNoteComponent, NumberInputDirective],
 })
 export class CalculatorProductionTabComponent implements OnDestroy
 {
 
 	public readonly faXmark = faXmark;
+	public readonly faBook = faBook;
 	public readonly powerTargetClass = SpecialClasses.PowerTarget;
 	public readonly sinkPointsTargetClass = SpecialClasses.SinkPointsTarget;
 
 	public rows: ProductionRequest[] = [];
+
+	@ViewChildren(ItemPickerComponent) private pickers?: QueryList<ItemPickerComponent>;
 
 	private loadedPlanId: string | null = null;
 	private loadedRequests: string | null = null;
@@ -58,12 +83,20 @@ export class CalculatorProductionTabComponent implements OnDestroy
 		private readonly versionManager: VersionManager,
 		private readonly rateFormatter: RateFormatter,
 		private readonly makeableItems: MakeableItemsResolver,
+		private readonly calculatorTabs: CalculatorTabStateService,
+		private readonly rateFocus: RequestRateFocus,
+		private readonly host: ElementRef<HTMLElement>,
+		private readonly injector: Injector,
 	)
 	{
 		const initial = this.planManager.activePlan();
 		if (initial) {
 			this.loadedPlanId = initial.id;
 			this.loadRows(initial);
+		}
+		const focusItem = this.rateFocus.take();
+		if (focusItem !== null) {
+			this.focusRate(this.rows.findIndex(row => row.itemClassName === focusItem));
 		}
 
 		this.subscription.add(
@@ -74,6 +107,11 @@ export class CalculatorProductionTabComponent implements OnDestroy
 				this.loadRows(plan);
 			}),
 		);
+	}
+
+	public hasCodexPage(row: ProductionRequest): boolean
+	{
+		return row.itemClassName !== '' && this.versionManager.activeItem(row.itemClassName) !== null;
 	}
 
 	private loadRows(plan: Plan): void
@@ -112,11 +150,30 @@ export class CalculatorProductionTabComponent implements OnDestroy
 
 	public onItemChange(row: ProductionRequest, value: string): void
 	{
+		const picked = row.itemClassName === '' && value !== '';
 		row.itemClassName = value;
 		if (value !== this.powerTargetClass) {
 			row.powerUnit = undefined;
 		}
 		this.sync();
+		if (picked) {
+			this.focusRate(this.rows.indexOf(row));
+		}
+	}
+
+	/** Not on touch screens: the keyboard would pop up over the result that was just calculated. */
+	private focusRate(index: number): void
+	{
+		if (index < 0 || window.matchMedia('(pointer: coarse)').matches) {
+			return;
+		}
+		afterNextRender({
+			write: () => {
+				const input = this.host.nativeElement.querySelectorAll<HTMLInputElement>('input[data-rate-input]')[index];
+				input?.focus();
+				input?.select();
+			},
+		}, {injector: this.injector});
 	}
 
 	public modeOf(row: ProductionRequest): ProductionRequestMode
@@ -144,20 +201,10 @@ export class CalculatorProductionTabComponent implements OnDestroy
 		this.sync();
 	}
 
-	public powerSelectionOf(row: ProductionRequest): string
+	/** Omitting the MW default keeps requests saved before units existed byte-identical. */
+	public setPowerUnit(row: ProductionRequest, unit: PowerUnit): void
 	{
-		return this.modeOf(row) === 'maximise' ? 'maximise' : row.powerUnit ?? 'MW';
-	}
-
-	public setPowerSelection(row: ProductionRequest, selection: string): void
-	{
-		if (selection === 'maximise') {
-			this.setMode(row, 'maximise');
-			return;
-		}
-		row.mode = undefined;
-		// Omitting the MW default keeps requests saved before units existed byte-identical.
-		row.powerUnit = selection === 'MW' ? undefined : selection as PowerUnit;
+		row.powerUnit = unit === 'MW' ? undefined : unit;
 		this.sync();
 	}
 
@@ -190,6 +237,28 @@ export class CalculatorProductionTabComponent implements OnDestroy
 		}
 		const item = this.versionManager.activeItem(row.itemClassName);
 		return this.rateFormatter.rate(achieved, item);
+	}
+
+	/** Maximising against the whole map's nodes gives huge factories; the user most likely has far less. */
+	public showMapLimitsNote(): boolean
+	{
+		const settings = this.planManager.activeSettings();
+		const world = this.versionManager.activeVersionData()?.worldLimits ?? null;
+		const limits = settings?.resourceLimits;
+		if (!settings || world === null || limits === undefined || settings.resourceArea !== undefined
+			|| !this.rows.some(row => this.modeOf(row) === 'maximise' && row.itemClassName !== '')) {
+			return false;
+		}
+		const disabled = new Set(settings.disabledResources ?? []);
+		const resources = Object.keys(world).filter(className =>
+			className !== SpecialClasses.WaterItem && !disabled.has(className) && (limits[className] ?? 1) > 0);
+		return resources.length > 0
+			&& resources.every(className => limits[className] !== undefined && limits[className] >= world[className] - 1e-6);
+	}
+
+	public openResources(): void
+	{
+		this.calculatorTabs.setActiveTab('resources');
 	}
 
 	public get showSloopWarning(): boolean
@@ -233,6 +302,18 @@ export class CalculatorProductionTabComponent implements OnDestroy
 	{
 		this.rows.push(this.blankRow());
 		this.sync();
+		if (!window.matchMedia('(pointer: coarse)').matches) {
+			// After the click has finished bubbling: the menu's outside-click listener would otherwise catch this same click and close it.
+			setTimeout(() => this.pickers?.last?.open());
+			return;
+		}
+		// Touch screens get plain focus: an open search would pop up the keyboard.
+		afterNextRender({
+			write: () => {
+				const pickers = this.host.nativeElement.querySelectorAll<HTMLElement>('item-picker button[dropdowntoggle]');
+				pickers[pickers.length - 1]?.focus();
+			},
+		}, {injector: this.injector});
 	}
 
 	public removeRow(index: number): void

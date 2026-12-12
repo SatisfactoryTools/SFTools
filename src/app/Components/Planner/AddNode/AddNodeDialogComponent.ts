@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, EventEmitter, Injector, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy, afterNextRender} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {
 	faBolt,
@@ -10,6 +10,7 @@ import {
 	faTrashCan,
 } from '@fortawesome/free-solid-svg-icons';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {ModalComponent} from '@src/Components/Common/ModalComponent';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
 import {ItemPickerComponent} from '@src/Components/Common/ItemPickerComponent';
@@ -41,12 +42,12 @@ import {SinkNode} from '@src/Model/Planner/Solver/Response/SinkNode';
 	selector: 'add-node-dialog',
 	templateUrl: './AddNodeDialogComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FormsModule, FaIconComponent, GameIconComponent, ItemPickerComponent, ModalComponent],
+	imports: [NumberInputDirective, FormsModule, FaIconComponent, GameIconComponent, ItemPickerComponent, ModalComponent],
 	styles: [`
 		.add-node-dialog { width: min(560px, calc(100vw - 2rem)); max-height: 80vh; display: flex; flex-direction: column; }
 	`],
 })
-export class AddNodeDialogComponent implements OnInit
+export class AddNodeDialogComponent implements OnInit, AfterViewInit
 {
 
 	@Input() public filter: AddNodeFilter | null = null;
@@ -55,9 +56,13 @@ export class AddNodeDialogComponent implements OnInit
 	@Output() public readonly add = new EventEmitter<Node>();
 	@Output() public readonly close = new EventEmitter<void>();
 
+	@ViewChild('mainPicker') private mainPicker?: ItemPickerComponent;
+	@ViewChild('fuelPicker') private fuelPicker?: ItemPickerComponent;
+	@ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
+
 	private readonly allTypes: AddNodeTypeOption[] = [
 		{type: 'recipe', label: 'Recipe', icon: faIndustry},
-		{type: 'mine', label: 'Mine', icon: faMountain},
+		{type: 'mine', label: 'Resource', icon: faMountain},
 		{type: 'product', label: 'Product', icon: faFlagCheckered},
 		{type: 'byproduct', label: 'Byproduct', icon: faRecycle},
 		{type: 'input', label: 'Input', icon: faRightToBracket},
@@ -80,6 +85,7 @@ export class AddNodeDialogComponent implements OnInit
 		private readonly clocks: ClockSpeedResolver,
 		private readonly groupingModes: GroupingModeResolver,
 		private readonly makeableItems: MakeableItemsResolver,
+		private readonly injector: Injector,
 	)
 	{
 	}
@@ -92,6 +98,63 @@ export class AddNodeDialogComponent implements OnInit
 		const types = this.types;
 		const preferMine = this.filter.role === 'producer' && types.some(option => option.type === 'mine');
 		this.setType(preferMine ? 'mine' : (types[0]?.type ?? 'recipe'));
+	}
+
+	public ngAfterViewInit(): void
+	{
+		this.focusMainField();
+	}
+
+	public cycleType(backwards: boolean): void
+	{
+		const types = this.types;
+		const index = types.findIndex(option => option.type === this.nodeType);
+		const next = types[(index + (backwards ? -1 : 1) + types.length) % types.length];
+		if (next) {
+			this.setType(next.type);
+		}
+		this.focusMainField();
+	}
+
+	public onMainEnterPick(): void
+	{
+		if (this.nodeType === 'recipe') {
+			this.submit();
+		} else if (this.nodeType === 'generator') {
+			this.afterRender(() => this.fuelPicker?.open());
+		} else {
+			this.focusAmount();
+		}
+	}
+
+	public focusAmount(): void
+	{
+		this.afterRender(() => {
+			this.amountInput?.nativeElement.focus();
+			this.amountInput?.nativeElement.select();
+		});
+	}
+
+	/** Not on touch screens: the keyboard would cover most of the dialog. */
+	private focusMainField(): void
+	{
+		if (window.matchMedia('(pointer: coarse)').matches) {
+			return;
+		}
+		// A timeout, not the next render: when a click opened the dialog, the menu's outside-click listener would catch that same click.
+		setTimeout(() => {
+			if (this.mainPicker) {
+				this.mainPicker.open();
+			} else {
+				this.amountInput?.nativeElement.focus();
+				this.amountInput?.nativeElement.select();
+			}
+		});
+	}
+
+	private afterRender(callback: () => void): void
+	{
+		afterNextRender({write: callback}, {injector: this.injector});
 	}
 
 	public get types(): AddNodeTypeOption[]

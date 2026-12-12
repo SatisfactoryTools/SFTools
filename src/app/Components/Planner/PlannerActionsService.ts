@@ -1,20 +1,21 @@
-import {Injectable, Signal, computed, signal} from '@angular/core';
+import {Injectable, Signal, signal} from '@angular/core';
 import {Observable, Subject} from 'rxjs';
 import {GraphConnectToBlankRequest} from '@src/Components/Planner/GraphConnectToBlankRequest';
 import {GraphEdgeAddRequest} from '@src/Components/Planner/GraphEdgeAddRequest';
 import {GraphEdgeAmountRequest} from '@src/Components/Planner/GraphEdgeAmountRequest';
 import {EdgeDoneRequest} from '@src/Components/Planner/EdgeDoneRequest';
 import {FuelDisableRequest} from '@src/Components/Planner/FuelDisableRequest';
+import {NodeClockRequest} from '@src/Components/Planner/NodeClockRequest';
 import {NodeDoneRequest} from '@src/Components/Planner/NodeDoneRequest';
 import {NodeLockRequest} from '@src/Components/Planner/NodeLockRequest';
 import {NodeSplitRequest} from '@src/Components/Planner/NodeSplitRequest';
 import {SubplanBuildCountRequest} from '@src/Components/Planner/SubplanBuildCountRequest';
 import {SubplanSizingRequest} from '@src/Components/Planner/SubplanSizingRequest';
 import {SubplanScaleRequest} from '@src/Components/Planner/SubplanScaleRequest';
+import {BulkResetKind} from '@src/Model/Planner/BulkReset/BulkResetKind';
 import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
 import {GraphPoint} from '@src/Model/Planner/Graph/GraphPoint';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
-import {SolveSettingsError} from '@src/Model/Planner/Solver/SolveSettingsError';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {NotificationService} from '@src/Model/NotificationService';
 import {EnabledRecipesResolver} from '@src/Model/Planner/EnabledRecipesResolver';
@@ -24,8 +25,6 @@ import {PlanManager} from '@src/Model/Planner/PlanManager';
 @Injectable()
 export class PlannerActionsService
 {
-
-	public static readonly SETTINGS_PROBLEM = 'check settings';
 
 	private readonly calculateSubject = new Subject<void>();
 	public readonly calculateRequests: Observable<void> = this.calculateSubject.asObservable();
@@ -41,6 +40,9 @@ export class PlannerActionsService
 
 	private readonly nodeDoneSubject = new Subject<NodeDoneRequest>();
 	public readonly nodeDoneRequests: Observable<NodeDoneRequest> = this.nodeDoneSubject.asObservable();
+
+	private readonly nodeClockSubject = new Subject<NodeClockRequest>();
+	public readonly nodeClockRequests: Observable<NodeClockRequest> = this.nodeClockSubject.asObservable();
 
 	private readonly edgeDoneSubject = new Subject<EdgeDoneRequest>();
 	public readonly edgeDoneRequests: Observable<EdgeDoneRequest> = this.edgeDoneSubject.asObservable();
@@ -90,6 +92,9 @@ export class PlannerActionsService
 	private readonly subplanBuildCountSubject = new Subject<SubplanBuildCountRequest>();
 	public readonly subplanBuildCountRequests: Observable<SubplanBuildCountRequest> = this.subplanBuildCountSubject.asObservable();
 
+	private readonly bulkResetSubject = new Subject<BulkResetKind>();
+	public readonly bulkResetRequests: Observable<BulkResetKind> = this.bulkResetSubject.asObservable();
+
 	private readonly undoSubject = new Subject<void>();
 	public readonly undoRequests: Observable<void> = this.undoSubject.asObservable();
 
@@ -104,8 +109,6 @@ export class PlannerActionsService
 
 	private readonly solveErrorDetailSignal = signal<string | null>(null);
 	public readonly solveErrorDetail: Signal<string | null> = this.solveErrorDetailSignal.asReadonly();
-
-	public readonly solveErrorIsSettingsProblem: Signal<boolean> = computed(() => this.solveErrorSignal() === PlannerActionsService.SETTINGS_PROBLEM);
 
 	public constructor(
 		private readonly planManager: PlanManager,
@@ -139,6 +142,11 @@ export class PlannerActionsService
 	public requestNodeDone(request: NodeDoneRequest): void
 	{
 		this.nodeDoneSubject.next(request);
+	}
+
+	public requestNodeClock(request: NodeClockRequest): void
+	{
+		this.nodeClockSubject.next(request);
 	}
 
 	public requestEdgeDone(request: EdgeDoneRequest): void
@@ -294,6 +302,11 @@ export class PlannerActionsService
 		this.planManager.setInputs(plan.id, plan.inputs.filter(input => input.itemClassName !== itemClassName));
 	}
 
+	public requestBulkReset(kind: BulkResetKind): void
+	{
+		this.bulkResetSubject.next(kind);
+	}
+
 	public requestUndo(): void
 	{
 		this.undoSubject.next();
@@ -307,11 +320,6 @@ export class PlannerActionsService
 	public setCalculating(calculating: boolean): void
 	{
 		this.isCalculatingSignal.set(calculating);
-	}
-
-	public setSettingsProblem(error: SolveSettingsError): void
-	{
-		this.setSolveError(PlannerActionsService.SETTINGS_PROBLEM, error.message);
 	}
 
 	public setSolveError(message: string | null, detail: string | null = null): void

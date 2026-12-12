@@ -13,14 +13,15 @@ import {DesktopOAuthFlow} from '@src/Model/Auth/DesktopOAuthFlow';
 import {OAuthRedirectFlow} from '@src/Model/Auth/OAuthRedirectFlow';
 import {OAuthProviderInfo} from '@src/Model/Auth/OAuthProviderInfo';
 import {OAuthProviders} from '@src/Model/Auth/OAuthProviders';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
+import {AccountDataCardComponent} from '@src/Components/Account/AccountDataCardComponent';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
 import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 
 @Component({
 	templateUrl: './AccountComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DatePipe, FormsModule, FaIconComponent, BackLinkComponent, RouterLink],
+	imports: [DatePipe, FormsModule, FaIconComponent, PageFrameComponent, RouterLink, AccountDataCardComponent],
 	styles: [`
 		.supporter-heart {
 			color: #e8b83f;
@@ -40,7 +41,7 @@ import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 			align-items: center;
 			justify-content: center;
 			background: rgba(var(--bs-primary-rgb), 0.16);
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			font-size: 2rem;
 			flex-shrink: 0;
 		}

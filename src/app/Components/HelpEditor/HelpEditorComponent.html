@@ -1,8 +1,7 @@
-<div class="container py-4">
-	<back-link link="/help" label="Back to help"/>
+<page-frame backLink="/help" backLabel="Back to help">
 
 	<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-		<h1 class="h3 mb-0">Help editor</h1>
+		<h1 class="page-title my-0">Help editor</h1>
 		<div class="d-flex gap-2">
 			<button type="button" class="btn btn-outline-secondary btn-sm" (click)="republish()">
 				Rebuild published files
@@ -34,7 +33,7 @@
 					<tr>
 						<td><input class="form-control form-control-sm" [ngModel]="category.name" (ngModelChange)="renameCategory(category, $event)"></td>
 						<td class="text-secondary">{{ category.slug }}</td>
-						<td><input type="number" class="form-control form-control-sm" [ngModel]="category.position" (ngModelChange)="moveCategory(category, $event)"></td>
+						<td><input numberInput integer class="form-control form-control-sm" [ngModel]="category.position" (ngModelChange)="moveCategory(category, $event)"></td>
 						<td class="text-secondary">{{ category.articleCount }}</td>
 						<td>
 							<button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteCategory(category)" tooltip="Delete section">
@@ -173,4 +172,4 @@
 			</tbody>
 		</table>
 	}
-</div>
+</page-frame>

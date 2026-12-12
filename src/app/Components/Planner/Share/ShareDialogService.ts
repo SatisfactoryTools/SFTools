@@ -5,6 +5,7 @@ import {ShareLinkKind} from '@src/Components/Planner/Share/ShareLinkKind';
 import {ApiErrorMessage} from '@src/Model/ApiErrorMessage';
 import {AuthService} from '@src/Model/Auth/AuthService';
 import {ClipboardService} from '@src/Model/ClipboardService';
+import {NativeShare} from '@src/Model/NativeShare';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
 import {PublicUrlService} from '@src/Model/Desktop/PublicUrlService';
 import {VersionManager} from '@src/Model/Data/VersionManager';
@@ -12,6 +13,7 @@ import {NotificationService} from '@src/Model/NotificationService';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {PlanNameResolver} from '@src/Model/Planner/PlanNameResolver';
 import {PlanStore} from '@src/Model/Planner/PlanStore';
+import {PlanStoreTree} from '@src/Model/Planner/PlanStoreTree';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {ShareCreator} from '@src/Model/Shares/ShareCreator';
 
@@ -62,6 +64,7 @@ export class ShareDialogService
 		private readonly clipboard: ClipboardService,
 		private readonly notifications: NotificationService,
 		private readonly platform: AppPlatform,
+		private readonly nativeShare: NativeShare,
 	)
 	{
 	}
@@ -132,7 +135,8 @@ export class ShareDialogService
 		this.targetSignal.set(target);
 
 		const mode = this.settings.planner().shareLink;
-		if (mode === 'ask') {
+		// An empty folder gets the window with its warning even when links are made at once: the link would show nothing.
+		if (mode === 'ask' || this.isEmptyFolder(target)) {
 			this.askedSignal.set(true);
 			return;
 		}
@@ -186,12 +190,12 @@ export class ShareDialogService
 		this.choiceSignal.set(kind);
 
 		if (kind === 'live') {
-			this.deliver(generation, this.clipboard.copy(this.ownLink(target)), kind, fellBack);
+			this.send(generation, this.ownLink(target), kind, fellBack);
 			return;
 		}
 		const ready = this.snapshotLinkSignal();
 		if (ready !== null) {
-			this.deliver(generation, this.clipboard.copy(ready), kind, fellBack);
+			this.send(generation, ready, kind, fellBack);
 			return;
 		}
 
@@ -209,7 +213,11 @@ export class ShareDialogService
 				this.cancelRequest = null;
 				this.creatingSignal.set(false);
 				this.snapshotLinkSignal.set(value);
-				this.deliver(generation, copied, kind, fellBack);
+				if (this.useNativeShare() && this.nativeShare.canOpenNow()) {
+					this.shareNatively(generation, value, () => this.deliver(generation, copied, kind, fellBack));
+				} else {
+					this.deliver(generation, copied, kind, fellBack);
+				}
 			},
 			// The API answers a rejected tree (too big, too deep) with a message meant for the user; it is shown above the two options.
 			(err: {message?: string}) => {
@@ -224,6 +232,33 @@ export class ShareDialogService
 		);
 	}
 
+	/** The link is ready inside the tap, so the phone's share sheet can open; anywhere else it is copied. */
+	private send(generation: number, link: string, kind: ShareLinkKind, fellBack: boolean): void
+	{
+		if (this.useNativeShare()) {
+			this.shareNatively(generation, link, () => this.deliver(generation, this.clipboard.copy(link), kind, fellBack));
+			return;
+		}
+		this.deliver(generation, this.clipboard.copy(link), kind, fellBack);
+	}
+
+	private useNativeShare(): boolean
+	{
+		return this.nativeShare.available() && !this.settings.planner().keepShareWindowOpen;
+	}
+
+	private shareNatively(generation: number, link: string, fallback: () => void): void
+	{
+		void this.nativeShare.share(link, this.targetSignal()?.name ?? '').then(result => {
+			if (generation !== this.generation) return;
+			if (result === 'failed') {
+				fallback();
+				return;
+			}
+			this.close();
+		});
+	}
+
 	private deliver(generation: number, copy: Promise<void>, kind: ShareLinkKind, fellBack: boolean): void
 	{
 		copy.then(
@@ -231,7 +266,15 @@ export class ShareDialogService
 				if (generation !== this.generation) return;
 				this.copiedSignal.set(true);
 				if (!this.settings.planner().keepShareWindowOpen) {
-					this.notifications.showSuccess(this.copiedMessage(kind, fellBack), 4000);
+					const link = this.link();
+					const title = this.targetSignal()?.name ?? '';
+					const message = this.copiedMessage(kind, fellBack);
+					// The sheet could not open by itself (the link took too long), so the toast offers it with a fresh tap.
+					if (this.nativeShare.available() && link !== '') {
+						this.notifications.showWithAction(message, {label: 'Share…', run: () => void this.nativeShare.share(link, title)}, 8000);
+					} else {
+						this.notifications.showSuccess(message, 4000);
+					}
 					this.close();
 				}
 			},
@@ -271,6 +314,16 @@ export class ShareDialogService
 			return '';
 		}
 		return this.publicUrls.url(`/${this.versionManager.urlSlug(version)}/planner/${target.id}`);
+	}
+
+	public isEmptyFolder(target: ShareDialogTarget): boolean
+	{
+		if (target.type !== 'folder') {
+			return false;
+		}
+		const store = this.storeOf(target);
+		const ids = new Set([target.id, ...PlanStoreTree.collectDescendantIds(target.id, store.folders)]);
+		return !store.plans.some(plan => plan.folderId !== null && ids.has(plan.folderId));
 	}
 
 	private storeOf(target: ShareDialogTarget): PlanStore

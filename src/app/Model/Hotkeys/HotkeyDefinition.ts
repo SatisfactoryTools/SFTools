@@ -13,6 +13,9 @@ export interface HotkeyDefinition
 
 	readonly hint?: string;
 
+	/** Extra words the settings search finds it by, e.g. an older name. */
+	readonly keywords?: string;
+
 	readonly default: HotkeyBinding | null;
 
 }

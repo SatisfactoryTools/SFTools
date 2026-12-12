@@ -1,3 +1,4 @@
+import {PlanTreeEntry} from '@src/Components/Planner/Panels/Plans/PlanTreeEntry';
 import {Plan} from '@src/Model/Planner/Plan';
 import {VisitedShare} from '@src/Model/Shares/VisitedShare';
 
@@ -25,4 +26,6 @@ export interface PlanTreeMenuHost
 	isShareVersionActive(share: VisitedShare): boolean;
 	addShareToMyPlans(share: VisitedShare): void;
 	addLocalToMyPlans(id: string, kind: 'plan' | 'folder', folderId?: string | null): void;
+	openMoveTo(entries: readonly PlanTreeEntry[], title: string): void;
+	shareFolderLimits(folderId: string): void;
 }

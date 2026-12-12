@@ -9,15 +9,20 @@ export class NodeGeometry
 	public static readonly TEXT_RIGHT_PAD = 16;
 	public static readonly TEXT_SHIFT = (NodeGeometry.TEXT_LEFT_INSET - NodeGeometry.TEXT_RIGHT_PAD) / 2;
 	public static readonly SLOOP_GLOW_COLOR = '#c56cf0';
-	public static readonly LOCK_ICON_SIZE = 18;
-	public static readonly SLOOP_ICON_SIZE = 20;
 	public static readonly CORNER_INSET = 5;
-	public static readonly DONE_ICON_SIZE = 20;
 	public static readonly DONE_FILL = '#1b212a';
 	public static readonly DONE_STROKE = '#525e6c';
-	public static readonly LOCK_ROW2_Y = NodeGeometry.CORNER_INSET + NodeGeometry.SLOOP_ICON_SIZE + 3;
-	public static readonly WARNING_ICON_SIZE = 14;
 	public static readonly WARNING_STROKE = '#d4663f';
+
+	public static readonly BADGE_RADIUS = 10;
+	public static readonly BADGE_ICON_SIZE = 12;
+	public static readonly BADGE_SLOOP_ICON_SIZE = 17;
+	public static readonly BADGE_STROKE_WIDTH = 1.5;
+	public static readonly BADGE_FILL = '#16202b';
+	public static readonly BADGE_LOCK_STROKE = '#d9a63a';
+	public static readonly BADGE_DONE_STROKE = '#4caf50';
+	public static readonly BADGE_WARNING_STROKE = '#e5734f';
+	public static readonly BADGE_SLOOP_STROKE = '#c56cf0';
 
 	public static readonly SUBPLAN_IO_MAX = 5;
 	public static readonly SUBPLAN_IO_ICON = 20;
@@ -49,6 +54,7 @@ export class NodeGeometry
 	public static readonly ZOOMED_OUT_NAME_MAX_FONT = 24;
 	public static readonly ZOOMED_OUT_NAME_PAD_Y = 8;
 	public static readonly ZOOMED_OUT_NAME_PAD_RIGHT = 26;
+	public static readonly ZOOMED_OUT_GROW_PAD = 3;
 
 	public static readonly RECIPE_NAME_Y = 18;
 	public static readonly RECIPE_NAME_FONT_SIZE = 16;

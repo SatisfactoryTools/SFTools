@@ -19,10 +19,9 @@ export class MapCategory
 	{
 	}
 
-	/** "12 / 66" left once a save says some are collected. */
 	public get countText(): string
 	{
-		return this.collected === null || this.collected === 0 ? `${this.count}` : `${this.count - this.collected} / ${this.count}`;
+		return this.collected === null || this.collected === 0 ? `${this.count}` : `${this.count - this.collected} left of ${this.count}`;
 	}
 
 }

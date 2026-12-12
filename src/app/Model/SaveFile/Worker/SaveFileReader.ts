@@ -38,11 +38,11 @@ export class SaveFileReader
 	// The same list also holds wrecks, spore flowers and cut foliage, which the map does not show.
 	private static readonly COLLECTIBLE_PREFIXES = ['BP_WAT', 'BP_Crystal', 'BP_DropPod', 'FGItemPickup', 'BP_BerryBush', 'BP_NutBush', 'BP_Shroom'];
 
-	public static read(fileName: string, buffer: ArrayBuffer): SaveFileWorkerResponse
+	public static read(fileName: string, buffer: ArrayBuffer, onProgress: (progress: number) => void): SaveFileWorkerResponse
 	{
 		let save: SatisfactorySave;
 		try {
-			save = Parser.ParseSave(fileName, buffer);
+			save = Parser.ParseSave(fileName, buffer, {onProgressCallback: progress => onProgress(progress)});
 		} catch (e) {
 			return {contents: null, error: SaveFileReader.parseErrorMessage(e)};
 		}

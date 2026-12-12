@@ -1,5 +1,6 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {NumberInputDirective} from '@src/Components/Common/NumberInputDirective';
 import {NumberSettings} from '@src/Model/Settings/NumberSettings';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 import {RateFormatter} from '@src/Model/RateFormatter';
@@ -13,7 +14,7 @@ import {SettingsMoreComponent} from '@src/Components/Settings/SettingsMoreCompon
 	selector: 'settings-numbers',
 	templateUrl: './SettingsNumbersComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [SettingResetButtonComponent, FormsModule, SettingsSectionComponent, SettingsMoreComponent],
+	imports: [NumberInputDirective, SettingResetButtonComponent, FormsModule, SettingsSectionComponent, SettingsMoreComponent],
 })
 export class SettingsNumbersComponent
 {

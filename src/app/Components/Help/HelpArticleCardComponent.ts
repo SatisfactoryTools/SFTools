@@ -41,7 +41,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 		.card-arrow {
 			flex-shrink: 0;
 			font-size: 0.75em;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			opacity: 0;
 			transition: opacity 0.12s ease;
 		}
@@ -51,7 +51,7 @@ import {HelpRelatedArticle} from '@src/Components/Help/HelpRelatedArticle';
 		.card-summary {
 			font-size: 0.85rem;
 			line-height: 1.35;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 		}
 	`,
 })

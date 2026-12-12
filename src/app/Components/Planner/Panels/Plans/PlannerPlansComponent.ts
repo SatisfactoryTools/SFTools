@@ -1,12 +1,15 @@
+import {PlanDeletion} from '@src/Model/Planner/PlanDeletion';
+import {Plural} from '@src/Model/Plural';
 import {AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, Signal, ViewChild, ChangeDetectionStrategy, computed, effect, signal, untracked} from '@angular/core';
+import {PlanSyncStatusComponent} from '@src/Components/Planner/Sync/PlanSyncStatusComponent';
 import {PluralPipe} from '@src/Components/Common/PluralPipe';
 import {PluralWordPipe} from '@src/Components/Common/PluralWordPipe';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faCaretDown, faCaretRight, faClockRotateLeft, faEllipsisVertical, faFileExport, faFileImport, faFolderPlus, faLaptop, faLayerGroup, faLink, faPlus, faShareNodes, faSquareMinus, faSquarePlus} from '@fortawesome/free-solid-svg-icons';
+import {faCaretDown, faCaretRight, faClockRotateLeft, faCloudArrowUp, faEllipsisVertical, faFileExport, faFileImport, faFolderPlus, faLaptop, faLayerGroup, faLink, faPlus, faShareNodes, faSquareMinus, faSquarePlus, faTriangleExclamation, faXmark, faArrowRightToBracket} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {SupporterBadgeComponent} from '@src/Components/Supporters/SupporterBadgeComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
@@ -48,6 +51,9 @@ import {VisitedShare} from '@src/Model/Shares/VisitedShare';
 import {VisitedSharesManager} from '@src/Model/Shares/VisitedSharesManager';
 import {PublicUrlService} from '@src/Model/Desktop/PublicUrlService';
 import {AppPlatform} from '@src/Model/Desktop/AppPlatform';
+import {Version} from '@src/Model/API/Schema/Version';
+import {VersionPlanCounter} from '@src/Model/Planner/VersionPlanCounter';
+import {VersionPlanTotal} from '@src/Model/Planner/VersionPlanTotal';
 import {LocalItem} from '@src/Components/Planner/Panels/Plans/LocalItem';
 import {PlanCreator} from '@src/Components/Planner/Panels/Plans/PlanCreator';
 import {PlanTreeDragController} from '@src/Components/Planner/Panels/Plans/PlanTreeDragController';
@@ -59,16 +65,29 @@ import {PlanTreeIconComponent} from '@src/Components/Planner/Panels/Plans/PlanTr
 import {ImportFolderName} from '@src/Model/PlanFiles/ImportFolderName';
 import {PlanFileDialogService} from '@src/Model/PlanFiles/PlanFileDialogService';
 import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService';
+import {MoveToDialogComponent} from '@src/Components/Planner/Panels/Plans/MoveToDialogComponent';
+import {PlanSelectionContextMenu} from '@src/Components/Planner/Panels/Plans/PlanSelectionContextMenu';
+import {PlanTreeEntry} from '@src/Components/Planner/Panels/Plans/PlanTreeEntry';
+import {PlanTreeMover} from '@src/Components/Planner/Panels/Plans/PlanTreeMover';
+import {PlanTreeSelection} from '@src/Components/Planner/Panels/Plans/PlanTreeSelection';
+import {PlanTreeSelectionHost} from '@src/Components/Planner/Panels/Plans/PlanTreeSelectionHost';
+import {TreeKeyboardNavigator} from '@src/Components/Planner/Panels/Plans/TreeKeyboardNavigator';
+import {TreeNavRow} from '@src/Components/Planner/Panels/Plans/TreeNavRow';
+import {PlannerContextMenu} from '@src/Components/Planner/ContextMenu/PlannerContextMenu';
+import {PanelLayoutService} from '@src/Components/Planner/Panel/PanelLayoutService';
+import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
+import {FolderSettingsDisclosure} from '@src/Components/Planner/Panels/Calculator/Folder/FolderSettingsDisclosure';
+import {FolderContentsText} from '@src/Model/Planner/FolderContentsText';
 
 @Component({
 	selector: 'planner-plans',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	templateUrl: './PlannerPlansComponent.html',
 	styleUrl: './PlannerPlansComponent.scss',
-	providers: [PlanTreeDragController],
-	imports: [FormsModule, NgTemplateOutlet, FaIconComponent, AppTooltipDirective, IconPickerDialogComponent, ImportOldPlansDialogComponent, TruncateTitleDirective, InfoNoteComponent, LongPressContextMenuDirective, LongPressDragDirective, SupporterBadgeComponent, PlanTreeIconComponent, PluralPipe, PluralWordPipe],
+	providers: [PlanTreeDragController, PlanTreeSelection],
+	imports: [RouterLink, PlanSyncStatusComponent, FormsModule, NgTemplateOutlet, FaIconComponent, AppTooltipDirective, IconPickerDialogComponent, ImportOldPlansDialogComponent, TruncateTitleDirective, InfoNoteComponent, LongPressContextMenuDirective, LongPressDragDirective, SupporterBadgeComponent, PlanTreeIconComponent, PluralPipe, PluralWordPipe, MoveToDialogComponent],
 })
-export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanTreeMenuHost, HotkeyItemSource
+export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanTreeMenuHost, PlanTreeSelectionHost, HotkeyItemSource
 {
 
 	public static readonly ROOT_ID = PlanCreator.ROOT_SECTION;
@@ -78,6 +97,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	public readonly faCaretDown = faCaretDown;
 	public readonly faCaretRight = faCaretRight;
 	public readonly faEllipsisVertical = faEllipsisVertical;
+	public readonly faTriangleExclamation = faTriangleExclamation;
 	public readonly faFileImport = faFileImport;
 	public readonly faFolderPlus = faFolderPlus;
 	public readonly faLaptop = faLaptop;
@@ -85,6 +105,17 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	public readonly faLink = faLink;
 	public readonly faPlus = faPlus;
 	public readonly faShareNodes = faShareNodes;
+	public readonly faXmark = faXmark;
+	public readonly faArrowRightToBracket = faArrowRightToBracket;
+
+	private readonly moveRequestSignal = signal<{entries: readonly PlanTreeEntry[]; title: string} | null>(null);
+	public readonly moveRequest = this.moveRequestSignal.asReadonly();
+
+	/** The row of each tree that Tab lands on; arrows move it. */
+	private readonly focusedKeySignal = signal<Record<'root' | 'local' | 'shared', string | null>>({root: null, local: null, shared: null});
+
+	/** Set while an F2 rename runs, so Enter or Escape put the focus back on the row. */
+	private renameReturnKey: string | null = null;
 
 	public readonly activePlanId: Signal<string | null>;
 	public readonly activeFolderId: Signal<string | null>;
@@ -97,6 +128,10 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	private needsFocus = false;
 
 	@ViewChild('editInput') private editInputRef?: ElementRef<HTMLInputElement>;
+
+	/** Signed in and the account's plans did not load: a plan made now could not be saved. */
+	public readonly createBlocked: Signal<boolean> = computed(() =>
+		this.planManager.isAuthenticated() && this.planManager.loadFailed() && !this.planManager.loading());
 
 	public readonly plansLoading: Signal<boolean> = computed(() => this.planManager.loading() || !this.planManager.loadedForActiveVersion());
 
@@ -167,6 +202,55 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		return items;
 	}
 
+	public readonly rootNavRows: Signal<TreeNavRow[]> = computed(() => this.treeItems().flatMap(item => {
+		if (item.type === 'input') {
+			return [];
+		}
+		return [item.type === 'folder'
+			? {key: item.id, level: item.depth + 1, expandable: true, expanded: item.isOpen}
+			: {key: item.plan.id, level: item.depth + 1, expandable: item.hasSubplans, expanded: item.isOpen}];
+	}));
+
+	/** Rows in the order shown, for Shift-click ranges. */
+	public readonly rootEntries: Signal<PlanTreeEntry[]> = computed(() => this.treeItems().flatMap(item => {
+		if (item.type === 'input') {
+			return [];
+		}
+		return [item.type === 'folder' ? {type: 'folder' as const, id: item.id} : {type: 'plan' as const, id: item.plan.id}];
+	}));
+
+	public readonly localNavRows: Signal<TreeNavRow[]> = computed(() => this.localTreeItems()
+		.map(item => ({key: item.id, level: item.depth + 1, expandable: item.hasChildren, expanded: item.isOpen})));
+
+	public readonly sharedNavRows: Signal<TreeNavRow[]> = computed(() => this.sharedList().flatMap(share => {
+		const open = this.foldState.isOpen(share.share);
+		const rows: TreeNavRow[] = [{key: share.share, level: 1, expandable: this.shareHasChildren(share.share), expanded: open}];
+		if (open) {
+			this.sharedTreeItemsOf(share.share).forEach(item => rows.push({key: item.key, level: item.depth + 2, expandable: item.hasChildren, expanded: item.isOpen}));
+		}
+		return rows;
+	}));
+
+	public readonly rootTabKey: Signal<string | null> = computed(() =>
+		this.tabKeyOf(this.rootNavRows(), this.focusedKeySignal().root, this.activeFolderId() ?? this.activePlanId()));
+
+	public readonly localTabKey: Signal<string | null> = computed(() =>
+		this.tabKeyOf(this.localNavRows(), this.focusedKeySignal().local, this.activePlanId()));
+
+	public readonly sharedTabKey: Signal<string | null> = computed(() =>
+		this.tabKeyOf(this.sharedNavRows(), this.focusedKeySignal().shared, this.activeShareId()));
+
+	private tabKeyOf(rows: readonly TreeNavRow[], focused: string | null, active: string | null): string | null
+	{
+		if (focused !== null && rows.some(row => row.key === focused)) {
+			return focused;
+		}
+		if (active !== null && rows.some(row => row.key === active)) {
+			return active;
+		}
+		return rows[0]?.key ?? null;
+	}
+
 	public readonly rootOpen: Signal<boolean> = computed(() => this.foldState.isOpen(PlannerPlansComponent.ROOT_ID));
 
 	public readonly rootFoldableIds: Signal<string[]> = computed(() =>
@@ -229,6 +313,16 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public readonly localPlanCount: Signal<number> = computed(() => this.countPlans(this.planManager.localPlanTree().entries));
 
+	public get currentUrl(): string
+	{
+		return this.router.url;
+	}
+
+	public versionLink(version: Version): string[]
+	{
+		return ['/', this.versionManager.urlSlug(version), 'planner'];
+	}
+
 	private countPlans(entries: (PlanTreeFolder | PlanTreePlan)[]): number
 	{
 		return entries.reduce((sum, entry) => sum + ('folder' in entry ? this.countPlans(entry.entries) : 1), 0);
@@ -249,6 +343,15 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	});
 
 	public readonly showSharedSection: Signal<boolean> = computed(() => this.allShares().length > 0);
+
+	/** Only people with plans in several versions need to be told which one they are looking at. */
+	public readonly showVersionInHeader: Signal<boolean> = computed(() =>
+		this.planManager.loadedForActiveVersion() && !this.rootEmpty() && this.versionPlans.elsewhere().length > 0);
+
+	public readonly plansElsewhere: Signal<VersionPlanTotal[] | null> = computed(() => {
+		const elsewhere = this.versionPlans.elsewhere();
+		return elsewhere.length === 0 ? null : elsewhere;
+	});
 
 	public readonly activeVersionName: Signal<string> = computed(() => this.versionManager.activeVersion()?.name ?? 'this version');
 
@@ -399,7 +502,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public constructor(
 		private readonly confirmDialog: ConfirmDialogService,
-		private readonly planManager: PlanManager,
+		protected readonly planManager: PlanManager,
 		private readonly contextMenu: PlannerContextMenuService,
 		protected readonly platform: AppPlatform,
 		private readonly planIcons: PlanIconResolver,
@@ -420,8 +523,15 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		private readonly planFiles: PlanFileDialogService,
 		private readonly clipboard: ClipboardService,
 		public readonly drag: PlanTreeDragController,
+		private readonly versionPlans: VersionPlanCounter,
+		public readonly selection: PlanTreeSelection,
+		private readonly mover: PlanTreeMover,
+		private readonly layout: PanelLayoutService,
+		private readonly calculatorTabs: CalculatorTabStateService,
+		private readonly folderSettings: FolderSettingsDisclosure,
 	)
 	{
+		versionPlans.refresh();
 		this.foldState = planCreator.foldState;
 		// The old-tools link parks its import request before this panel exists.
 		effect(() => {
@@ -461,10 +571,16 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 			return [...items, exportAll];
 		}
 		const folder = this.planManager.activeFolder();
+		const plan = this.planManager.activePlan();
+		// Ahead of the menus' own Delete: lookups take the first match, and the key skips the question that a click asks.
+		if (folder) {
+			items.push({hotkey: 'plans.delete', action: () => void this.deleteFolder(folder.id, folder.name, true)});
+		} else if (plan) {
+			items.push({hotkey: 'plans.delete', action: () => void this.deletePlan(plan, true)});
+		}
 		if (folder) {
 			items.push(...new FolderContextMenu(folder.id, folder.name, this).getItems());
 		}
-		const plan = this.planManager.activePlan();
 		if (plan) {
 			items.push(...new PlanContextMenu(plan, this.planNames.displayName(plan), this).getItems());
 		}
@@ -601,14 +717,358 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	{
 		event.preventDefault();
 		event.stopPropagation();
-		this.contextMenu.open(new FolderContextMenu(folderId, folderName, this), event.clientX, event.clientY);
+		this.contextMenu.open(this.rowMenu(folderId, new FolderContextMenu(folderId, folderName, this)), event.clientX, event.clientY);
 	}
 
 	public onPlanContextMenu(event: MouseEvent, plan: Plan): void
 	{
 		event.preventDefault();
 		event.stopPropagation();
-		this.contextMenu.open(new PlanContextMenu(plan, this.planNames.displayName(plan), this), event.clientX, event.clientY);
+		this.contextMenu.open(this.rowMenu(plan.id, new PlanContextMenu(plan, this.planNames.displayName(plan), this)), event.clientX, event.clientY);
+	}
+
+	/** A right-click on one of several picked rows acts on all of them; on any other row it drops the pick. */
+	private rowMenu(id: string, single: PlannerContextMenu): PlannerContextMenu
+	{
+		if (this.selection.count() > 1 && this.selection.has(id)) {
+			return new PlanSelectionContextMenu(this.selection.entries(), this);
+		}
+		if (this.selection.count() > 0 && !this.selection.has(id)) {
+			this.selection.clear();
+		}
+		return single;
+	}
+
+	public onRowClick(event: MouseEvent, entry: PlanTreeEntry): void
+	{
+		this.setFocusedKey('root', entry.id);
+		if (event.ctrlKey || event.metaKey) {
+			this.selection.toggle(entry, this.currentEntry());
+			return;
+		}
+		if (event.shiftKey) {
+			this.selection.extendTo(entry, this.rootEntries(), this.currentEntry());
+			return;
+		}
+		this.selection.clear(entry.id);
+		if (entry.type === 'plan') {
+			this.planManager.setActivePlan(entry.id);
+			this.closeMobileDrawer();
+		} else {
+			this.selectFolder(entry.id);
+		}
+	}
+
+	public isRowSelected(id: string): boolean
+	{
+		return this.selection.count() > 0 ? this.selection.has(id) : id === this.activePlanId() || id === this.activeFolderId();
+	}
+
+	private currentEntry(): PlanTreeEntry | null
+	{
+		const folderId = this.activeFolderId();
+		if (folderId !== null) {
+			return {type: 'folder', id: folderId};
+		}
+		const planId = this.activePlanId();
+		return planId !== null && this.planManager.plans().some(plan => plan.id === planId) ? {type: 'plan', id: planId} : null;
+	}
+
+	public clearSelection(): void
+	{
+		this.selection.clear();
+	}
+
+	public onRowFocus(section: 'root' | 'local' | 'shared', key: string): void
+	{
+		this.setFocusedKey(section, key);
+	}
+
+	private setFocusedKey(section: 'root' | 'local' | 'shared', key: string): void
+	{
+		if (this.focusedKeySignal()[section] !== key) {
+			this.focusedKeySignal.update(keys => ({...keys, [section]: key}));
+		}
+	}
+
+	private focusRow(section: 'root' | 'local' | 'shared', key: string): void
+	{
+		this.setFocusedKey(section, key);
+		const find = () => this.elementRef.nativeElement.querySelector<HTMLElement>(`[data-tree="${section}"] [data-tree-key="${CSS.escape(key)}"]`);
+		const row = find();
+		if (row !== null && row.offsetParent !== null) {
+			row.focus();
+			return;
+		}
+		// The row may only exist after the next render (a folder just opened, a rename input just closed).
+		setTimeout(() => find()?.focus());
+	}
+
+	public onTreeKeydown(event: KeyboardEvent, section: 'root' | 'local' | 'shared'): void
+	{
+		const row = event.target as HTMLElement;
+		const key = row.dataset['treeKey'];
+		// A menu opened by mouse leaves focus on the row; the menu closes itself on this key.
+		if (key === undefined || this.contextMenu.menu() !== null) {
+			return;
+		}
+		if (event.key === 'Escape' && section === 'root' && this.selection.count() > 0) {
+			event.preventDefault();
+			event.stopPropagation();
+			this.selection.clear(key);
+			return;
+		}
+		const rows = section === 'root' ? this.rootNavRows() : section === 'local' ? this.localNavRows() : this.sharedNavRows();
+		let action = TreeKeyboardNavigator.actionFor(event, rows, key);
+		if (action === null) {
+			return;
+		}
+		if (section !== 'root') {
+			if (action.kind === 'extend') {
+				action = {kind: 'focus', key: action.key};
+			} else if (action.kind === 'rename' || action.kind === 'delete' || action.kind === 'toggle-select') {
+				return;
+			}
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		switch (action.kind) {
+			case 'focus':
+				this.focusRow(section, action.key);
+				break;
+			case 'extend': {
+				const entry = this.rootEntries().find(e => e.id === action.key);
+				const from = this.rootEntries().find(e => e.id === key);
+				if (entry && from) {
+					if (this.selection.count() === 0) {
+						this.selection.clear(key);
+					}
+					this.selection.extendTo(entry, this.rootEntries(), from);
+				}
+				this.focusRow(section, action.key);
+				break;
+			}
+			case 'expand':
+			case 'collapse':
+				this.foldState.set(action.key, action.kind === 'expand');
+				break;
+			case 'toggle-select': {
+				const entry = this.rootEntries().find(e => e.id === action.key);
+				if (entry) {
+					this.selection.toggle(entry, this.currentEntry());
+				}
+				break;
+			}
+			case 'open':
+				this.openRow(section, action.key);
+				break;
+			case 'rename':
+				this.renameRow(action.key);
+				break;
+			case 'delete':
+				void this.deleteRow(action.key);
+				break;
+			case 'menu': {
+				const rect = row.getBoundingClientRect();
+				this.openRowMenu(section, action.key, rect.left + 24, rect.bottom, row);
+				break;
+			}
+		}
+	}
+
+	private openRow(section: 'root' | 'local' | 'shared', key: string): void
+	{
+		if (section === 'root') {
+			const entry = this.rootEntries().find(e => e.id === key);
+			if (entry?.type === 'plan') {
+				this.selection.clear(key);
+				this.planManager.setActivePlan(key);
+				this.closeMobileDrawer();
+			} else if (entry?.type === 'folder') {
+				this.selection.clear(key);
+				this.planManager.setActiveFolder(key);
+				this.closeMobileDrawer();
+			}
+			return;
+		}
+		if (section === 'local') {
+			const item = this.localTreeItems().find(i => i.id === key);
+			if (item?.kind === 'plan') {
+				this.selectLocalItem(item);
+			} else if (item) {
+				this.toggleCollapse(item.id);
+			}
+			return;
+		}
+		const share = this.sharedList().find(s => s.share === key);
+		if (share) {
+			this.openVisitedShare(share);
+			return;
+		}
+		for (const visited of this.sharedList()) {
+			const item = this.sharedTreeItemsOf(visited.share).find(i => i.key === key);
+			if (item?.kind === 'folder') {
+				this.toggleCollapse(item.key);
+			} else if (item) {
+				this.selectSharedTreePlan(visited, item);
+			}
+		}
+	}
+
+	private renameRow(key: string): void
+	{
+		const folder = this.planManager.folders().find(f => f.id === key);
+		const plan = folder ? null : this.planManager.findPlan(key);
+		if (folder) {
+			this.startRenameFolder(folder.id, folder.name);
+		} else if (plan) {
+			this.startRenamePlan(plan.id, plan.name);
+		} else {
+			return;
+		}
+		this.renameReturnKey = key;
+	}
+
+	private async deleteRow(key: string): Promise<void>
+	{
+		const rows = this.rootNavRows();
+		const index = rows.findIndex(row => row.key === key);
+		const entries = this.selection.count() > 1 && this.selection.has(key)
+			? this.selection.entries()
+			: this.rootEntries().filter(e => e.id === key);
+		if (entries.length === 0) {
+			return;
+		}
+		if (entries.length > 1) {
+			await this.deleteEntries(entries);
+		} else if (entries[0].type === 'folder') {
+			const folder = this.planManager.folders().find(f => f.id === key);
+			if (folder) {
+				await this.deleteFolder(folder.id, folder.name);
+			}
+		} else {
+			const plan = this.planManager.findPlan(key);
+			if (plan) {
+				await this.deletePlan(plan);
+			}
+		}
+		const remaining = this.rootNavRows();
+		if (remaining.some(row => row.key === key)) {
+			this.focusRow('root', key);
+			return;
+		}
+		const next = remaining[Math.min(index, remaining.length - 1)] ?? null;
+		if (next !== null) {
+			this.focusRow('root', next.key);
+		}
+	}
+
+	private openRowMenu(section: 'root' | 'local' | 'shared', key: string, x: number, y: number, row: HTMLElement): void
+	{
+		let menu: PlannerContextMenu | null = null;
+		if (section === 'root') {
+			const folder = this.planManager.folders().find(f => f.id === key);
+			const plan = folder ? null : this.planManager.findPlan(key);
+			if (folder) {
+				menu = this.rowMenu(key, new FolderContextMenu(folder.id, folder.name, this));
+			} else if (plan) {
+				menu = this.rowMenu(key, new PlanContextMenu(plan, this.planNames.displayName(plan), this));
+			}
+		} else if (section === 'local') {
+			const item = this.localTreeItems().find(i => i.id === key);
+			if (item && !item.isSubplan) {
+				menu = new LocalItemContextMenu(item.id, item.kind, item.name, this);
+			}
+		} else {
+			const share = this.sharedList().find(s => s.share === key || key.startsWith(s.share + ':'));
+			if (share) {
+				menu = new VisitedShareContextMenu(share, this.visitedShareName(share), this);
+			}
+		}
+		if (menu !== null) {
+			this.contextMenu.open(menu, x, y, row);
+		}
+	}
+
+	public openMoveTo(entries: readonly PlanTreeEntry[], title: string): void
+	{
+		this.moveRequestSignal.set({entries: [...entries], title});
+	}
+
+	public moveSelection(): void
+	{
+		this.openMoveTo(this.selection.entries(), `Move ${Plural.count(this.selection.count(), 'item')} to…`);
+	}
+
+	public closeMoveTo(): void
+	{
+		this.moveRequestSignal.set(null);
+	}
+
+	public async onMoveDestination(folderId: string | null): Promise<void>
+	{
+		const request = this.moveRequestSignal();
+		this.moveRequestSignal.set(null);
+		if (request === null) {
+			return;
+		}
+		const moved = await this.mover.moveTo(request.entries, folderId);
+		if (moved === 0) {
+			return;
+		}
+		this.selection.clear();
+		this.planCreator.reveal(folderId);
+		const name = folderId === null ? 'Your plans' : this.planManager.folders().find(f => f.id === folderId)?.name ?? '';
+		this.notifications.showSuccess(moved === 1 ? `Moved to "${name}".` : `Moved ${Plural.count(moved, 'item')} to "${name}".`);
+	}
+
+	public async deleteEntries(entries: readonly PlanTreeEntry[]): Promise<void>
+	{
+		const top = this.mover.withoutNested(entries);
+		if (top.length === 0) {
+			return;
+		}
+		let plans = 0;
+		let subplans = 0;
+		let folders = 0;
+		top.forEach(entry => {
+			if (entry.type === 'folder') {
+				const contents = this.planManager.folderContents(entry.id);
+				plans += contents.plans;
+				subplans += contents.subplans;
+				folders += contents.folders + 1;
+			} else {
+				const plan = this.planManager.findPlan(entry.id);
+				const inside = this.planManager.subplansOf(entry.id).length;
+				if (plan?.parentPlanId === null) {
+					plans++;
+				} else {
+					subplans++;
+				}
+				subplans += inside;
+			}
+		});
+		const parts = [
+			...(plans + subplans > 0 ? [FolderContentsText.plans({plans, subplans, folders})] : []),
+			...(folders > 0 ? [Plural.count(folders, 'folder')] : []),
+		];
+		const message = `Delete ${parts.join(' and ')}?`;
+		if (!await this.confirmDialog.ask({message, confirmLabel: 'Delete', danger: true})) {
+			return;
+		}
+		const deletion = this.planManager.deleteManyUndoable(top);
+		this.selection.clear();
+		this.offerUndo(deletion, parts.join(' and '), false);
+	}
+
+	public shareFolderLimits(folderId: string): void
+	{
+		this.selection.clear();
+		this.planManager.setActiveFolder(folderId);
+		this.calculatorTabs.setActiveTab('resources');
+		this.folderSettings.show('resources');
+		this.layout.setMobileDrawerOpen(false);
+		this.layout.focusPanel('calculator');
 	}
 
 	public ngAfterViewChecked(): void
@@ -640,8 +1100,19 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		this.toggleCollapse(PlannerPlansComponent.SHARED_ID);
 	}
 
+	/** Keys pressed on the header's own buttons are theirs. */
+	public onSectionKeydown(event: KeyboardEvent, section: 'root' | 'local' | 'shared'): void
+	{
+		if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+			return;
+		}
+		event.preventDefault();
+		this.toggleCollapse(section === 'root' ? PlannerPlansComponent.ROOT_ID : section === 'local' ? PlannerPlansComponent.LOCAL_ID : PlannerPlansComponent.SHARED_ID);
+	}
+
 	public openVisitedShare(share: VisitedShare): void
 	{
+		this.closeMobileDrawer();
 		if (this.activeShareId() === share.share) {
 			const root = this.activeShare.rootPlan();
 			if (root !== null) {
@@ -705,6 +1176,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public selectSharedTreePlan(share: VisitedShare, item: SharedTreeItem): void
 	{
+		this.closeMobileDrawer();
 		this.activeShare.selectPlan(share.share, item.payloadId);
 		if (this.activeShareId() !== share.share) {
 			this.navigateToShare(share);
@@ -727,7 +1199,10 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 				{label: 'Import from old Satisfactory Tools', icon: faClockRotateLeft, hotkey: 'plans.importOldTools', action: () => this.openImportDialog()},
 			);
 		} else if (section === 'local') {
-			items.push({label: 'Export to a file…', icon: faFileExport, action: () => this.exportAll('local')});
+			items.push(
+				{label: 'Move all to my plans', icon: faCloudArrowUp, action: () => this.moveAllLocal(), disabled: this.createBlocked()},
+				{label: 'Export to a file…', icon: faFileExport, action: () => this.exportAll('local')},
+			);
 		}
 		const title = section === 'root' ? 'Your plans' : section === 'local' ? 'On this device' : 'Shared with you';
 		this.contextMenu.open(new PlanSectionContextMenu(title, items), event.clientX, event.clientY);
@@ -761,6 +1236,7 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	{
 		if (item.kind === 'plan') {
 			this.planManager.setActivePlan(item.id);
+			this.closeMobileDrawer();
 		}
 	}
 
@@ -769,6 +1245,17 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 		event.preventDefault();
 		event.stopPropagation();
 		this.contextMenu.open(new LocalItemContextMenu(item.id, item.kind, item.name, this), event.clientX, event.clientY);
+	}
+
+	public retryLoad(): void
+	{
+		this.planManager.retryLoad();
+	}
+
+	public moveAllLocal(): void
+	{
+		const moved = this.planManager.moveAllLocalToAccount();
+		this.notifications.showSuccess(moved === 1 ? 'Moved 1 plan to your plans.' : `Moved ${moved} plans to your plans.`);
 	}
 
 	public addLocalToMyPlans(id: string, kind: 'plan' | 'folder', folderId: string | null = null): void
@@ -797,7 +1284,17 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 	/** A second click on the selected folder goes back to the top level, the only way out when there are no plans to pick. */
 	public selectFolder(id: string): void
 	{
-		this.planManager.setActiveFolder(this.planManager.activeFolderId() === id ? null : id);
+		const open = this.planManager.activeFolderId() !== id;
+		this.planManager.setActiveFolder(open ? id : null);
+		if (open) {
+			this.closeMobileDrawer();
+		}
+	}
+
+	/** On the phone the drawer covers the plan just opened. Docked layouts ignore it. */
+	private closeMobileDrawer(): void
+	{
+		this.layout.setMobileDrawerOpen(false);
 	}
 
 	public onBlankClick(event: MouseEvent): void
@@ -815,6 +1312,9 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public startCreateFolder(parentId: string | null): void
 	{
+		if (this.createBlocked()) {
+			return;
+		}
 		this.planCreator.reveal(parentId);
 		this.editValue = '';
 		this.editStateSignal.set({mode: 'new-folder', targetId: null, parentId});
@@ -823,6 +1323,9 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public startCreatePlan(parentId: string | null): void
 	{
+		if (this.createBlocked()) {
+			return;
+		}
 		this.planCreator.createPlan(parentId);
 	}
 
@@ -899,29 +1402,55 @@ export class PlannerPlansComponent implements AfterViewChecked, OnDestroy, PlanT
 
 	public onEditKeydown(event: KeyboardEvent): void
 	{
+		if (event.key !== 'Enter' && event.key !== 'Escape') {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const returnKey = this.renameReturnKey;
+		this.renameReturnKey = null;
 		if (event.key === 'Enter') {
-			event.preventDefault();
 			this.commitEdit();
-		} else if (event.key === 'Escape') {
-			event.preventDefault();
+		} else {
 			this.cancelEdit();
+		}
+		if (returnKey !== null) {
+			this.focusRow('root', returnKey);
 		}
 	}
 
-	public async deleteFolder(id: string, name: string): Promise<void>
+	public async deleteFolder(id: string, name: string, quick = false): Promise<void>
 	{
-		if (!await this.confirmDialog.ask({message: `Delete folder "${name}" and everything inside it?`, confirmLabel: 'Delete', danger: true})) return;
-		this.planManager.deleteFolder(id);
+		const contents = this.planManager.folderContents(id);
+		const parts = [
+			...(FolderContentsText.isEmpty(contents) ? [] : [FolderContentsText.plans(contents)]),
+			...(contents.folders > 0 ? [Plural.count(contents.folders, 'subfolder')] : []),
+		];
+		// Ctrl+Del skips the question only for an empty folder: Undo is there, but a whole tree is easy to lose track of.
+		if (!quick || parts.length > 0) {
+			const message = parts.length > 0 ? `Delete folder "${name}" with ${parts.join(' and ')}?` : `Delete folder "${name}"?`;
+			if (!await this.confirmDialog.ask({message, confirmLabel: 'Delete', danger: true})) return;
+		}
+		this.offerUndo(this.planManager.deleteUndoable(id, 'folder'), name);
 	}
 
-	public async deletePlan(plan: Plan): Promise<void>
+	public async deletePlan(plan: Plan, quick = false): Promise<void>
 	{
 		const name = this.planNames.displayName(plan);
-		const message = plan.parentPlanId !== null
-			? `Delete subplan "${name}"? Its node is also removed from the parent plan.`
-			: `Delete plan "${name}"?`;
-		if (!await this.confirmDialog.ask({message, confirmLabel: 'Delete', danger: true})) return;
-		this.planManager.deletePlan(plan.id);
+		if (!quick) {
+			const subplans = this.planManager.subplansOf(plan.id).length;
+			const message = plan.parentPlanId !== null
+				? `Delete subplan "${name}"? Its node is also removed from the parent plan.`
+				: subplans > 0 ? `Delete plan "${name}" and its ${Plural.count(subplans, 'subplan')}?` : `Delete plan "${name}"?`;
+			if (!await this.confirmDialog.ask({message, confirmLabel: 'Delete', danger: true})) return;
+		}
+		this.offerUndo(this.planManager.deleteUndoable(plan.id, 'plan'), name);
+	}
+
+	private offerUndo(deletion: PlanDeletion | null, name: string, quoted = true): void
+	{
+		if (deletion === null) return;
+		this.notifications.showWithAction(quoted ? `Deleted "${name}"` : `Deleted ${name}`, {label: 'Undo', run: () => this.planManager.restoreDeletion(deletion)});
 	}
 
 }

@@ -9,8 +9,12 @@
 		@if (areas.blocker(); as blocker) {
 			<info-note class="d-block mb-2">{{ blocker }}</info-note>
 		} @else {
-			<p class="small text-secondary mb-2">The resource limits are counted from the nodes inside the area, with the belts and pipes chosen at the bottom of the map. Resources with no nodes inside get a limit of 0.</p>
+			<p class="small text-secondary mb-2">The resource limits are counted from the nodes inside the area, with the miner, belt and pipe below. Resources with no nodes inside get a limit of 0.</p>
 		}
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+			<span class="small text-secondary">Mined with</span>
+			<map-conveyors/>
+		</div>
 		<fieldset [disabled]="areas.blocker() !== null">
 			<div class="form-check mb-2">
 				<input class="form-check-input" type="checkbox" id="map-area-water" [checked]="area.waterWells" (change)="setWaterWells($event)"/>
@@ -39,7 +43,7 @@
 				@for (row of summary.rows; track row.className) {
 					<div class="area-grid area-row">
 						<span class="name d-flex align-items-center gap-2">
-							<game-icon [hash]="iconHash(row)" [size]="20" [alt]="row.name"/>
+							<game-icon [hash]="iconHash(row)" [size]="20"/>
 							<span class="text-truncate">{{ row.name }}</span>
 						</span>
 						<span class="count numbers small" [class.text-secondary]="row.counts.impure === 0">{{ row.counts.impure }}</span>

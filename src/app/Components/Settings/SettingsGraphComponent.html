@@ -92,7 +92,7 @@
 			</div>
 			<div class="col-12 col-lg-6">
 				<div class="form-label">Preview</div>
-				<div class="node-preview" [style.border-color]="graph.nodeAccentColors.recipe" [style.background]="previewFill" [class.dark-text]="previewDarkText">
+				<div class="node-preview" [style.border-color]="graph.nodeAccentColors.recipe" [style.background]="previewFill" [class.dark-text]="previewDarkText" [class.white-text]="previewWhiteText">
 					<div class="fw-bold">Iron Plate</div>
 					@if (previewBoldLine !== '') {
 						<div class="fw-bold small">{{ previewBoldLine }}</div>
@@ -105,7 +105,7 @@
 		</div>
 
 		<div class="subsection-title">Node colours</div>
-		<div class="preset-list mb-3">
+		<div class="preset-list mb-1">
 			@for (preset of presets; track preset.id) {
 				<button type="button" class="preset" [class.active]="isActivePreset(preset)" [tooltip]="preset.description" container="body" placement="top" (click)="applyPreset(preset)">
 					<span>{{ preset.label }}</span>
@@ -117,6 +117,7 @@
 				</button>
 			}
 		</div>
+		<div class="form-text mb-3">Hard to tell the node colours apart? Try <strong>Colour-blind safe</strong>.</div>
 		<settings-more label="Fill strength and single colours" [fields]="nodeColorFields">
 			<div class="mb-3" style="max-width: 480px;">
 				<label class="form-label d-flex justify-content-between" for="node-fill-strength">
@@ -156,7 +157,7 @@
 				}
 			</div>
 		</settings-more>
-		<div class="form-text mt-2">Colours for single machines are saved with each plan, in its Plan layout panel.</div>
+		<div class="form-text mt-2">Colours for single machines are saved with each plan, under Rearrange ▾ in the Production request panel.</div>
 
 		<div class="subsection-title">Connections</div>
 		<div class="form-check">

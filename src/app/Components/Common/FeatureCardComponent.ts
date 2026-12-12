@@ -30,13 +30,13 @@ import {FeatureCardVariant} from '@src/Components/Common/FeatureCardVariant';
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 		.feature-title {
 			font-weight: 600;
 		}
 		.feature-text {
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			margin: 0;
 		}
 
@@ -92,7 +92,7 @@ import {FeatureCardVariant} from '@src/Components/Common/FeatureCardVariant';
 			display: inline-block;
 			margin-top: 0.35rem;
 			font-size: 0.875rem;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 		}
 	`],
 })

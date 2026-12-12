@@ -1,0 +1,144 @@
+<div class="d-flex flex-column gap-2">
+
+	@if (editedSettings()) {
+
+		@if (activeFolder(); as folder) {
+			<div class="text-secondary small">Starting values for new plans in "{{ folder.name }}". Plans already in the folder keep their own.</div>
+		} @else if (readOnly()) {
+			<info-note>{{ readOnlyNote() }}</info-note>
+		} @else {
+			<div class="text-secondary small">Saved with this plan. New plans start with <a routerLink="/settings/plan-defaults">your defaults</a>.</div>
+		}
+
+		<fieldset class="d-flex flex-column gap-2" [disabled]="readOnly()">
+
+			<div>
+				<label class="form-label text-secondary mb-1">Direction</label>
+				<select
+					class="form-select form-select-sm bg-dark text-light border-secondary"
+					[ngModel]="graphSettings().direction"
+					(ngModelChange)="setDirection($event)"
+				>
+					<option value="left">Left to right</option>
+					<option value="down">Top to bottom</option>
+					<option value="right">Right to left</option>
+					<option value="up">Bottom to top</option>
+				</select>
+			</div>
+
+			<div>
+				<label class="form-label text-secondary mb-1">Connection shape</label>
+				<select
+					class="form-select form-select-sm bg-dark text-light border-secondary"
+					[ngModel]="graphSettings().edgeShape"
+					(ngModelChange)="setEdgeShape($event)"
+				>
+					<option value="multisegment">With corners</option>
+					<option value="straight">Straight</option>
+				</select>
+			</div>
+
+			<div>
+				<label class="form-label text-secondary mb-1 d-flex justify-content-between">
+					<span>Node spacing</span>
+					<span class="text-light">{{ graphSettings().nodeSpacing }}</span>
+				</label>
+				<input
+					type="range"
+					class="form-range"
+					min="0"
+					max="100"
+					step="5"
+					aria-label="Node spacing"
+					[ngModel]="graphSettings().nodeSpacing"
+					(ngModelChange)="setNodeSpacing($event)"
+				>
+			</div>
+
+			<div>
+				<label class="form-label text-secondary mb-1 d-flex justify-content-between">
+					<span>Layer spacing</span>
+					<span class="text-light">{{ graphSettings().layerSpacing }}</span>
+				</label>
+				<input
+					type="range"
+					class="form-range"
+					min="0"
+					max="200"
+					step="5"
+					aria-label="Layer spacing"
+					[ngModel]="graphSettings().layerSpacing"
+					(ngModelChange)="setLayerSpacing($event)"
+				>
+			</div>
+
+		</fieldset>
+
+		<collapsible-card [open]="foldState.isOpen('colors', coloredMachineCount() > 0)" (toggle)="foldState.toggle('colors', coloredMachineCount() > 0)">
+			<ng-container card-title>
+				<span class="text-truncate">Colour by machine</span>
+				@if (!foldState.isOpen('colors', coloredMachineCount() > 0) && coloredMachineCount() > 0) {
+					<span class="text-secondary fw-normal text-nowrap">· {{ coloredMachineCount() }} coloured</span>
+				}
+			</ng-container>
+			@if (foldState.isOpen('colors', coloredMachineCount() > 0)) {
+				<fieldset class="p-0" [disabled]="readOnly()">
+					<table class="table table-dark table-sm align-middle mb-0">
+						<tbody>
+							@for (machine of machines; track machine.className) {
+								<tr>
+									<td>
+										<div class="form-check mb-0">
+											<input
+												type="checkbox"
+												class="form-check-input"
+												[id]="'machine-' + machine.className"
+												[ngModel]="isMachineEnabled(machine)"
+												(ngModelChange)="setMachineEnabled(machine, $event)"
+											/>
+											<label class="form-check-label d-flex align-items-center gap-2" [for]="'machine-' + machine.className">
+												<game-icon [hash]="machine.icon" [size]="18"></game-icon>
+												<span class="text-truncate">{{ machine.name }}</span><mod-label class="ms-1" [mod]="machine.mod"/>
+											</label>
+										</div>
+									</td>
+									<td class="text-end" style="width: 60px;">
+										@if (isMachineEnabled(machine)) {
+											<input
+												type="color"
+												class="form-control form-control-color form-control-sm d-inline-block"
+												[ngModel]="machineColor(machine)"
+												(ngModelChange)="setMachineColor(machine, $event)"
+												[title]="machine.name + ' colour'"
+											/>
+										}
+									</td>
+								</tr>
+							} @empty {
+								<tr><td class="text-secondary fst-italic">Open a game version to set colours per machine.</td></tr>
+							}
+						</tbody>
+					</table>
+				</fieldset>
+			}
+		</collapsible-card>
+
+	} @else if (activeFolder(); as folder) {
+
+		<!-- The same step as in the Production request panel, so people can start from either place. -->
+		<info-note>"{{ folder.name }}" uses {{ parentLabel() }}.</info-note>
+		@if (customSettingsBlocker(); as blocker) {
+			<span class="text-warning">{{ blocker }}</span>
+		} @else {
+			<button
+				class="btn btn-sm btn-primary align-self-start"
+				type="button"
+				(click)="enableFolderSettings()"
+			>Set defaults for new plans</button>
+		}
+
+	} @else {
+		<info-note>Select a plan or a folder to edit its settings.</info-note>
+	}
+
+</div>

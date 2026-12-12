@@ -1,10 +1,11 @@
-import {Injectable, OnDestroy, Signal, signal, untracked} from '@angular/core';
+import {effect, Injectable, OnDestroy, Signal, signal, untracked} from '@angular/core';
 import {toObservable} from '@angular/core/rxjs-interop';
+import {GraphFitView} from '@src/Components/Planner/Canvas/GraphFitView';
 import {Cell, Edge as X6Edge, EdgeToolNativeItem, EdgeView, Export, Graph as X6Graph, Selection} from '@antv/x6';
 import type {Handle as VertexHandle} from '@antv/x6/lib/registry/tool/vertices';
 import type {NodeMetadata} from '@antv/x6/lib/model/node';
-import {Observable, Subject, Subscription} from 'rxjs';
-import {debounceTime, skip} from 'rxjs/operators';
+import {Observable, Subject} from 'rxjs';
+import {skip} from 'rxjs/operators';
 import {AttrsBySelector} from '@src/Components/Planner/AttrsBySelector';
 import {BoxSize} from '@src/Components/Planner/Canvas/BoxSize';
 import {CanvasClasses} from '@src/Components/Planner/Canvas/CanvasClasses';
@@ -15,6 +16,7 @@ import {EdgeLabelDragController} from '@src/Components/Planner/Canvas/EdgeLabelD
 import {ElkGraphLayouter} from '@src/Components/Planner/Canvas/ElkGraphLayouter';
 import {GraphSvgExporter} from '@src/Components/Planner/Canvas/GraphSvgExporter';
 import {GraphTooltipPresenter} from '@src/Components/Planner/Canvas/GraphTooltipPresenter';
+import {NodeHoverTooltipPresenter} from '@src/Components/Planner/Canvas/NodeHoverTooltipPresenter';
 import {NodeGeometry} from '@src/Components/Planner/Canvas/NodeGeometry';
 import {PlannerEdgePresenter} from '@src/Components/Planner/Canvas/PlannerEdgePresenter';
 import {PlannerNodePresenter} from '@src/Components/Planner/Canvas/PlannerNodePresenter';
@@ -39,7 +41,9 @@ import {GraphPoint} from '@src/Model/Planner/Graph/GraphPoint';
 import {GraphReconciler} from '@src/Model/Planner/Graph/GraphReconciler';
 import {GraphWarningEntry} from '@src/Model/Planner/Graph/GraphWarningEntry';
 import {GraphLayoutSettings} from '@src/Model/Planner/GraphLayoutSettings';
+import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
+import {ProductNode} from '@src/Model/Planner/Solver/Response/ProductNode';
 import {SolverResponse} from '@src/Model/Planner/Solver/Response/SolverResponse';
 import {SubplanNode} from '@src/Model/Planner/Solver/Response/SubplanNode';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
@@ -49,6 +53,10 @@ export class PlannerGraphService implements OnDestroy
 {
 
 	private static readonly ZOOMED_OUT_SCALE = 0.53;
+	/** The smallest readable on-screen text: zoomed-out node names grow to it, and automatic fits never zoom out past where they reach it. */
+	private static readonly LABEL_MIN_PX = 11;
+	private static readonly EDGE_TEXT_MIN_PX = 7;
+	private static readonly NODE_TOOLTIP_DELAY = 400;
 	// Fitting a plan with one or a few nodes would otherwise blow them up to fill the canvas.
 	private static readonly FIT_MAX_SCALE = 1;
 	private static readonly FIT_PADDING = 40;
@@ -56,6 +64,9 @@ export class PlannerGraphService implements OnDestroy
 	private static readonly CONNECT_SNAP_RADIUS = 30;
 
 	public readOnly = false;
+
+	/** The last calculation failed: the canvas shows the last result that worked, to look at but not to edit. */
+	public editingBlocked = false;
 
 	private x6Graph: X6Graph | null = null;
 	private touchGestures: GraphTouchGestures | null = null;
@@ -86,6 +97,17 @@ export class PlannerGraphService implements OnDestroy
 	};
 	/** Alt-tab loses hover state, so the anchor's mouseout may never fire. */
 	private tooltipAnchor: Element | null = null;
+	private nodeTooltipTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Touch and pen hovers come from taps and long presses, which already select or drag; only a mouse gets the node tooltip. */
+	private lastPointerType = 'mouse';
+	private readonly pointerListener = (e: PointerEvent) => {
+		this.lastPointerType = e.pointerType;
+		if (e.type === 'pointerdown') {
+			this.hideNodeTooltip();
+			// x6 keeps the press from moving focus, so canvas keys would still go to the last focused button.
+			this.x6Graph?.container.focus({preventScroll: true});
+		}
+	};
 
 	private rubberbandStart: GraphPoint | null = null;
 	private readonly selectedVertexMap = new Map<string, number[]>();
@@ -104,6 +126,10 @@ export class PlannerGraphService implements OnDestroy
 	private readonly selectedEdgeSignal = signal<GraphEdge | null>(null);
 	public readonly selectedEdge: Signal<GraphEdge | null> = this.selectedEdgeSignal.asReadonly();
 
+	private readonly simplifiedSignal = signal(false);
+	/** The zoomed-out view (names, counts and item icons only) is showing. */
+	public readonly simplified: Signal<boolean> = this.simplifiedSignal.asReadonly();
+
 	private readonly warningEntriesSignal = signal<GraphWarningEntry[]>([]);
 	public readonly warningEntries: Signal<GraphWarningEntry[]> = this.warningEntriesSignal.asReadonly();
 
@@ -112,12 +138,6 @@ export class PlannerGraphService implements OnDestroy
 
 	private readonly graphChangedSubject = new Subject<void>();
 	public readonly graphChanges: Observable<void> = this.graphChangedSubject.asObservable();
-
-	private readonly graphEditStartSubject = new Subject<void>();
-	public readonly graphEditStarts: Observable<void> = this.graphEditStartSubject.asObservable();
-
-	private vertexGestureActive = false;
-	private readonly gestureResetSubscription: Subscription;
 
 	private warningsById = new Map<string, GraphNodeWarnings>();
 
@@ -128,6 +148,11 @@ export class PlannerGraphService implements OnDestroy
 	private edgeGeneration = 0;
 
 	private readonly connectGesture: PortConnectController;
+
+	private lastFit: GraphFitView | null = null;
+	private fitGraph: Graph | null = null;
+	private refitFrame: number | null = null;
+	private containerResizeObserver: ResizeObserver | null = null;
 
 	public constructor(
 		private readonly panelLayout: PanelLayoutService,
@@ -143,9 +168,15 @@ export class PlannerGraphService implements OnDestroy
 		private readonly layouter: ElkGraphLayouter,
 		private readonly tooltips: GraphTooltipPresenter,
 		private readonly exporter: GraphSvgExporter,
+		private readonly hoverTooltips: NodeHoverTooltipPresenter,
+		private readonly planManager: PlanManager,
 	)
 	{
 		toObservable(layoutLock.locked).pipe(skip(1)).subscribe(locked => this.onLayoutLockChanged(locked));
+		effect(() => {
+			this.panelLayout.canvasInsets();
+			untracked(() => this.scheduleRefit());
+		});
 		this.labelDrag = new EdgeLabelDragController({
 			modelEdge: cellId => this.edgeById.get(cellId),
 			layoutFrozen: () => this.layoutFrozen(),
@@ -163,10 +194,6 @@ export class PlannerGraphService implements OnDestroy
 			hideTooltip: () => this.hideTooltip(),
 			hideCornerPreview: () => this.hideCornerPreview(),
 		}, actions);
-		// Same quiet gap as the debounced save.
-		this.gestureResetSubscription = this.graphChangedSubject.pipe(debounceTime(500)).subscribe(() => {
-			this.vertexGestureActive = false;
-		});
 	}
 
 	public async render(container: HTMLElement, response: SolverResponse, settings?: GraphLayoutSettings): Promise<Graph>
@@ -212,12 +239,16 @@ export class PlannerGraphService implements OnDestroy
 			x6Graph.zoom(previous.zoom, {absolute: true});
 			x6Graph.translate(previous.translate.tx, previous.translate.ty);
 			if (fit === 'if-lost' && !this.anyNodeVisible(x6Graph)) {
-				this.zoomToVisibleArea(x6Graph);
+				this.autoFit(x6Graph, graph);
+				this.rememberFit(x6Graph, false);
 			}
 		} else {
-			this.zoomToVisibleArea(x6Graph);
+			this.autoFit(x6Graph, graph);
+			this.rememberFit(x6Graph, false);
 		}
+		this.fitGraph = graph;
 		this.trackNodeMoves(x6Graph, graph.nodes);
+		this.updateCanvasLabel(graph);
 	}
 
 	/**
@@ -231,6 +262,7 @@ export class PlannerGraphService implements OnDestroy
 			this.restore(container, graph, false);
 			return;
 		}
+		this.fitGraph = graph;
 
 		this.resetPointerState();
 
@@ -270,6 +302,7 @@ export class PlannerGraphService implements OnDestroy
 		this.rememberRendered(graph.nodes);
 		this.nodeById.clear();
 		graph.nodes.forEach(node => this.nodeById.set(node.id, node));
+		this.updateCanvasLabel(graph);
 		this.warningEntriesSignal.set(this.tooltips.warningEntries(graph, this.warningsById));
 		this.reselectEdge(x6Graph);
 		// Selecting the same cells again fires no change, so the Inspector would keep showing the replaced node objects.
@@ -283,6 +316,10 @@ export class PlannerGraphService implements OnDestroy
 
 	public clear(): void
 	{
+		this.lastFit = null;
+		this.fitGraph = null;
+		this.containerResizeObserver?.disconnect();
+		this.containerResizeObserver = null;
 		this.resetPointerState();
 		this.connectGesture.reset();
 		this.hoverMoveTarget?.classList.remove('pg-connecting');
@@ -408,11 +445,81 @@ export class PlannerGraphService implements OnDestroy
 		this.x6Graph?.zoom(-0.2);
 	}
 
+	/** The explicit Fit action: always the whole graph, however small that makes it. */
 	public zoomFit(): void
 	{
 		if (this.x6Graph) {
 			this.zoomToVisibleArea(this.x6Graph);
+			this.rememberFit(this.x6Graph, true);
 		}
+	}
+
+	private rememberFit(x6Graph: X6Graph, whole: boolean): void
+	{
+		const translate = x6Graph.translate();
+		this.lastFit = {zoom: x6Graph.zoom(), tx: translate.tx, ty: translate.ty, whole};
+	}
+
+	private scheduleRefit(): void
+	{
+		if (this.refitFrame !== null) {
+			return;
+		}
+		this.refitFrame = requestAnimationFrame(() => {
+			this.refitFrame = null;
+			this.refitIfUntouched();
+		});
+	}
+
+	/** A panel opened, closed or resized: the fitted view follows the free area, unless the user has moved it since. */
+	private refitIfUntouched(): void
+	{
+		const x6Graph = this.x6Graph;
+		const fit = this.lastFit;
+		if (!x6Graph || !fit || !this.fitGraph) {
+			return;
+		}
+		const translate = x6Graph.translate();
+		if (Math.abs(x6Graph.zoom() - fit.zoom) > 1e-6 || Math.abs(translate.tx - fit.tx) > 0.5 || Math.abs(translate.ty - fit.ty) > 0.5) {
+			this.lastFit = null;
+			return;
+		}
+		if (fit.whole) {
+			this.zoomToVisibleArea(x6Graph);
+		} else {
+			this.autoFit(x6Graph, this.fitGraph);
+		}
+		this.rememberFit(x6Graph, fit.whole);
+	}
+
+	/** The zoom below which the simplified view shows, as a percentage for the zoom controls. */
+	public simplifiedBelowPercent(): number
+	{
+		return Math.round(PlannerGraphService.ZOOMED_OUT_SCALE / this.settings.graph().nodeScale * 100);
+	}
+
+	public selectAll(): void
+	{
+		const x6Graph = this.x6Graph;
+		if (x6Graph) {
+			this.selection?.reset(x6Graph.getNodes());
+		}
+	}
+
+	public nodes(): Node[]
+	{
+		return [...this.nodeById.values()];
+	}
+
+	public displayName(node: Node): string
+	{
+		return this.nodePresenter.displayName(node);
+	}
+
+	/** Keyboard focus on the canvas, so the canvas keys (I, Enter, Delete…) act on what was just shown instead of the button that showed it. */
+	public focusCanvas(): void
+	{
+		this.x6Graph?.container.focus({preventScroll: true});
 	}
 
 	/** Copying the canvas with its computed styles is the slow part of an export, so the window takes this once and cuts every file and preview from it. */
@@ -444,7 +551,9 @@ export class PlannerGraphService implements OnDestroy
 
 	public ngOnDestroy(): void
 	{
-		this.gestureResetSubscription.unsubscribe();
+		if (this.refitFrame !== null) {
+			cancelAnimationFrame(this.refitFrame);
+		}
 		this.touchGestures?.detach();
 		this.touchGestures = null;
 		this.clear();
@@ -612,8 +721,82 @@ export class PlannerGraphService implements OnDestroy
 		x6Graph.translateBy((padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2);
 	}
 
+	/** Where zoomed-out names reach the smallest readable size; derived from the label rule, so it follows the node scale. */
+	private readableZoom(): number
+	{
+		const fullName = NodeGeometry.ZOOMED_OUT_NAME_MAX_FONT * this.settings.graph().nodeScale;
+		return Math.min(PlannerGraphService.FIT_MAX_SCALE, PlannerGraphService.LABEL_MIN_PX / fullName);
+	}
+
+	/**
+	 * Fits like zoomToVisibleArea, but a graph too big to read whole stays at the readable zoom. Graphs flow towards
+	 * their products, so the end holding the main product stays in view, centred on that node across the flow.
+	 */
+	private autoFit(x6Graph: X6Graph, graph: Graph): void
+	{
+		const padding = this.visiblePadding();
+		const container = x6Graph.container;
+		const areaWidth = container.clientWidth - padding.left - padding.right;
+		const areaHeight = container.clientHeight - padding.top - padding.bottom;
+		const minZoom = this.readableZoom();
+		// Local coordinates, like the anchor cell's box: getContentBBox is already scaled by the current zoom, which breaks a re-fit.
+		const box = x6Graph.getContentArea();
+		if (areaWidth <= 0 || areaHeight <= 0 || box.width <= 0 || box.height <= 0
+			|| Math.min(areaWidth / box.width, areaHeight / box.height) >= minZoom) {
+			this.zoomToVisibleArea(x6Graph);
+			return;
+		}
+		const anchorCell = this.mainProductCell(x6Graph, graph);
+		const anchor = anchorCell ? anchorCell.getBBox().getCenter() : box.getCenter();
+		const center = box.getCenter();
+		const alongX = Math.abs(anchor.x - center.x) / box.width >= Math.abs(anchor.y - center.y) / box.height;
+		const place = (min: number, size: number, area: number, start: number, toward: number | null, focus: number): number => {
+			const visible = area / minZoom;
+			let local: number;
+			if (size <= visible) {
+				local = min + size / 2 - visible / 2;
+			} else if (toward === null) {
+				local = Math.max(min, Math.min(focus - visible / 2, min + size - visible));
+			} else {
+				local = toward > 0 ? min + size - visible : min;
+			}
+			return start - local * minZoom;
+		};
+		const towardX = alongX ? Math.sign(anchor.x - center.x) || 1 : null;
+		const towardY = alongX ? null : Math.sign(anchor.y - center.y) || 1;
+		x6Graph.zoom(minZoom, {absolute: true});
+		x6Graph.translate(
+			place(box.x, box.width, areaWidth, padding.left, towardX, anchor.x),
+			place(box.y, box.height, areaHeight, padding.top, towardY, anchor.y),
+		);
+	}
+
+	/** The first requested item's product node, else the first product, else none. */
+	private mainProductCell(x6Graph: X6Graph, graph: Graph): Cell | null
+	{
+		const products = graph.nodes.filter((node): node is ProductNode => node instanceof ProductNode);
+		const firstRequest = this.planManager.activePlan()?.requests.find(request => request.itemClassName !== '')?.itemClassName;
+		const product = products.find(node => node.item.className === firstRequest) ?? products[0];
+		const cell = product ? x6Graph.getCellById(product.id) : null;
+		return cell?.isNode() ? cell : null;
+	}
+
+	/** Screen readers get a short summary instead of the SVG's loose labels; the same numbers are in Results. */
+	private updateCanvasLabel(graph: Graph): void
+	{
+		const container = this.x6Graph?.container;
+		if (!container) {
+			return;
+		}
+		const count = graph.nodes.length;
+		container.setAttribute('aria-label', count === 0
+			? 'Factory graph, empty'
+			: `Factory graph with ${count} ${count === 1 ? 'node' : 'nodes'}. The numbers are listed in Results.`);
+	}
+
 	private resetPointerState(): void
 	{
+		this.hideNodeTooltip();
 		this.hideTooltip();
 		this.hideCornerPreview();
 		this.clearVertexSelection();
@@ -636,7 +819,7 @@ export class PlannerGraphService implements OnDestroy
 			panning: true,
 			mousewheel: true,
 			// A function, so the layout lock applies without rebuilding the graph. A node that cannot move pans the canvas instead (x6 does that itself).
-			interacting: this.readOnly ? false : () => ({edgeMovable: false, nodeMovable: !this.layoutLock.locked()}),
+			interacting: this.readOnly ? false : () => this.editingBlocked ? false : ({edgeMovable: false, nodeMovable: !this.layoutLock.locked()}),
 			connecting: {
 				snap: {radius: PlannerGraphService.CONNECT_SNAP_RADIUS},
 				allowBlank: true,
@@ -644,7 +827,7 @@ export class PlannerGraphService implements OnDestroy
 				allowNode: true,
 				allowEdge: false,
 				highlight: false,
-				validateMagnet: ({magnet}) => !this.readOnly && PortIds.parse(PortIds.ofMagnet(magnet)) !== null,
+				validateMagnet: ({magnet}) => !this.readOnly && !this.editingBlocked && PortIds.parse(PortIds.ofMagnet(magnet)) !== null,
 				validateConnection: ({targetCell, targetMagnet}) =>
 					this.connectGesture.isValidTarget(targetCell ?? null, targetMagnet ?? null),
 				// Must not reference the local x6Graph: that breaks type inference of its own initializer.
@@ -667,9 +850,20 @@ export class PlannerGraphService implements OnDestroy
 		});
 		x6Graph.use(selection);
 		x6Graph.use(new Export());
+		this.containerResizeObserver?.disconnect();
+		this.containerResizeObserver = new ResizeObserver(() => this.scheduleRefit());
+		this.containerResizeObserver.observe(container);
+		container.setAttribute('tabindex', '0');
+		container.setAttribute('role', 'region');
+		container.querySelectorAll('svg').forEach(svg => svg.setAttribute('aria-hidden', 'true'));
 
 		x6Graph.on('selection:changed', ({selected}) => this.onSelectionChanged(x6Graph, selected));
-		x6Graph.on('scale', () => this.applyZoomDetail(x6Graph));
+		x6Graph.on('scale', () => {
+			this.hideNodeTooltip();
+			this.applyZoomDetail(x6Graph);
+		});
+		x6Graph.on('translate', () => this.hideNodeTooltip());
+		x6Graph.on('node:moving', () => this.hideNodeTooltip());
 		this.applyZoomDetail(x6Graph);
 		x6Graph.on('cell:contextmenu', ({e, x, y, cell}) => this.onNativeContextMenu(e, {x, y}, cell));
 		x6Graph.on('blank:contextmenu', ({e, x, y}) => this.onNativeContextMenu(e, {x, y}, null));
@@ -699,8 +893,14 @@ export class PlannerGraphService implements OnDestroy
 		});
 		this.touchGestures.attach();
 
-		x6Graph.on('node:mouseenter', ({node}) => this.applyNodeHover(node, true));
-		x6Graph.on('node:mouseleave', ({node}) => this.applyNodeHover(node, false));
+		x6Graph.on('node:mouseenter', ({node}) => {
+			this.applyNodeHover(node, true);
+			this.scheduleNodeTooltip(node.id);
+		});
+		x6Graph.on('node:mouseleave', ({node}) => {
+			this.applyNodeHover(node, false);
+			this.hideNodeTooltip(node.id);
+		});
 
 		// x6 emits cell mousemove only while pressed, so the corner preview uses a native listener (onEdgeHoverMove).
 		x6Graph.on('edge:mouseenter', ({view, edge}) => this.showEdgeTools(view, edge));
@@ -745,11 +945,6 @@ export class PlannerGraphService implements OnDestroy
 		x6Graph.on('edge:change:vertices', ({edge}) => {
 			const modelEdge = this.edgeById.get(edge.id);
 			if (modelEdge) {
-				// Snapshot first: the model edge still holds the pre-change vertices.
-				if (!this.vertexGestureActive) {
-					this.vertexGestureActive = true;
-					this.graphEditStartSubject.next();
-				}
 				modelEdge.vertices = edge.getVertices();
 				this.graphChangedSubject.next();
 			}
@@ -763,7 +958,6 @@ export class PlannerGraphService implements OnDestroy
 		this.selectedNodesSignal.set([]);
 		this.edgeById.clear();
 		this.zOrder.reset();
-		this.vertexGestureActive = false;
 
 		return x6Graph;
 	}
@@ -773,6 +967,8 @@ export class PlannerGraphService implements OnDestroy
 		this.detachContainer();
 		const container = x6Graph.container;
 		container.addEventListener('mousemove', this.edgeHoverListener);
+		container.addEventListener('pointermove', this.pointerListener);
+		container.addEventListener('pointerdown', this.pointerListener, true);
 		this.labelDrag.attach(x6Graph);
 		this.edgePresenter.applyCssVariables(container);
 		container.addEventListener('mouseover', this.warningOverListener);
@@ -788,6 +984,8 @@ export class PlannerGraphService implements OnDestroy
 	{
 		const container = this.hoverMoveTarget;
 		container?.removeEventListener('mousemove', this.edgeHoverListener);
+		container?.removeEventListener('pointermove', this.pointerListener);
+		container?.removeEventListener('pointerdown', this.pointerListener, true);
 		container?.removeEventListener('mouseover', this.warningOverListener);
 		container?.removeEventListener('mouseout', this.warningOutListener);
 		container?.removeEventListener('mouseleave', this.tooltipDismissListener);
@@ -1185,7 +1383,7 @@ export class PlannerGraphService implements OnDestroy
 
 	private onBlankDoubleClick(local: GraphPoint): void
 	{
-		if (!this.readOnly) {
+		if (!this.readOnly && !this.editingBlocked) {
 			this.actions.requestNodeAdd(local);
 		}
 	}
@@ -1208,7 +1406,7 @@ export class PlannerGraphService implements OnDestroy
 	/** Positions are frozen: nodes, connection corners and connection labels. Connecting ports still works. */
 	private layoutFrozen(): boolean
 	{
-		return this.readOnly || this.layoutLock.locked();
+		return this.readOnly || this.editingBlocked || this.layoutLock.locked();
 	}
 
 	private onLayoutLockChanged(locked: boolean): void
@@ -1254,8 +1452,6 @@ export class PlannerGraphService implements OnDestroy
 		if (!modelEdge || !cell?.isEdge() || !label) {
 			return;
 		}
-		// Snapshot first: the model edge still holds the old distance.
-		this.graphEditStartSubject.next();
 		modelEdge.labelDistance = distance;
 		cell.setLabelAt(0, {...label, position: {distance}});
 		this.graphChangedSubject.next();
@@ -1266,9 +1462,16 @@ export class PlannerGraphService implements OnDestroy
 	{
 		const graph = this.settings.graph();
 		const zoom = x6Graph.zoom();
-		const threshold = PlannerGraphService.ZOOMED_OUT_SCALE;
-		x6Graph.container.classList.toggle(CanvasClasses.ZOOMED_OUT_NODES, graph.simplifyWhenZoomedOut && zoom * graph.nodeScale < threshold);
-		x6Graph.container.classList.toggle(CanvasClasses.ZOOMED_OUT_EDGES, graph.simplifyWhenZoomedOut && zoom * graph.edgeScale < threshold);
+		const container = x6Graph.container;
+		const simplified = graph.simplifyWhenZoomedOut && zoom * graph.nodeScale < PlannerGraphService.ZOOMED_OUT_SCALE;
+		// The labels swap to their icon exactly when their text would drop below the readable size.
+		const tinyEdgeText = zoom * graph.edgeScale * PlannerEdgePresenter.LABEL_FONT_SIZE < PlannerGraphService.EDGE_TEXT_MIN_PX;
+		container.style.setProperty('--pg-zoom', String(zoom));
+		container.style.setProperty('--pg-label-min-px', String(PlannerGraphService.LABEL_MIN_PX));
+		container.classList.toggle(CanvasClasses.ZOOMED_OUT_NODES, simplified);
+		container.classList.toggle(CanvasClasses.ZOOMED_OUT_EDGES, graph.simplifyWhenZoomedOut && tinyEdgeText);
+		container.classList.toggle(CanvasClasses.TINY_EDGE_TEXT, tinyEdgeText);
+		untracked(() => this.simplifiedSignal.set(simplified));
 	}
 
 	/** Delegated: x6 renders views asynchronously, so indicators may not exist yet after restore(). */
@@ -1297,6 +1500,59 @@ export class PlannerGraphService implements OnDestroy
 	{
 		if ((event.target as Element | null)?.closest?.(`${GraphTooltipPresenter.INDICATOR_SELECTOR}, [port]`)) {
 			this.hideTooltip();
+			// Back on the node body: x6 fires no new mouseenter for it.
+			const related = event.relatedTarget as Element | null;
+			const cellId = related?.closest?.('g[data-cell-id]')?.getAttribute('data-cell-id');
+			if (cellId && this.nodeById.has(cellId) && !related?.closest?.(`${GraphTooltipPresenter.INDICATOR_SELECTOR}, [port]`)) {
+				this.scheduleNodeTooltip(cellId);
+			}
+		}
+	}
+
+	private scheduleNodeTooltip(cellId: string): void
+	{
+		this.cancelNodeTooltip();
+		if (this.lastPointerType !== 'mouse') {
+			return;
+		}
+		this.nodeTooltipTimer = setTimeout(() => {
+			this.nodeTooltipTimer = null;
+			untracked(() => this.showNodeTooltip(cellId));
+		}, PlannerGraphService.NODE_TOOLTIP_DELAY);
+	}
+
+	private showNodeTooltip(cellId: string): void
+	{
+		const x6Graph = this.x6Graph;
+		const node = this.nodeById.get(cellId);
+		const cell = x6Graph?.getCellById(cellId);
+		const view = cell ? x6Graph?.findViewByCell(cell) : null;
+		// A port or warning tooltip already showing wins; so does any press in progress.
+		if (!x6Graph || !node || !view || this.lastPointerType !== 'mouse' || this.connectGesture.isActive()
+			|| this.labelDrag.isDragging() || (this.tooltipAnchor !== null && this.tooltipAnchor !== view.container)) {
+			return;
+		}
+		this.showTooltip(this.hoverTooltips.content(node, this.nodePresenter.displayName(node)), view.container);
+	}
+
+	private cancelNodeTooltip(): void
+	{
+		if (this.nodeTooltipTimer !== null) {
+			clearTimeout(this.nodeTooltipTimer);
+			this.nodeTooltipTimer = null;
+		}
+	}
+
+	/** With a cell id, only that node's own tooltip goes: leaving a node must not close a port tooltip that just opened. */
+	private hideNodeTooltip(cellId?: string): void
+	{
+		this.cancelNodeTooltip();
+		const anchor = this.tooltipAnchor;
+		if (anchor === null || !anchor.matches('g[data-cell-id]')) {
+			return;
+		}
+		if (cellId === undefined || anchor.getAttribute('data-cell-id') === cellId) {
+			this.hideTooltip();
 		}
 	}
 
@@ -1319,9 +1575,8 @@ export class PlannerGraphService implements OnDestroy
 
 	private showTooltip(content: NodeTooltipContent, anchor: Element): void
 	{
-		const box = anchor.getBoundingClientRect();
 		this.tooltipAnchor = anchor;
-		this.nodeTooltip.show(content, box.right + 8, box.top - 4);
+		this.nodeTooltip.show(content, anchor.getBoundingClientRect());
 	}
 
 	private hideTooltip(): void

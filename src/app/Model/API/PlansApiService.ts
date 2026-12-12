@@ -25,6 +25,11 @@ export class PlansApiService
 		return this.http.post<PlanSchema>(this.plansBase(versionId), {id, name: NameLimit.clamp(name), folder, parent, data, linkAccess});
 	}
 
+	public getPlan(versionId: string, id: string): Observable<PlanSchema>
+	{
+		return this.http.get<PlanSchema>(`${this.plansBase(versionId)}/${id}`);
+	}
+
 	public updatePlan(versionId: string, id: string, revision: number, fields: {name?: string; data?: string; linkAccess?: boolean}): Observable<PlanSchema>
 	{
 		return this.http.put<PlanSchema>(`${this.plansBase(versionId)}/${id}`, {...NameLimit.clampFields(fields), revision});

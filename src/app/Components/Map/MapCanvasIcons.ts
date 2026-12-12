@@ -1,5 +1,6 @@
 import type * as Leaflet from 'leaflet';
 import {CanvasIconLayer} from '@src/Components/Map/CanvasIconLayer';
+import {MapCheckBadge} from '@src/Model/Map/MapCheckBadge';
 import {MapMarker} from '@src/Model/Map/MapMarker';
 
 /**
@@ -57,11 +58,12 @@ export class MapCanvasIcons
 		const context = layer._renderer._ctx;
 		const {x, y} = layer._point;
 		const radius = layer._radius;
-		// Collected ones stay findable, but read as done.
 		context.save();
-		context.globalAlpha = layer.marker.collected ? 0.4 : 1;
 		this.drawMarker(context, layer, x, y, radius);
 		context.restore();
+		if (layer.marker.collected) {
+			MapCheckBadge.draw(context, x + radius * 0.75, y - radius * 0.75, Math.max(3.5, radius * 0.5));
+		}
 	}
 
 	private drawMarker(context: CanvasRenderingContext2D, layer: CanvasIconLayer, x: number, y: number, radius: number): void

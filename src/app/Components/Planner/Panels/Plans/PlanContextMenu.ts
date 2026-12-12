@@ -1,4 +1,4 @@
-import {faClone, faFileExport, faImage, faPen, faRotateLeft, faShareNodes, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faArrowRightToBracket, faClone, faFileExport, faImage, faPen, faRotateLeft, faShareNodes, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {ContextMenuItem} from '@src/Components/Planner/ContextMenu/ContextMenuItem';
 import {PlannerContextMenu} from '@src/Components/Planner/ContextMenu/PlannerContextMenu';
 import {PlanTreeMenuHost} from '@src/Components/Planner/Panels/Plans/PlanTreeMenuHost';
@@ -46,6 +46,13 @@ export class PlanContextMenu extends PlannerContextMenu
 				action: () => this.host.resetPlanIcon(this.plan),
 			});
 		}
+
+		items.push({
+			label: 'Move to…',
+			icon: faArrowRightToBracket,
+			hint: this.plan.parentPlanId !== null ? 'Moved into a folder, a subplan becomes a plan of its own.' : undefined,
+			action: () => this.host.openMoveTo([{type: 'plan', id: this.plan.id}], `Move "${this.displayName}" to…`),
+		});
 
 		items.push({
 			label: this.plan.parentPlanId !== null ? 'Clone subplan' : 'Clone plan',

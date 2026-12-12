@@ -1,17 +1,25 @@
-@if (data.isLoading()) {
-	<p class="text-muted mt-4 text-center">Loading...</p>
+@if (missingVersion.slug(); as slug) {
+	<not-found-page [missingVersionSlug]="slug"/>
+} @else if (versionManager.activeVersion() === null && versionManager.versionsUnavailable()) {
+	<div class="container mt-4">
+		<server-unreachable [pageTitle]="true" what="this game version" [retrying]="versionManager.versionsResource.isLoading()" (retry)="versionManager.retry()"/>
+	</div>
+} @else if (data.isLoading()) {
+	<page-loader label="Loading game data…"/>
 } @else if (data.error()) {
 	<div class="container mt-4">
-		<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
-			@if (connectivity.online()) {
-				<span class="flex-grow-1">Could not load this version. The server may be updating. Try again in a minute, or check the <server-status-link [alert]="true"/>.</span>
-			} @else if (platform.desktop) {
-				<span class="flex-grow-1">You are offline and this version is not downloaded. Download it in Settings &rarr; Desktop app when you are back online.</span>
-			} @else {
-				<span class="flex-grow-1">You are offline. This version loads once you are back online.</span>
-			}
-			<button type="button" class="btn btn-outline-light btn-sm flex-shrink-0" (click)="data.reload()">Try again</button>
-		</div>
+		@if (connectivity.online()) {
+			<server-unreachable [pageTitle]="true" what="this game version" [retrying]="data.isLoading()" (retry)="data.reload()"/>
+		} @else {
+			<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+				@if (platform.desktop) {
+					<span class="flex-grow-1">You are offline and this version is not downloaded. Download it in Settings &rarr; Desktop app when you are back online.</span>
+				} @else {
+					<span class="flex-grow-1">You are offline. This version loads once you are back online.</span>
+				}
+				<button type="button" class="btn btn-light btn-sm flex-shrink-0" (click)="data.reload()">Try again</button>
+			</div>
+		}
 	</div>
 } @else {
 	<router-outlet/>

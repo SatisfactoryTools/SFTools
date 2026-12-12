@@ -2,8 +2,8 @@
 
 	<div class="card">
 		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
-			<game-icon [hash]="recipeIcon" [size]="20" [alt]="node.recipe.name"></game-icon>
-			<span class="fw-semibold flex-grow-1 text-truncate" [title]="node.recipe.name">{{ node.recipe.name }}</span>
+			<game-icon [hash]="recipeIcon" [size]="20"></game-icon>
+			<a class="fw-semibold flex-grow-1 text-truncate" [codexPanelLink]="'recipes/' + node.recipe.className" [title]="node.recipe.name + ' - show in codex'">{{ node.recipe.name }}</a>
 			<mod-label [mod]="node.recipe.mod"/>
 			<span class="small text-secondary text-nowrap">{{ rateFormatter.duration(node.recipe.time) }} / craft</span>
 			<go-to-node [nodeIds]="[node.id]" placement="left"></go-to-node>
@@ -15,7 +15,7 @@
 			<div class="info-row recipe-row">
 				<span class="text-secondary">Recipe</span>
 				<span class="d-inline-flex align-items-center gap-1 min-w-0 flex-grow-1">
-					<span class="text-truncate" [title]="node.recipe.name">{{ node.recipe.name }}</span>
+					<a class="text-truncate" [codexPanelLink]="'recipes/' + node.recipe.className" [title]="node.recipe.name + ' - show in codex'">{{ node.recipe.name }}</a>
 				</span>
 				@if (recipeChoices.length > 0) {
 					<!-- container="body": the panel's overflow container would clip the menu. -->
@@ -63,8 +63,8 @@
 				<div class="info-row">
 					<span class="text-secondary">Machine</span>
 					<span class="d-inline-flex align-items-center gap-1">
-						<game-icon [hash]="machine.icon" [size]="18" [alt]="machine.name"></game-icon>
-						{{ machine.name }}<mod-label class="ms-1" [mod]="machine.mod"/>
+						<game-icon [hash]="machine.icon" [size]="18"></game-icon>
+						<a [codexPanelLink]="'buildings/' + machine.className">{{ machine.name }}</a><mod-label class="ms-1" [mod]="machine.mod"/>
 					</span>
 				</div>
 			}
@@ -105,9 +105,10 @@
 						<tr class="auto-row">
 							<td class="stack-grow" data-label="Machines">
 								<input
-									type="number"
+									numberInput
 									class="form-control form-control-sm auto-input"
-									[value]="group.machines"
+									aria-label="Machines"
+									[numberValue]="group.machines"
 									readonly
 									tabindex="-1"
 								>
@@ -116,6 +117,7 @@
 								<input
 									type="text"
 									class="form-control form-control-sm auto-input"
+									aria-label="Clock %"
 									[value]="rateFormatter.clock(group.clockSpeed)"
 									readonly
 									tabindex="-1"
@@ -124,13 +126,13 @@
 							@if (sloopSlots > 0) {
 								<td class="stack-grow" data-label="Sloops">
 									<input
-										type="number"
+										numberInput
 										class="form-control form-control-sm bg-dark text-light border-secondary"
 										[ngModel]="group.sloops"
 										(ngModelChange)="onRestSloopsChange($event)"
 										min="0"
 										[max]="sloopSlots"
-										step="1"
+										integer
 										tooltip="Sloops in each automatic machine. The number of machines is worked out again." container="body" placement="top"
 									>
 								</td>
@@ -248,12 +250,12 @@
 						</label>
 						<input
 							id="node-rest-machines"
-							type="number"
+							numberInput
 							class="form-control form-control-sm bg-dark text-light border-secondary"
 							[ngModel]="restMachinesDisplay"
 							(ngModelChange)="onRestMachinesChange($event)"
 							min="1"
-							step="1"
+							integer
 						>
 					</div>
 				</div>
@@ -279,6 +281,8 @@
 		</div>
 	</div>
 
+	<recipe-what-if [node]="node"/>
+
 </div>
 
 <ng-template #ioEntries let-entries>
@@ -296,18 +300,17 @@
 		<div class="io-list">
 			@for (entry of rates; track entry.item.className; let i = $index) {
 				<div class="io-row">
-					<game-icon [hash]="entry.item.icon" [size]="20" [alt]="entry.item.name"></game-icon>
-					<span class="io-name text-truncate" [title]="entry.item.name">{{ entry.item.name }}</span>
+					<game-icon [hash]="entry.item.icon" [size]="20"></game-icon>
+					<a class="io-name text-truncate" [codexPanelLink]="'items/' + entry.item.className" [title]="entry.item.name + ' - show in codex'">{{ entry.item.name }}</a>
 					<span class="io-per-craft small text-secondary text-nowrap">{{ rateFormatter.amount(entry.perCraft) }} / craft</span>
 					<div class="input-group input-group-sm flex-nowrap io-rate">
 						<input
-							type="number"
+							numberInput
 							class="form-control form-control-sm bg-dark text-light border-secondary"
 							[attr.aria-label]="entry.item.name + ' ' + kind"
 							[(ngModel)]="entry.rate"
 							(ngModelChange)="kind === 'input' ? onInputRateChange(i) : onOutputRateChange(i)"
 							min="0"
-							step="any"
 						>
 						<span class="input-group-text bg-dark text-secondary border-secondary">{{ rateFormatter.unit(entry.item) }}</span>
 					</div>
@@ -323,41 +326,43 @@
 	<tr>
 		<td class="stack-grow" data-label="Machines">
 			<input
-				type="number"
+				numberInput
 				class="form-control form-control-sm bg-dark text-light border-secondary"
+				aria-label="Machines"
 				[(ngModel)]="group.machines"
 				(ngModelChange)="onBuildChange()"
 				min="1"
-				step="1"
+				integer
 			>
 		</td>
 		<td class="stack-grow" data-label="Clock %">
 			<input
-				type="number"
+				numberInput
 				class="form-control form-control-sm bg-dark text-light border-secondary"
+				aria-label="Clock %"
 				[(ngModel)]="group.clockSpeed"
 				(ngModelChange)="onBuildChange()"
 				min="1"
 				max="250"
-				step="any"
 			>
 		</td>
 		@if (sloopSlots > 0) {
 			<td class="stack-grow" data-label="Sloops">
 				<input
-					type="number"
+					numberInput
 					class="form-control form-control-sm bg-dark text-light border-secondary"
+					aria-label="Sloops"
 					[(ngModel)]="group.sloops"
 					(ngModelChange)="onBuildChange()"
 					min="0"
 					[max]="sloopSlots"
-					step="1"
+					integer
 				>
 			</td>
 		}
 		<td class="action-col">
 			<button
-				class="btn btn-sm btn-outline-danger px-2"
+				class="btn btn-sm btn-row-remove px-2"
 				type="button"
 				tooltip="Remove" container="body" placement="left"
 				[disabled]="!canRemoveRows"

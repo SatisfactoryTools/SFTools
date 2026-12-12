@@ -2,25 +2,51 @@
 	<div class="alert alert-danger py-2">{{ message }}</div>
 }
 
-<div class="d-flex flex-column gap-2">
-	@if (loading) {
-		<div class="text-center text-secondary small py-2">
-			<span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading sign-in options…
-		</div>
-	}
-	@for (provider of displayedProviders; track provider.key) {
-		<button
-			type="button"
-			class="btn provider-btn"
-			[disabled]="startingProvider !== null"
-			(click)="start(provider)"
-		>
-			<span class="provider-icon" [style.color]="provider.color"><fa-icon [icon]="provider.icon" [fixedWidth]="true"></fa-icon></span>
-			<span class="provider-label">{{ startingProvider === provider.key ? (desktopOAuth.available ? 'Continue in your browser…' : 'Redirecting…') : verb + ' ' + provider.label }}</span>
-			<span class="provider-spacer"></span>
-		</button>
-	}
-</div>
+@if (compact) {
+	<div class="d-flex flex-wrap gap-2">
+		@if (loading) {
+			<span class="spinner-border spinner-border-sm text-secondary" role="status" aria-label="Loading sign-in options"></span>
+		}
+		@for (provider of displayedProviders; track provider.key) {
+			<button
+				type="button"
+				class="btn provider-btn provider-icon-btn"
+				[disabled]="startingProvider !== null"
+				[attr.aria-label]="verb + ' ' + provider.label"
+				[tooltip]="verb + ' ' + provider.label"
+				placement="top"
+				container="body"
+				(click)="start(provider)"
+			>
+				@if (startingProvider === provider.key) {
+					<span class="spinner-border spinner-border-sm" role="status"></span>
+				} @else {
+					<span class="provider-icon" [style.color]="provider.color"><fa-icon [icon]="provider.icon" [fixedWidth]="true"></fa-icon></span>
+				}
+			</button>
+		}
+	</div>
+} @else {
+	<div class="d-flex flex-column gap-2">
+		@if (loading) {
+			<div class="text-center text-secondary small py-2">
+				<span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading sign-in options…
+			</div>
+		}
+		@for (provider of displayedProviders; track provider.key) {
+			<button
+				type="button"
+				class="btn provider-btn"
+				[disabled]="startingProvider !== null"
+				(click)="start(provider)"
+			>
+				<span class="provider-icon" [style.color]="provider.color"><fa-icon [icon]="provider.icon" [fixedWidth]="true"></fa-icon></span>
+				<span class="provider-label">{{ startingProvider === provider.key ? (desktopOAuth.available ? 'Continue in your browser…' : 'Redirecting…') : verb + ' ' + provider.label }}</span>
+				<span class="provider-spacer"></span>
+			</button>
+		}
+	</div>
+}
 @if (desktopOAuth.available && startingProvider !== null) {
 	<p class="small text-secondary text-center mt-2 mb-0">
 		Finish signing in in your browser, then come back here.

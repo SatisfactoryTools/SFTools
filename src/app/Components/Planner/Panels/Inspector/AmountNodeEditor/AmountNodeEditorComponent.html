@@ -2,8 +2,12 @@
 
 	<div class="card">
 		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
-			<game-icon [hash]="iconHash" [size]="20" [alt]="node.getDisplayName()"></game-icon>
-			<span class="fw-semibold flex-grow-1 text-truncate" [title]="node.getDisplayName()">{{ node.getDisplayName() }}</span>
+			<game-icon [hash]="iconHash" [size]="20"></game-icon>
+			@if (codexPath; as path) {
+				<a class="fw-semibold flex-grow-1 text-truncate" [codexPanelLink]="path" [title]="node.getDisplayName() + ' - show in codex'">{{ node.getDisplayName() }}</a>
+			} @else {
+				<span class="fw-semibold flex-grow-1 text-truncate" [title]="node.getDisplayName()">{{ node.getDisplayName() }}</span>
+			}
 			<mod-label [mod]="item?.mod ?? generator?.generator?.mod"/>
 			<span class="badge text-bg-secondary">{{ typeLabel }}</span>
 			<go-to-node [nodeIds]="[node.id]" placement="left"></go-to-node>
@@ -16,8 +20,8 @@
 				<div class="d-flex align-items-center gap-2">
 					<span class="text-secondary">Fuel</span>
 					<span class="d-inline-flex align-items-center gap-1">
-						<game-icon [hash]="generatorNode.fuel.item.icon" [size]="18" [alt]="generatorNode.fuel.item.name"></game-icon>
-						{{ generatorNode.fuel.item.name }}<mod-label class="ms-1" [mod]="generatorNode.fuel.item.mod"/>
+						<game-icon [hash]="generatorNode.fuel.item.icon" [size]="18"></game-icon>
+						<a [codexPanelLink]="'items/' + generatorNode.fuel.item.className">{{ generatorNode.fuel.item.name }}</a><mod-label class="ms-1" [mod]="generatorNode.fuel.item.mod"/>
 					</span>
 				</div>
 			}
@@ -27,12 +31,11 @@
 				<div class="input-group input-group-sm">
 					<input
 						id="amount-node-amount"
-						type="number"
+						numberInput
 						class="form-control form-control-sm bg-dark text-light border-secondary"
 						[(ngModel)]="amount"
 						(ngModelChange)="onAmountChange()"
 						min="0"
-						step="any"
 					>
 					@if (unit; as unitLabel) {
 						<span class="input-group-text bg-dark text-secondary border-secondary">{{ unitLabel }}</span>
@@ -46,13 +49,12 @@
 					<div class="input-group input-group-sm">
 						<input
 							id="amount-node-clock"
-							type="number"
+							numberInput
 							class="form-control form-control-sm bg-dark text-light border-secondary"
 							[(ngModel)]="clockSpeed"
 							(ngModelChange)="onClockChange()"
 							min="1"
 							max="250"
-							step="any"
 						>
 						<span class="input-group-text bg-dark text-secondary border-secondary">%</span>
 					</div>

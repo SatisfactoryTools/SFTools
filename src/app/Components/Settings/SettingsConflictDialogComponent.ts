@@ -46,7 +46,7 @@ import {KeyedGroups} from '@src/Model/KeyedGroups';
 			font-weight: 600;
 			text-transform: uppercase;
 			letter-spacing: 0.04em;
-			color: #9fb0c0;
+			color: var(--sf-muted);
 			padding-top: 0.6rem;
 			border-bottom: 0;
 		}

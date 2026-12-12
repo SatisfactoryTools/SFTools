@@ -119,6 +119,7 @@ export class SharePayloadHydrator
 				graphDirty: data.metadata?.graphDirty ?? false,
 				achievedMaximums: data.metadata?.achievedMaximums,
 				recalculationNeeded: data.metadata?.recalculationNeeded,
+				calculationFailure: data.metadata?.calculationFailure,
 			},
 			iconClassName: data.iconClassName,
 			autoName: data.autoName,

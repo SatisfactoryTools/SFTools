@@ -1,9 +1,58 @@
 <app-modal (dismiss)="close.emit()">
 	<div class="save-dialog card">
 		<div class="card-header d-flex align-items-center gap-2">
-			<span class="fw-semibold flex-grow-1 text-truncate">Load from a save file</span>
+			<span class="fw-semibold flex-grow-1 text-truncate">{{ showsTierTab() ? 'Set from your progress' : 'Load from a save file' }}</span>
 			<button type="button" class="btn-close" aria-label="Close" (click)="close.emit()"></button>
 		</div>
+		@if (showsTierTab()) {
+			<ul class="nav nav-tabs progress-tabs px-2 pt-2">
+				<li class="nav-item">
+					<button type="button" class="nav-link" [class.active]="tab() === 'save'" (click)="setTab('save')">From a save file</button>
+				</li>
+				<li class="nav-item">
+					<button type="button" class="nav-link" [class.active]="tab() === 'tier'" (click)="setTab('tier')">Pick your tier</button>
+				</li>
+			</ul>
+		}
+		@if (tab() === 'tier') {
+			<div class="card-body d-flex flex-column gap-2">
+				<info-note>
+					Turns on the recipes, machines and fuels you get from the milestones up to this tier.
+					Unlocks of &ldquo;{{ targetName }}&rdquo; are replaced. You can still change every checkbox afterwards.
+				</info-note>
+				<div class="fw-semibold">I've reached</div>
+				<div class="d-flex flex-wrap gap-1" role="radiogroup" aria-label="Tier">
+					@for (option of tiers(); track option) {
+						<button
+							type="button"
+							class="btn btn-sm tier-option"
+							role="radio"
+							[attr.aria-checked]="tier() === option"
+							[class.btn-primary]="tier() === option"
+							[class.btn-outline-secondary]="tier() !== option"
+							(click)="setTier(option)"
+						>Tier {{ option }}</button>
+					}
+				</div>
+				@if (tierResult(); as mapped) {
+					<div>
+						Tier {{ tier() }}: {{ mapped.summary.recipesEnabled }} of {{ mapped.summary.recipesTotal }} recipes,
+						{{ mapped.summary.machinesEnabled }} of {{ mapped.summary.machinesTotal }} machines,
+						{{ mapped.summary.generatorsEnabled }} of {{ mapped.summary.generatorsTotal }} power generators.
+					</div>
+				}
+				<div class="small text-secondary">
+					MAM recipes count once you can build their machine and make what they need. The AWESOME Shop is left out.
+				</div>
+				<div class="small">
+					Alternate recipes stay as they are.
+					<button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="openRecipesTab()">Pick the alternates you have in the Recipes tab</button>
+				</div>
+				@if (planBlocker; as blocker) {
+					<div class="text-secondary small">{{ blocker }}</div>
+				}
+			</div>
+		} @else {
 		<div class="card-body d-flex flex-column gap-2">
 			<info-note>
 				Pick a Satisfactory save file (.sav).
@@ -13,14 +62,48 @@
 				The map's parts go to your game in this version, for every plan.
 			</info-note>
 
+			<input #fileInput type="file" accept=".sav" class="d-none" (change)="onFilePicked($event)"/>
+			@if (fileName(); as name) {
+				<div class="file-row">
+					<span class="file-name">
+						File: <strong>{{ name }}</strong>
+						@if (state() === 'ready') {
+							<fa-icon [icon]="faCircleCheck" class="text-success ms-1" aria-label="Read"></fa-icon>
+						} @else if (state() === 'error') {
+							<fa-icon [icon]="faTriangleExclamation" class="text-danger ms-1" aria-label="Could not be read"></fa-icon>
+						}
+					</span>
+					@if (state() !== 'parsing') {
+						<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="fileInput.click()">Pick another file</button>
+					}
+				</div>
+				@if (release(); as saved) {
+					<div class="small text-secondary">Saved with {{ saved }}</div>
+				}
+			} @else {
+				<button type="button" class="btn btn-primary align-self-start" (click)="fileInput.click()">Choose a save file&hellip;</button>
+			}
+
 			@switch (state()) {
+				@case ('idle') {
+					<ng-container *ngTemplateOutlet="folders"/>
+				}
 				@case ('parsing') {
-					<div class="d-flex align-items-center gap-2 py-2">
-						<div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-						<span>Reading the save file&hellip; Large saves take a moment.</span>
+					<div class="d-flex flex-column gap-1 py-1">
+						<span>Reading the save file&hellip; {{ progressPercent() }}&nbsp;%</span>
+						<div class="progress parse-progress" role="progressbar" aria-label="Reading the save file" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+							<div class="progress-bar" [style.width.%]="progressPercent()"></div>
+						</div>
+						<span class="small text-secondary">Large saves take up to half a minute.</span>
 					</div>
 				}
 				@case ('ready') {
+					@if (oldSave()) {
+						<div class="text-warning small">
+							<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+							This save is from before 1.0. Some nodes, items and recipes changed since, so parts of it may not match.
+						</div>
+					}
 					@if (result(); as mapped) {
 						@if (mapped.summary.sessionName) {
 							<div>Session: <strong>{{ mapped.summary.sessionName }}</strong></div>
@@ -58,11 +141,28 @@
 					}
 					@if (hasMap() && world(); as saveWorld) {
 						<div class="fw-semibold mt-2">Map</div>
+						@if (saveWorld.sameWorld === false) {
+							<info-note kind="warning">
+								This save has another world: {{ saveWorldLabel() }}. This version has {{ versionWorldLabel() }},
+								so its map shows other nodes and purities than your game. Your plans stay in this version.
+								@if (matchingVersion(); as version) {
+									<div class="d-flex flex-wrap gap-2 mt-2">
+										<button type="button" class="btn btn-sm btn-primary" (click)="openMatchingVersion(version)">Load it into &ldquo;{{ version.name }}&rdquo;</button>
+									</div>
+									<div class="small mt-1">That version has this world. Its map opens with your save loaded.</div>
+								} @else if (canCreateVersion()) {
+									<div class="d-flex flex-wrap gap-2 mt-2">
+										<button type="button" class="btn btn-sm btn-primary" (click)="createVersion()">Create a version with this world</button>
+									</div>
+									<div class="small mt-1">Once it is created, its map opens with your save loaded.</div>
+								}
+							</info-note>
+						}
 						<div class="form-check">
 							<input class="form-check-input" type="checkbox" id="load-save-taken" [(ngModel)]="loadTakenNodes"/>
 							<label class="form-check-label" for="load-save-taken">
 								Taken nodes &mdash; {{ saveWorld.takenNodes.length }} with an extractor on them
-								<span class="d-block small text-secondary">Resource areas, free geysers and location viability leave them out.</span>
+								<span class="d-block small text-secondary">Location viability leaves them out, and resource limits can too.</span>
 							</label>
 						</div>
 						<div class="form-check">
@@ -100,40 +200,50 @@
 								They come from an older game or from mods.
 							</div>
 						}
-						@if (saveWorld.sameWorld === false) {
-							<info-note kind="warning">
-								This save uses a different world: {{ saveWorldLabel() }}. This version has {{ versionWorldLabel() }},
-								so its map shows other resources and purities than your game. Your plans stay in this version.
-								<div class="d-flex flex-wrap gap-2 mt-2">
-									@if (matchingVersion(); as version) {
-										<a class="btn btn-sm btn-outline-light" [routerLink]="['/', versionManager.urlSlug(version)]" (click)="close.emit()">Switch to &ldquo;{{ version.name }}&rdquo;</a>
-									} @else if (createParams(); as params) {
-										<a class="btn btn-sm btn-outline-light" routerLink="/create-version" [queryParams]="params" (click)="close.emit()">Create a version with this world</a>
-									}
-								</div>
-							</info-note>
-						}
 					}
 				}
 				@case ('error') {
 					<div class="alert alert-danger mb-0 py-2">{{ error() }}</div>
+					<ng-container *ngTemplateOutlet="folders"/>
 				}
 			}
-
-			@if (state() !== 'parsing') {
-				<input type="file" accept=".sav" class="form-control bg-dark text-light border-secondary" (change)="onFilePicked($event)"/>
-				<div class="form-text d-flex flex-wrap align-items-center gap-2">
-					<span>On Windows the saves are in <code class="selectable">{{ saveFolder }}</code></span>
-					<button type="button" class="btn btn-sm py-0 px-2" [class.btn-outline-secondary]="!pathCopied()" [class.btn-outline-success]="pathCopied()" (click)="copySaveFolder()">
-						<fa-icon [icon]="pathCopied() ? faCheck : faCopy"></fa-icon> {{ pathCopied() ? 'Copied' : 'Copy path' }}
-					</button>
-				</div>
-				<div class="form-text mt-0">Paste it into the address bar of the window that opens.</div>
-			}
 		</div>
+		}
 		<div class="card-footer d-flex justify-content-end gap-2">
 			<button type="button" class="btn btn-sm btn-outline-secondary" (click)="close.emit()">Cancel</button>
-			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canApply()" (click)="applySettings()">Apply</button>
+			<button
+				type="button"
+				class="btn btn-sm"
+				[class.btn-primary]="!otherWorld()"
+				[class.btn-outline-warning]="otherWorld()"
+				[disabled]="!canApply()"
+				(click)="applySettings()"
+			>{{ applyLabel() }}</button>
 		</div>
 	</div>
 </app-modal>
+
+<ng-template #folders>
+	@for (hint of folderHints.slice(0, 1); track hint.system) {
+		<ng-container *ngTemplateOutlet="folder; context: {$implicit: hint, first: true}"/>
+	}
+	<details class="folder-other small">
+		<summary class="text-secondary">Saves on other systems</summary>
+		@for (hint of folderHints.slice(1); track hint.system) {
+			<ng-container *ngTemplateOutlet="folder; context: {$implicit: hint, first: false}"/>
+		}
+	</details>
+</ng-template>
+
+<ng-template #folder let-hint let-first="first">
+	<div class="form-text mt-1">
+		<span>{{ first ? 'Your saves are in' : hint.label + ':' }}</span>
+		<code class="folder-path selectable my-1">{{ hint.path }}</code>
+		<span class="d-flex flex-wrap align-items-center gap-2">
+			<button type="button" class="btn btn-sm py-0 px-2" [class.btn-outline-secondary]="copiedPath() !== hint.path" [class.btn-outline-success]="copiedPath() === hint.path" (click)="copySaveFolder(hint)">
+				<fa-icon [icon]="copiedPath() === hint.path ? faCheck : faCopy"></fa-icon> {{ copiedPath() === hint.path ? 'Copied' : 'Copy path' }}
+			</button>
+			<span>{{ hint.howTo }}</span>
+		</span>
+	</div>
+</ng-template>

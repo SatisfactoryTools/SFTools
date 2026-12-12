@@ -1,0 +1,20 @@
+<calculation-state-banner/>
+@if (planManager.remoteUpdate(); as update) {
+	<div class="remote-update" role="status">
+		<fa-icon [icon]="faRotate"></fa-icon>
+		<span class="text">
+			@if (update.deleted) {
+				This plan was deleted in another tab or on another device.
+			} @else {
+				This plan was changed in another tab or on another device.
+			}
+		</span>
+		<span class="actions">
+			<button type="button" class="btn btn-sm btn-primary" (click)="planManager.loadLatest()">{{ update.deleted ? 'Remove it here' : 'Load latest' }}</button>
+			<button type="button" class="btn btn-sm btn-secondary" (click)="planManager.keepMine()">Keep mine</button>
+		</span>
+	</div>
+}
+@if (withSyncStatus) {
+	<span class="chip"><plan-sync-status [compact]="true"/></span>
+}

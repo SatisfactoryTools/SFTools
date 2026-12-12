@@ -17,6 +17,9 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 
 	private baselineKey: string | null = null;
 
+	/** pendingOnly: what the account last confirmed, as JSON (the stored objects are mutated in place later). */
+	private readonly confirmedBases = new Map<string, string>();
+
 	public constructor(
 		private readonly remote: DataBackend<T>,
 		reporter: SyncReporter<T> | null,
@@ -27,6 +30,11 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 		private readonly connectivity: ConnectivityService,
 		private readonly notifications: NotificationService,
 		private readonly label: string,
+		/**
+		 * The website's mode: nothing is written while everything is saved, and edits are sent even offline (the sending
+		 * side retries). Only unsaved edits are kept, so a reload or a crash does not lose them.
+		 */
+		private readonly pendingOnly = false,
 	)
 	{
 		// The base follows every save the account confirms, so a later merge only treats what really was not saved as offline edits.
@@ -39,7 +47,7 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 		if (key === null) {
 			return this.remote.load();
 		}
-		if (!this.connectivity.online()) {
+		if (!this.pendingOnly && !this.connectivity.online()) {
 			return this.offlineCopy(key);
 		}
 		this.baselineKey = null;
@@ -48,7 +56,7 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 				this.baselineKey = key;
 				return of(this.reconcile(key, remote));
 			}),
-			catchError((err: unknown) => err instanceof HttpErrorResponse && err.status === 0 && this.read(key) !== null
+			catchError((err: unknown) => !this.pendingOnly && err instanceof HttpErrorResponse && err.status === 0 && this.read(key) !== null
 				? this.offlineCopy(key)
 				: throwError(() => err)),
 		);
@@ -58,10 +66,10 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 	{
 		const key = this.keyOf();
 		if (key !== null) {
-			this.write(key, {base: this.read(key)?.base ?? null, local: data});
+			this.write(key, {base: this.read(key)?.base ?? this.confirmedBase(key), local: data});
 		}
 		// Offline, or before the account's copy was loaded for this scope, the edit waits in the mirror; the reload on reconnecting sends it.
-		if (key === null || (this.connectivity.online() && this.baselineKey === key)) {
+		if (key === null || ((this.pendingOnly || this.connectivity.online()) && this.baselineKey === key)) {
 			return this.remote.save(data);
 		}
 		return of(void 0);
@@ -85,21 +93,28 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 	{
 		const mirror = this.read(key);
 		if (mirror === null || mirror.local === null) {
-			this.write(key, {base: remote, local: null});
+			this.settle(key, remote);
 			return remote;
 		}
 		const {data, changed, conflicts} = this.merger.merge(mirror.base, mirror.local, remote);
 		if (!changed) {
-			this.write(key, {base: remote, local: null});
+			this.settle(key, remote);
 			return remote;
 		}
 		// The remote backend's own baseline is what it just loaded, so this sends exactly the difference.
 		this.write(key, {base: remote, local: data});
 		this.remote.save(data).subscribe();
-		this.notifications.show(
+		// The website shows the save's real outcome in its own marker; only kept copies need a word here.
+		if (this.pendingOnly) {
+			if (conflicts > 0) {
+				this.notifications.showSuccess(`Some changes to your ${this.label} were not saved last time, and ${conflicts === 1 ? 'one plan was' : `${conflicts} plans were`} also changed somewhere else. Both copies were kept.`, 10_000);
+			}
+			return data;
+		}
+		this.notifications.showSuccess(
 			conflicts === 0
-				? `The changes to your ${this.label} made while offline were saved to your account.`
-				: `The changes to your ${this.label} made while offline were saved to your account. ${conflicts} of them were also changed elsewhere. Both versions were kept.`,
+				? `Changes to your ${this.label} that were not saved yet are now saved to your account.`
+				: `Changes to your ${this.label} that were not saved yet are now saved to your account. ${conflicts} of them were also changed somewhere else, so both copies were kept.`,
 			10_000,
 		);
 		return data;
@@ -111,10 +126,33 @@ export class OfflineMirrorBackend<T> implements DataBackend<T>
 		const key = this.keyFor(scope);
 		const mirror = this.read(key);
 		if (mirror === null) {
+			if (this.pendingOnly) {
+				this.confirmedBases.set(key, JSON.stringify(data));
+			}
 			return;
 		}
 		const confirmed = mirror.local !== null && JSON.stringify(mirror.local) === JSON.stringify(data);
+		if (this.pendingOnly && confirmed) {
+			this.settle(key, data);
+			return;
+		}
 		this.write(key, {base: data, local: confirmed ? null : mirror.local});
+	}
+
+	private settle(key: string, base: T | null): void
+	{
+		if (!this.pendingOnly) {
+			this.write(key, {base, local: null});
+			return;
+		}
+		this.confirmedBases.set(key, JSON.stringify(base));
+		this.storage.removeItem(key);
+	}
+
+	private confirmedBase(key: string): T | null
+	{
+		const json = this.confirmedBases.get(key);
+		return json === undefined ? null : JSON.parse(json) as T | null;
 	}
 
 	private keyOf(): string | null

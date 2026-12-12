@@ -1,0 +1,22 @@
+@if (signInPrompt.visible()) {
+	<div class="sign-in-bar" role="region" aria-label="Sign in">
+		<span class="bar-text">
+			@if (storage.problem() === 'blocked') {
+				Your browser blocks storage here, so your plans are lost when you close this tab. Sign in to keep them.
+			} @else {
+				Plans are saved only {{ platform.desktop ? 'on' : 'in' }} {{ platform.device }}. Sign in to keep them everywhere.
+			}
+		</span>
+		<span class="bar-actions">
+			<button type="button" class="btn btn-sm btn-primary py-0" [attr.aria-expanded]="expanded()" (click)="toggle()">Sign in</button>
+			<button type="button" class="btn btn-sm btn-link text-secondary text-decoration-none py-0 px-1" (click)="signInPrompt.continueWithout()">Not now</button>
+		</span>
+		@if (expanded()) {
+			<div class="bar-providers">
+				<oauth-provider-buttons verb="Sign in with" [compact]="true" [returnUrl]="returnUrl"></oauth-provider-buttons>
+				<a class="small" routerLink="/auth/login" [queryParams]="{returnUrl}" (click)="signInPrompt.hide()">More ways to sign in</a>
+				<button type="button" class="btn btn-link btn-sm p-0 text-secondary text-decoration-none ms-auto" (click)="signInPrompt.disable()">Don't ask again</button>
+			</div>
+		}
+	</div>
+}

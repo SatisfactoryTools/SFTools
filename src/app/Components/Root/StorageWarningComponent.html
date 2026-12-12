@@ -1,0 +1,18 @@
+@if (problem(); as problem) {
+	<div class="storage-warning position-fixed top-0 start-50 translate-middle-x" style="margin-top: calc(var(--navbar-height, 56px) + 4px); z-index: 1054; width: min(640px, calc(100vw - 1rem));">
+		<div class="alert alert-warning mb-0 shadow-sm py-2 px-3 d-flex align-items-start gap-2" role="alert">
+			<fa-icon [icon]="faTriangleExclamation" class="mt-1 flex-shrink-0"></fa-icon>
+			<span class="flex-grow-1">
+				@if (problem === 'blocked') {
+					Your browser is blocking storage for this site. Plans you make here are lost when you close this tab.
+				} @else {
+					Your browser storage is full. New changes are kept only until you close this tab.
+				}
+				<a class="alert-link" routerLink="/auth/login" [queryParams]="signInQuery">Sign in</a> to keep your plans in your account, or export them to a file from the Plans panel.
+			</span>
+			<button type="button" class="btn btn-link btn-sm p-0 text-reset flex-shrink-0" aria-label="Dismiss" (click)="dismiss()">
+				<fa-icon [icon]="faXmark"></fa-icon>
+			</button>
+		</div>
+	</div>
+}

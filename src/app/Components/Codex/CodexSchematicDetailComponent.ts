@@ -2,11 +2,15 @@ import {Component, ChangeDetectionStrategy, Input, computed, signal} from '@angu
 import {CodexBuildingListComponent} from '@src/Components/Codex/CodexBuildingListComponent';
 import {CodexEntityLinkComponent} from '@src/Components/Codex/CodexEntityLinkComponent';
 import {CodexItemAmountListComponent} from '@src/Components/Codex/CodexItemAmountListComponent';
+import {CodexNotFoundComponent} from '@src/Components/Codex/CodexNotFoundComponent';
 import {CodexDetailHeaderComponent} from '@src/Components/Codex/CodexDetailHeaderComponent';
 import {CodexRecipeListComponent} from '@src/Components/Codex/CodexRecipeListComponent';
 import {CodexSchematicListComponent} from '@src/Components/Codex/CodexSchematicListComponent';
+import {CodexMapLinkComponent} from '@src/Components/Codex/CodexMapLinkComponent';
+import {CodexMapTopics} from '@src/Components/Codex/CodexMapTopics';
 import {CodexSectionComponent} from '@src/Components/Codex/CodexSectionComponent';
 import {SchematicType} from '@src/Model/API/Schema/Data/Parts/SchematicType';
+import {MapTopic} from '@src/Model/Map/MapTopic';
 import {Building} from '@src/Model/Data/Entities/Building';
 import {Recipe} from '@src/Model/Data/Entities/Recipe';
 import {Schematic} from '@src/Model/Data/Entities/Schematic';
@@ -18,6 +22,8 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	templateUrl: './CodexSchematicDetailComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [
+		CodexMapLinkComponent,
+		CodexNotFoundComponent,
 		CodexBuildingListComponent,
 		CodexDetailHeaderComponent,
 		CodexEntityLinkComponent,
@@ -30,7 +36,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 export class CodexSchematicDetailComponent
 {
 
-	private readonly schematicClassNameSignal = signal<string | null>(null);
+	protected readonly schematicClassNameSignal = signal<string | null>(null);
 
 	@Input({required: true})
 	public set schematicClassName(value: string)
@@ -67,6 +73,21 @@ export class CodexSchematicDetailComponent
 	protected readonly requiredSchematics = computed<Schematic[]>(() =>
 		(this.schematic()?.dependency.schematics ?? []).filter(schematic => !!schematic),
 	);
+
+	protected readonly alternateType = SchematicType.Alternate;
+
+	protected readonly hardDriveTopic = computed<MapTopic | null>(() => CodexMapTopics.hardDrives());
+
+	protected readonly alternateSchematics = computed<Schematic[]>(() =>
+		(this.versionManager.activeVersionData()?.schematics ?? [])
+			.filter(schematic => schematic.type === SchematicType.Alternate)
+			.sort((a, b) => a.name.localeCompare(b.name)),
+	);
+
+	protected isHardDrive(schematic: Schematic): boolean
+	{
+		return schematic.type === SchematicType.HardDrive;
+	}
 
 	protected typeLabel(type: SchematicType): string
 	{

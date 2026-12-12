@@ -15,8 +15,8 @@
 			<thead>
 				<tr>
 					<th>Item</th>
-					<th class="text-end" style="width: 105px;">Sources</th>
-					<th class="text-end" style="width: 105px;">Targets</th>
+					<th class="text-end" style="width: 105px;">Made</th>
+					<th class="text-end" style="width: 105px;">Used</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -29,14 +29,14 @@
 									[fixedWidth]="true"
 									class="text-secondary"
 								></fa-icon>
-								<game-icon [hash]="row.item.icon" [size]="20" [alt]="row.item.name"></game-icon>
+								<game-icon [hash]="row.item.icon" [size]="20"></game-icon>
 								<span>{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/></span>
 								<built-mark [built]="row.builtAmount" [total]="row.totalSources + row.totalTargets" [share]="true"></built-mark>
 								<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
 							</div>
 						</td>
-						<td class="text-end text-success" data-label="Sources">{{ rateFormatter.amount(row.totalSources) }}<wbr>{{ unitText(row.item) }}</td>
-						<td class="text-end text-info" data-label="Targets">{{ rateFormatter.amount(row.totalTargets) }}<wbr>{{ unitText(row.item) }}</td>
+						<td class="text-end text-success" data-label="Made">{{ rateFormatter.amount(row.totalSources) }}<wbr>{{ unitText(row.item) }}</td>
+						<td class="text-end text-info" data-label="Used">{{ rateFormatter.amount(row.totalTargets) }}<wbr>{{ unitText(row.item) }}</td>
 					</tr>
 					@if (isExpanded(row)) {
 						@for (flow of row.sources; track flow.key) {

@@ -5,6 +5,8 @@ import {PlannerActionsService} from '@src/Components/Planner/PlannerActionsServi
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
+import {RequestRateFocus} from '@src/Components/Planner/Panels/Calculator/Tabs/Production/RequestRateFocus';
+import {CalculatorTabStateService} from '@src/Components/Planner/Panels/Calculator/CalculatorTabStateService';
 
 /** Shown when no plan is open: picking an item starts a plan, so nobody has to learn about plans first. */
 @Component({
@@ -27,6 +29,8 @@ export class CalculatorQuickStartComponent
 		private readonly planManager: PlanManager,
 		private readonly versionManager: VersionManager,
 		private readonly actions: PlannerActionsService,
+		private readonly rateFocus: RequestRateFocus,
+		private readonly tabState: CalculatorTabStateService,
 	)
 	{
 	}
@@ -52,6 +56,8 @@ export class CalculatorQuickStartComponent
 		if (itemClassName === '') {
 			return;
 		}
+		this.rateFocus.request(itemClassName);
+		this.tabState.setActiveTab('request');
 		const plan = this.planManager.createPlan('', null);
 		this.planManager.setActivePlan(plan.id);
 		this.planManager.setRequests(plan.id, [{itemClassName, ratePerMinute: CalculatorQuickStartComponent.DEFAULT_RATE}]);

@@ -3,6 +3,8 @@ import {Item} from '@src/Model/Data/Entities/Item';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {GraphIOResolver} from '@src/Model/Planner/GraphIOResolver';
 import {Plan} from '@src/Model/Planner/Plan';
+import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
+import {RateFormatter} from '@src/Model/RateFormatter';
 
 @Injectable({providedIn: 'root'})
 export class PlanLabelAssigner
@@ -11,6 +13,7 @@ export class PlanLabelAssigner
 	public constructor(
 		private readonly versionManager: VersionManager,
 		private readonly graphIO: GraphIOResolver,
+		private readonly rateFormatter: RateFormatter,
 	)
 	{
 	}
@@ -22,7 +25,7 @@ export class PlanLabelAssigner
 			return plan;
 		}
 		const item = this.primaryItem(plan);
-		const generatedName = item ? `${item.name} factory` : '';
+		const generatedName = this.specialName(plan) ?? (item ? `${item.name} factory` : '');
 		const generatedIcon = item?.className ?? null;
 		// Plans saved before the flags existed: a label that matches what would be generated was never edited.
 		const autoName = plan.autoName ?? (plan.name.trim() === '' || plan.name === generatedName);
@@ -33,6 +36,19 @@ export class PlanLabelAssigner
 			return plan;
 		}
 		return {...plan, autoName, autoIcon, name, iconClassName};
+	}
+
+	/** Power and sink points are no items, so these plans get a name of their own ("500 MW power plant"). */
+	private specialName(plan: Plan): string | null
+	{
+		const first = plan.requests.find(request => request.itemClassName !== '');
+		if (first?.itemClassName === SpecialClasses.PowerTarget) {
+			return first.mode === 'maximise' || first.ratePerMinute <= 0 ? 'Power plant' : `${this.rateFormatter.power(first.ratePerMinute)} power plant`;
+		}
+		if (first?.itemClassName === SpecialClasses.SinkPointsTarget) {
+			return 'Sink points factory';
+		}
+		return null;
 	}
 
 	public generatedIcon(plan: Plan): string | null

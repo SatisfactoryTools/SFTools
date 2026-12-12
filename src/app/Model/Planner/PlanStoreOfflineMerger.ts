@@ -1,6 +1,6 @@
 import {Folder} from '@src/Model/Planner/Folder';
 import {Plan} from '@src/Model/Planner/Plan';
-import {PlanDataSerializer} from '@src/Model/Planner/PlanDataSerializer';
+import {PlanSignature} from '@src/Model/Planner/PlanSignature';
 import {PlanStore} from '@src/Model/Planner/PlanStore';
 import {OfflineMergeResult} from '@src/Model/Sync/OfflineMergeResult';
 import {OfflineMerger} from '@src/Model/Sync/OfflineMerger';
@@ -19,7 +19,7 @@ export class PlanStoreOfflineMerger implements OfflineMerger<PlanStore>
 		const copies = plans.conflicts.map(plan => ({
 			...plan,
 			id: crypto.randomUUID(),
-			name: `${plan.name} (offline copy)`,
+			name: `${plan.name} (this device)`,
 			revision: null,
 		}));
 		const mergedFolders = folders.entries;
@@ -94,19 +94,12 @@ export class PlanStoreOfflineMerger implements OfflineMerger<PlanStore>
 
 	private planSignature(plan: Plan): string
 	{
-		return JSON.stringify([
-			plan.name,
-			plan.folderId,
-			plan.parentPlanId,
-			plan.linkAccess ?? true,
-			// A round trip, so a revived graph and its stored form compare equal.
-			JSON.parse(PlanDataSerializer.plan(plan)),
-		]);
+		return PlanSignature.plan(plan);
 	}
 
 	private folderSignature(folder: Folder): string
 	{
-		return JSON.stringify([folder.name, folder.parentId, JSON.parse(PlanDataSerializer.folder(folder))]);
+		return PlanSignature.folder(folder);
 	}
 
 }

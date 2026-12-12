@@ -3,6 +3,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faDrawPolygon, faTrashCan, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {GameIconComponent} from '@src/Components/Common/GameIconComponent';
+import {MapConveyorsComponent} from '@src/Components/Map/MapConveyorsComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {MapMarkerSwatchComponent} from '@src/Components/Map/MapMarkerSwatchComponent';
 import {MapResourceAreaService} from '@src/Components/Map/MapResourceAreaService';
@@ -14,7 +15,7 @@ import {RateFormatter} from '@src/Model/RateFormatter';
 	selector: 'map-area',
 	templateUrl: './MapAreaComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, MapMarkerSwatchComponent],
+	imports: [FaIconComponent, AppTooltipDirective, GameIconComponent, InfoNoteComponent, MapMarkerSwatchComponent, MapConveyorsComponent],
 	styles: `
 		:host {
 			display: flex;

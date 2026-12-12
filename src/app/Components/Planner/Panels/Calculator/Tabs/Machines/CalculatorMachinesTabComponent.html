@@ -16,7 +16,7 @@
 						(change)="toggle(machine)"
 					/>
 					<label class="form-check-label d-flex align-items-center gap-2 w-100" [for]="'machine-' + machine.className">
-						<game-icon [hash]="machine.icon" [size]="18" [alt]="machine.name"></game-icon>
+						<game-icon [hash]="machine.icon" [size]="18"></game-icon>
 						<span class="text-truncate">{{ machine.name }}</span><mod-label class="ms-1" [mod]="machine.mod"/>
 						<span class="small text-secondary ms-auto">{{ recipeCount(machine) | plural: 'recipe' }}</span>
 					</label>

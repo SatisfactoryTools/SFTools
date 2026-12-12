@@ -4,6 +4,7 @@ export class CanvasClasses
 
 	public static readonly ZOOMED_OUT_NODES = 'pg-zoomed-out-nodes';
 	public static readonly ZOOMED_OUT_EDGES = 'pg-zoomed-out-edges';
+	public static readonly TINY_EDGE_TEXT = 'pg-tiny-edge-text';
 	public static readonly EDGE_DETAIL = 'pg-edge-detail';
 	public static readonly EDGE_ZOOMED_OUT_ICON = 'pg-edge-zoomed-out-icon';
 	// The highlight class opts an edge out of the hover look.

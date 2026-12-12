@@ -1,7 +1,7 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faChevronRight, faRecycle} from '@fortawesome/free-solid-svg-icons';
+import {faChevronRight, faFlagCheckered, faRecycle} from '@fortawesome/free-solid-svg-icons';
 import {AppTooltipDirective} from '@src/Components/Common/AppTooltipDirective';
 import {CollapsedSectionsService} from '@src/Components/Common/CollapsedSectionsService';
 import {CollapsibleSections} from '@src/Components/Common/CollapsibleSections';
@@ -14,6 +14,7 @@ import {Data} from '@src/Model/Data/Data';
 import {Recipe} from '@src/Model/Data/Entities/Recipe';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {ModFilter} from '@src/Model/Mods/ModFilter';
+import {ProgressDialogRequests} from '@src/Components/Planner/Panels/Calculator/ProgressDialogRequests';
 import {EnabledRecipesResolver} from '@src/Model/Planner/EnabledRecipesResolver';
 import {PlanManager} from '@src/Model/Planner/PlanManager';
 import {ResourceConversionRecipeResolver} from '@src/Model/Planner/ResourceConversionRecipeResolver';
@@ -28,12 +29,12 @@ import {Plural} from '@src/Model/Plural';
 	styles: [`
 		.recipe-columns {
 			display: grid;
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.5rem;
 			align-items: start;
 		}
 		@container panel (max-width: 900px) {
-			.recipe-columns { grid-template-columns: 1fr; }
+			.recipe-columns { grid-template-columns: minmax(0, 1fr); }
 		}
 	`],
 	providers: [ModFilter],
@@ -53,6 +54,7 @@ export class CalculatorRecipesTabComponent
 
 	public readonly faChevronRight = faChevronRight;
 	public readonly faRecycle = faRecycle;
+	public readonly faFlagCheckered = faFlagCheckered;
 
 	public filter = '';
 	public readonly foldState: CollapsibleSections;
@@ -66,9 +68,15 @@ export class CalculatorRecipesTabComponent
 		private readonly matcher: TextMatcher,
 		public readonly modFilter: ModFilter,
 		collapsedSections: CollapsedSectionsService,
+		private readonly progressDialog: ProgressDialogRequests,
 	)
 	{
 		this.foldState = new CollapsibleSections(collapsedSections, 'recipes');
+	}
+
+	public openProgress(): void
+	{
+		this.progressDialog.open('tier');
 	}
 
 	public get alternateRecipes(): Recipe[]

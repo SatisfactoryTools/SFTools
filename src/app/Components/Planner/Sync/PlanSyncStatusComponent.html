@@ -1,0 +1,21 @@
+@if (visible()) {
+	@if (compact) {
+		<button type="button" class="sync-chip" [tooltip]="detail()" container="body" placement="top" [disabled]="waitingForChoice()" (click)="retry()">
+			<fa-icon [icon]="faCloudArrowUp"></fa-icon>
+			<span>Not saved yet@if (!waitingForChoice()) { · <span class="retry">Retry</span>}</span>
+		</button>
+	} @else {
+		<div class="sync-block" role="status">
+			<fa-icon [icon]="faCloudArrowUp" [fixedWidth]="true"></fa-icon>
+			<div class="body">
+				{{ detail() }}
+				@if (countText()) {
+					<div class="small">{{ countText() }}</div>
+				}
+			</div>
+			@if (!waitingForChoice()) {
+				<button type="button" class="btn btn-sm btn-warning py-0" (click)="retry()">Retry</button>
+			}
+		</div>
+	}
+}

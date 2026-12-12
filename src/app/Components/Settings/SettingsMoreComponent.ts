@@ -1,7 +1,8 @@
-import {Component, ChangeDetectionStrategy, Input, signal} from '@angular/core';
+import {Component, ChangeDetectionStrategy, Input, effect, signal} from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faChevronDown, faChevronRight} from '@fortawesome/free-solid-svg-icons';
 import {SettingsFieldRef} from '@src/Components/Settings/SettingsFieldRef';
+import {SettingsJumpService} from '@src/Components/Settings/SettingsJumpService';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
 
 /** Fine-tuning fields behind a toggle. Starts open when one of them is changed, so a changed setting is never hidden. */
@@ -49,8 +50,16 @@ export class SettingsMoreComponent
 
 	private readonly explicitOpenSignal = signal<boolean | null>(null);
 
-	public constructor(private readonly settings: SettingsManager)
+	public constructor(
+		private readonly settings: SettingsManager,
+		jump: SettingsJumpService,
+	)
 	{
+		effect(() => {
+			if (this.fields.some(ref => jump.targets(ref.category, ref.field))) {
+				this.explicitOpenSignal.set(true);
+			}
+		});
 	}
 
 	public get changedCount(): number

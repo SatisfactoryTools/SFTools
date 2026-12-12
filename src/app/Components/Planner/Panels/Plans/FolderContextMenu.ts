@@ -1,4 +1,4 @@
-import {faClone, faFileExport, faFolderPlus, faPen, faPlus, faShareNodes, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {faArrowRightToBracket, faClone, faFileExport, faFolderPlus, faObjectGroup, faPen, faPlus, faShareNodes, faXmark} from '@fortawesome/free-solid-svg-icons';
 import {ContextMenuItem} from '@src/Components/Planner/ContextMenu/ContextMenuItem';
 import {PlannerContextMenu} from '@src/Components/Planner/ContextMenu/PlannerContextMenu';
 import {PlanTreeMenuHost} from '@src/Components/Planner/Panels/Plans/PlanTreeMenuHost';
@@ -42,10 +42,20 @@ export class FolderContextMenu extends PlannerContextMenu
 				action: () => this.host.startCreatePlan(this.folderId),
 			},
 			{
+				label: 'Move to…',
+				icon: faArrowRightToBracket,
+				action: () => this.host.openMoveTo([{type: 'folder', id: this.folderId}], `Move "${this.folderName}" to…`),
+			},
+			{
 				label: 'Clone folder',
 				icon: faClone,
 				hotkey: 'plans.clone',
 				action: () => this.host.cloneFolder(this.folderId),
+			},
+			{
+				label: 'Share resource limits between plans…',
+				icon: faObjectGroup,
+				action: () => this.host.shareFolderLimits(this.folderId),
 			},
 		];
 

@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {map, Observable, of} from 'rxjs';
 import {VersionManager} from '@src/Model/Data/VersionManager';
 import {ExtraPowerResolver} from '@src/Model/Planner/ExtraPowerResolver';
+import {CalculationFailure} from '@src/Model/Planner/Failure/CalculationFailure';
 import {GroupingModeResolver} from '@src/Model/Planner/GroupingModeResolver';
 import {Plan} from '@src/Model/Planner/Plan';
 import {ProductionLpWriter} from '@src/Model/Planner/Solver/Lp/ProductionLpWriter';
@@ -52,7 +53,7 @@ export class ProductionSolverService
 		if (extra.sloopCost > sloopBudget) {
 			throw new SolveSettingsError(`The ${extra.augmenters.count} alien power augmenters cost ${extra.sloopCost} somersloops, `
 				+ `but the plan only has ${sloopBudget}. `
-				+ 'Raise the budget in the Sloops tab or build fewer augmenters in the Power tab.');
+				+ 'Raise the budget or build fewer augmenters.', ['sloops', 'power']);
 		}
 
 		const optimisation = this.requests.optimisationTarget(plan, data);
@@ -64,7 +65,7 @@ export class ProductionSolverService
 		const weightedInputs = optimisation.inputs && request.inputs.some(input => input.weight > 0);
 		if (Object.keys(optimisation.rawResources).length === 0 && optimisation.power <= 0
 			&& !ProductionLpWriter.hasMachineGoal(optimisation) && !weightedInputs) {
-			throw new SolveSettingsError('No goal is enabled. Enable at least one in the Optimisation tab.');
+			throw new SolveSettingsError('No goal is turned on in the optimisation settings. Turn on at least one.', ['optimisation']);
 		}
 		const maximise = this.requests.maximiseTarget(plan, data);
 		if (maximise !== null) {
@@ -84,9 +85,14 @@ export class ProductionSolverService
 		);
 	}
 
-	public diagnoseFailure(plan: Plan, lockedNodes: Node[] = []): Observable<string>
+	public diagnoseFailure(plan: Plan, lockedNodes: Node[] = []): Observable<CalculationFailure>
 	{
 		return this.diagnoser.diagnose(plan, lockedNodes, this);
+	}
+
+	public precheck(plan: Plan, lockedNodes: Node[] = []): CalculationFailure | null
+	{
+		return this.diagnoser.precheck(plan, lockedNodes);
 	}
 
 }

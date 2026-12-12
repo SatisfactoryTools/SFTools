@@ -2,8 +2,8 @@ import {Component, ChangeDetectionStrategy, OnDestroy, computed, signal, Signal,
 import {ActivatedRoute, Router} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {faHashtag, faDesktop, faDiagramProject, faFileCirclePlus, faHeart, faKeyboard, faMap, faRotateLeft, faTableColumns, faUser} from '@fortawesome/free-solid-svg-icons';
-import {BackLinkComponent} from '@src/Components/Common/BackLinkComponent';
+import {faRotateLeft} from '@fortawesome/free-solid-svg-icons';
+import {PageFrameComponent} from '@src/Components/Common/PageFrameComponent';
 import {InfoNoteComponent} from '@src/Components/Common/InfoNoteComponent';
 import {SettingsAccountComponent} from '@src/Components/Settings/SettingsAccountComponent';
 import {SettingsDesktopComponent} from '@src/Components/Settings/SettingsDesktopComponent';
@@ -14,6 +14,7 @@ import {SettingsPlanDefaultsComponent} from '@src/Components/Settings/SettingsPl
 import {SettingsMapComponent} from '@src/Components/Settings/SettingsMapComponent';
 import {SettingsPlannerComponent} from '@src/Components/Settings/SettingsPlannerComponent';
 import {SettingsSection} from '@src/Components/Settings/SettingsSection';
+import {SettingsSectionCatalog} from '@src/Components/Settings/SettingsSectionCatalog';
 import {SettingsSupporterComponent} from '@src/Components/Settings/SettingsSupporterComponent';
 import {AccountProfileService} from '@src/Model/Auth/AccountProfileService';
 import {AuthService} from '@src/Model/Auth/AuthService';
@@ -24,7 +25,7 @@ import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService'
 @Component({
 	templateUrl: './SettingsComponent.html',
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [FaIconComponent, BackLinkComponent, InfoNoteComponent, SettingsNumbersComponent, SettingsGraphComponent, SettingsPlannerComponent, SettingsMapComponent, SettingsPlanDefaultsComponent, SettingsAccountComponent, SettingsHotkeysComponent, SettingsDesktopComponent, SettingsSupporterComponent],
+	imports: [FaIconComponent, PageFrameComponent, InfoNoteComponent, SettingsNumbersComponent, SettingsGraphComponent, SettingsPlannerComponent, SettingsMapComponent, SettingsPlanDefaultsComponent, SettingsAccountComponent, SettingsHotkeysComponent, SettingsDesktopComponent, SettingsSupporterComponent],
 	styles: [`
 		.settings-nav {
 			display: flex;
@@ -60,7 +61,7 @@ import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService'
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			font-size: 0.85rem;
 			flex-shrink: 0;
 		}
@@ -79,7 +80,7 @@ import {ConfirmDialogService} from '@src/Components/Common/ConfirmDialogService'
 export class SettingsComponent implements OnDestroy
 {
 
-	private static readonly SUPPORTER_SECTION: SettingsSection = {id: 'supporter', label: 'Supporter', icon: faHeart};
+	private static readonly SUPPORTER_SECTION: SettingsSection = SettingsSectionCatalog.SUPPORTER;
 
 	public readonly sections: SettingsSection[];
 
@@ -105,17 +106,9 @@ export class SettingsComponent implements OnDestroy
 		private readonly router: Router,
 	)
 	{
-		this.sections = [
-			{id: 'numbers', label: 'Numbers', icon: faHashtag},
-			{id: 'graph', label: 'Graph', icon: faDiagramProject},
-			{id: 'planner', label: 'Planner', icon: faTableColumns},
-			{id: 'map', label: 'Map', icon: faMap},
-			{id: 'plan-defaults', label: 'Plan defaults', icon: faFileCirclePlus},
-			{id: 'hotkeys', label: 'Hotkeys', icon: faKeyboard},
-			{id: 'account', label: 'Account', icon: faUser},
-		];
+		this.sections = [...SettingsSectionCatalog.SECTIONS];
 		if (platform.desktop || platform.desktopAppPublic) {
-			this.sections.push({id: 'desktop', label: 'Desktop app', icon: faDesktop});
+			this.sections.push(SettingsSectionCatalog.DESKTOP);
 		}
 		this.activeSectionSignal = signal<string>(this.sections[0].id);
 		this.activeSection = this.activeSectionSignal.asReadonly();

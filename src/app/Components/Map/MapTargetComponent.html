@@ -1,7 +1,7 @@
 @if (targets.target(); as target) {
 	<div class="target-card">
 		@if (target.plan !== null) {
-			<plan-tree-icon [iconHash]="iconHash(target)" [subplan]="target.plan.parentPlanId !== null" [alt]="name(target)"/>
+			<plan-tree-icon [iconHash]="iconHash(target)" [subplan]="target.plan.parentPlanId !== null"/>
 		} @else {
 			<plan-tree-icon kind="folder"/>
 		}
@@ -43,7 +43,7 @@
 						(click)="select(option)"
 					>
 						@if (option.target.plan !== null) {
-							<plan-tree-icon [iconHash]="option.iconHash" [subplan]="option.subplan" [alt]="option.name"/>
+							<plan-tree-icon [iconHash]="option.iconHash" [subplan]="option.subplan"/>
 						} @else {
 							<plan-tree-icon kind="folder"/>
 						}

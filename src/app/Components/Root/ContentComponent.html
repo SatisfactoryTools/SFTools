@@ -1,4 +1,10 @@
+<a href="#main-content" class="skip-link visually-hidden-focusable" (click)="skipToContent($event)">Skip to content</a>
+
 <navbar/>
+
+@if (navigating()) {
+	<div class="page-progress" role="progressbar" aria-label="Loading the page"></div>
+}
 
 @if (notifications.message()) {
 	<!-- Drops below the root component's "server is not responding" banner while that is up. -->
@@ -11,9 +17,13 @@
 			class="alert mb-0 shadow-sm py-2 px-3 d-flex align-items-center gap-2"
 			[class.alert-danger]="notifications.type() === 'error'"
 			[class.alert-success]="notifications.type() === 'success'"
-			role="alert"
+			[class.alert-secondary]="notifications.type() === 'info'"
+			[attr.role]="notifications.type() === 'error' ? 'alert' : 'status'"
 		>
 			<span class="flex-grow-1">{{ notifications.message() }}</span>
+			@if (notifications.action(); as action) {
+				<button type="button" class="btn btn-sm btn-light flex-shrink-0 py-0" (click)="notifications.runAction()">{{ action.label }}</button>
+			}
 			<button type="button" class="btn btn-link btn-sm p-0 text-reset flex-shrink-0" aria-label="Dismiss" (click)="notifications.dismiss()">
 				<fa-icon [icon]="faXmark"></fa-icon>
 			</button>
@@ -22,9 +32,12 @@
 }
 
 <!-- Padding, not margin: a margin would swallow the pages' own top margins (margin collapsing). -->
-<div class="container-fluid" style="padding-top: var(--navbar-height, 56px);">
+<main id="main-content" class="container-fluid" style="padding-top: var(--navbar-height, 56px);" #main>
 	<router-outlet/>
-</div>
+</main>
 
+<storage-warning/>
+<plan-conflict-dialog/>
 <settings-conflict-dialog/>
 <supporter-welcome-dialog/>
+<shortcut-sheet/>

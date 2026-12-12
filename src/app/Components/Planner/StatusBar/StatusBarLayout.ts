@@ -3,6 +3,7 @@ import {StatusBarStatsMode} from '@src/Components/Planner/StatusBar/StatusBarSta
 export interface StatusBarLayout
 {
 	readonly stats: StatusBarStatsMode;
-	readonly spotLabel: boolean;
-	readonly stateText: boolean;
+	/** label = icon and text, icon = icon only, none = hidden. */
+	readonly spot: 'label' | 'icon' | 'none';
+	readonly shortState: boolean;
 }

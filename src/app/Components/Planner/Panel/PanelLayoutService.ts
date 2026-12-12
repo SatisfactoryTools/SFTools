@@ -7,12 +7,15 @@ import {FloatingGroup} from '@src/Components/Planner/Panel/FloatingGroup';
 import {PanelAlias} from '@src/Components/Planner/Panel/PanelAlias';
 import {PanelDefinition} from '@src/Components/Planner/Panel/PanelDefinition';
 import {PanelLayoutState} from '@src/Components/Planner/Panel/PanelLayoutState';
+import {PanelMaximized} from '@src/Components/Planner/Panel/PanelMaximized';
 import {PanelRuntimeState} from '@src/Components/Planner/Panel/PanelRuntimeState';
 import {PanelSide} from '@src/Components/Planner/Panel/PanelSide';
 import {RailMetrics} from '@src/Components/Planner/Panel/RailMetrics';
 import {RailSizes} from '@src/Components/Planner/Panel/RailSizes';
 import {HelpTopicId} from '@src/Model/Help/HelpTopicId';
 import {SettingsManager} from '@src/Model/Settings/SettingsManager';
+import {SignInPromptService} from '@src/Model/Auth/SignInPromptService';
+import {RootFontSize} from '@src/Model/RootFontSize';
 
 @Injectable()
 export class PanelLayoutService implements OnDestroy
@@ -28,6 +31,12 @@ export class PanelLayoutService implements OnDestroy
 	private static readonly TAB_BAR_HEIGHT = 36;
 	public static readonly STATUS_BAR_HEIGHT = 32;
 	public static readonly MOBILE_NAV_HEIGHT = 56;
+	// Starting and floating sizes are at the 16px default text size and grow with the browser's text size (RootFontSize).
+	private static readonly START_TOP_SIZE = 340;
+	private static readonly START_SIDE_SIZE = 320;
+	private static readonly START_TOP_SHARE = 0.35;
+	private static readonly SHORT_SCREEN_HEIGHT = 800;
+	private static readonly DOCK_ON_RESTORE: readonly string[] = ['codex', 'help'];
 
 	private readonly registeredSignal = signal<PanelDefinition[]>([]);
 	public readonly registered = this.registeredSignal.asReadonly();
@@ -53,7 +62,9 @@ export class PanelLayoutService implements OnDestroy
 	public readonly floatingGroups = this.floatingGroupsSignal.asReadonly();
 
 	private readonly sizesSignal = signal<Record<PanelSide, number>>({
-		left: 320, right: 320, top: 340,
+		left: RootFontSize.scale(PanelLayoutService.START_SIDE_SIZE),
+		right: RootFontSize.scale(PanelLayoutService.START_SIDE_SIZE),
+		top: RootFontSize.scale(PanelLayoutService.START_TOP_SIZE),
 	});
 	public readonly sizes = this.sizesSignal.asReadonly();
 
@@ -77,23 +88,46 @@ export class PanelLayoutService implements OnDestroy
 	private readonly mobileSignal = signal(false);
 	public readonly isMobile = this.mobileSignal.asReadonly();
 
+	private readonly mobilePaneWidthSignal = signal(0);
+
+	private readonly mobileDrawerOpenSignal = signal(false);
+	public readonly mobileDrawerOpen = this.mobileDrawerOpenSignal.asReadonly();
+
+	// Never saved: a maximised panel is a quick look, and the next visit starts with the sizes the user picked.
+	private readonly maximizedSignal = signal<PanelMaximized | null>(null);
+	public readonly maximized = computed<PanelMaximized | null>(() => {
+		const maximized = this.maximizedSignal();
+		if (maximized === null) {
+			return null;
+		}
+		if (maximized.kind === 'side') {
+			return this.activeDockedPanel(maximized.side) !== null ? maximized : null;
+		}
+		return this.floatingGroupsSignal().some(group => group.id === maximized.groupId) ? maximized : null;
+	});
+
 	public readonly rail = computed<RailMetrics>(() => RailSizes.of(this.settings.planner().railSize));
 	public readonly railWidth = computed(() => this.rail().width);
 
 	public readonly canvasInsets = computed<CanvasInsets>(() => {
+		const bar = this.signInPrompt.barHeight();
 		if (this.mobileSignal()) {
-			return {left: 0, right: 0, top: 0, bottom: PanelLayoutService.MOBILE_NAV_HEIGHT};
+			const pane = this.mobileActivePanel() !== null ? this.mobilePaneWidthSignal() : 0;
+			return {left: 0, right: pane, top: 0, bottom: PanelLayoutService.MOBILE_NAV_HEIGHT + bar};
 		}
 		const sizes = this.sizes();
 		return {
 			left: this.railWidth() + (this.activeLeft() !== null ? sizes.left : 0),
 			right: this.activeRight() !== null ? sizes.right : 0,
 			top: this.activeTop() !== null ? sizes.top : 0,
-			bottom: PanelLayoutService.STATUS_BAR_HEIGHT,
+			bottom: PanelLayoutService.STATUS_BAR_HEIGHT + bar,
 		};
 	});
 
-	public constructor(private readonly settings: SettingsManager)
+	public constructor(
+		private readonly settings: SettingsManager,
+		private readonly signInPrompt: SignInPromptService,
+	)
 	{
 		// The key dedupe skips no-op emissions; skip(1) drops the just-restored snapshot.
 		// Firefox has fired the debounce timer while a computed was mid-evaluation, where the signal write throws NG0600.
@@ -112,9 +146,62 @@ export class PanelLayoutService implements OnDestroy
 		this.saveSubscription.unsubscribe();
 	}
 
-	public setMobile(mobile: boolean): void
+	/** paneWidth: the landscape sheet beside the graph, 0 when a sheet covers the whole screen. */
+	public setMobile(mobile: boolean, paneWidth: number): void
 	{
 		this.mobileSignal.set(mobile);
+		this.mobilePaneWidthSignal.set(mobile ? paneWidth : 0);
+		if (!mobile) {
+			this.mobileDrawerOpenSignal.set(false);
+		}
+	}
+
+	public setMobileDrawerOpen(open: boolean): void
+	{
+		this.mobileDrawerOpenSignal.set(open);
+	}
+
+	public isMaximizedSide(side: PanelSide): boolean
+	{
+		const maximized = this.maximized();
+		return maximized?.kind === 'side' && maximized.side === side;
+	}
+
+	public isMaximizedGroup(groupId: string): boolean
+	{
+		const maximized = this.maximized();
+		return maximized?.kind === 'group' && maximized.groupId === groupId;
+	}
+
+	public toggleMaximizedSide(side: PanelSide): void
+	{
+		this.maximizedSignal.set(this.isMaximizedSide(side) ? null : {kind: 'side', side});
+	}
+
+	public toggleMaximizedGroup(groupId: string): void
+	{
+		this.maximizedSignal.set(this.isMaximizedGroup(groupId) ? null : {kind: 'group', groupId});
+	}
+
+	public restoreMaximized(): void
+	{
+		this.maximizedSignal.set(null);
+	}
+
+	/** Sets the top dock or a floating window to the height its content needs, within the space there is. */
+	public fitHeight(target: PanelMaximized, contentHeight: number): void
+	{
+		const height = Math.ceil(contentHeight + PanelLayoutService.TAB_BAR_HEIGHT + 4);
+		if (target.kind === 'side') {
+			if (target.side === 'top') {
+				this.setSize('top', height);
+			}
+			return;
+		}
+		const group = this.floatingGroupsSignal().find(g => g.id === target.groupId);
+		if (group) {
+			this.resizeGroup(group.id, group.width, height);
+		}
 	}
 
 	public snapshot(): PanelLayoutState
@@ -129,9 +216,10 @@ export class PanelLayoutService implements OnDestroy
 	}
 
 	/** Call once, after every panel is registered: unknown panel ids are dropped. */
-	public applyLayout(state: PanelLayoutState | null): void
+	public applyLayout(saved: PanelLayoutState | null, windowHeight: number): void
 	{
-		if (state && state.states && state.sideTabs && state.sizes) {
+		if (saved && saved.states && saved.sideTabs && saved.sizes) {
+			const state = this.withoutRestoredFloats(saved);
 			const known = new Set(this.registeredSignal().map(p => p.id));
 			const keep = (ids: string[] | undefined): string[] => (ids ?? []).filter(id => known.has(id));
 
@@ -165,12 +253,48 @@ export class PanelLayoutService implements OnDestroy
 			this.groupCounter = groups.reduce((max, g) => Math.max(max, Number(g.id.replace('group-', '')) || 0), 0);
 
 			this.sizesSignal.set({
-				left: state.sizes.left ?? 320,
-				right: state.sizes.right ?? 320,
-				top: state.sizes.top ?? 340,
+				left: state.sizes.left ?? RootFontSize.scale(PanelLayoutService.START_SIDE_SIZE),
+				right: state.sizes.right ?? RootFontSize.scale(PanelLayoutService.START_SIDE_SIZE),
+				top: state.sizes.top ?? RootFontSize.scale(PanelLayoutService.START_TOP_SIZE),
 			});
+		} else {
+			this.applyStartingLayout(windowHeight);
 		}
 		this.restoredSignal.set(true);
+	}
+
+	/** First visit or after a reset: a top dock that leaves the graph most of a laptop screen, and on short screens no Plans panel. */
+	private applyStartingLayout(windowHeight: number): void
+	{
+		const top = Math.min(RootFontSize.scale(PanelLayoutService.START_TOP_SIZE), Math.round(windowHeight * PanelLayoutService.START_TOP_SHARE));
+		this.sizesSignal.update(sizes => ({...sizes, top: Math.max(PanelLayoutService.MIN_SIZE, top)}));
+		if (windowHeight < PanelLayoutService.SHORT_SCREEN_HEIGHT) {
+			this.closePanel('plans');
+		}
+	}
+
+	/** A window left floating last time would cover the Plans panel on the next visit; only a place the user docked it to is kept. */
+	private withoutRestoredFloats(state: PanelLayoutState): PanelLayoutState
+	{
+		const resettable = new Set(PanelLayoutService.DOCK_ON_RESTORE.filter(id => state.states[id]?.floating === true));
+		if (resettable.size === 0) {
+			return state;
+		}
+		const states = {...state.states};
+		resettable.forEach(id => {
+			const definition = this.panelById(id);
+			states[id] = {side: definition?.defaultSide ?? 'right', open: false, floating: false};
+		});
+		return {
+			...state,
+			states,
+			floatingGroups: (state.floatingGroups ?? [])
+				.map(group => {
+					const tabIds = group.tabIds.filter(id => !resettable.has(id));
+					return {...group, tabIds, activeTabId: tabIds.includes(group.activeTabId) ? group.activeTabId : (tabIds[0] ?? group.activeTabId)};
+				})
+				.filter(group => group.tabIds.length > 0),
+		};
 	}
 
 	public register(panel: PanelDefinition): void
@@ -232,6 +356,29 @@ export class PanelLayoutService implements OnDestroy
 		} else {
 			this.focusPanel(id);
 		}
+	}
+
+	/** The panel keys (Alt+1…): open the panel and move focus into it; pressed again while focus is inside, close it. */
+	public focusOrClose(id: string): void
+	{
+		const alias = this.aliases.get(id);
+		const panelId = alias?.panelId ?? id;
+		const shown = this.mobileSignal() && panelId !== 'plans'
+			? this.mobileActivePanelIdSignal() === panelId
+			: this.isVisible(panelId);
+		const element = this.panelElement(panelId);
+		if (shown && element !== null && element.contains(document.activeElement) && (alias === undefined || alias.isActive())) {
+			this.closePanel(panelId);
+			return;
+		}
+		this.focusPanel(id);
+		// The panel renders on the next change detection, so its element may not exist yet.
+		setTimeout(() => this.panelElement(panelId)?.focus({preventScroll: true}));
+	}
+
+	private panelElement(id: string): HTMLElement | null
+	{
+		return document.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(id)}"]`);
 	}
 
 	public isVisible(id: string): boolean
@@ -418,8 +565,8 @@ export class PanelLayoutService implements OnDestroy
 			const maxHeight = this.availableHeight === Infinity ? Infinity : this.availableHeight - g.y;
 			return {
 				...g,
-				width: Math.max(PanelLayoutService.FLOAT_MIN_WIDTH, Math.min(width, maxWidth)),
-				height: Math.max(PanelLayoutService.FLOAT_MIN_HEIGHT, Math.min(height, maxHeight)),
+				width: Math.max(RootFontSize.scale(PanelLayoutService.FLOAT_MIN_WIDTH), Math.min(width, maxWidth)),
+				height: Math.max(RootFontSize.scale(PanelLayoutService.FLOAT_MIN_HEIGHT), Math.min(height, maxHeight)),
 			};
 		}));
 	}
@@ -630,8 +777,8 @@ export class PanelLayoutService implements OnDestroy
 	private createGroupWith(id: string, position: {x: number; y: number}): void
 	{
 		const definition = this.panelById(id);
-		const width = definition?.defaultFloatWidth ?? PanelLayoutService.FLOAT_WIDTH;
-		const height = definition?.defaultFloatHeight ?? PanelLayoutService.FLOAT_HEIGHT;
+		const width = RootFontSize.scale(definition?.defaultFloatWidth ?? PanelLayoutService.FLOAT_WIDTH);
+		const height = RootFontSize.scale(definition?.defaultFloatHeight ?? PanelLayoutService.FLOAT_HEIGHT);
 		const clamped = this.clampGroupPosition(position.x, position.y, width, height);
 		this.groupCounter++;
 		this.floatingGroupsSignal.update(groups => [...groups, {

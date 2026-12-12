@@ -2,7 +2,6 @@ import {Injectable} from '@angular/core';
 import type {Metadata as PortsMetadata, PortMetadata} from '@antv/x6/lib/model/port';
 import type {NodeMetadata} from '@antv/x6/lib/model/node';
 import {BoxSize} from '@src/Components/Planner/Canvas/BoxSize';
-import {CanvasIcons} from '@src/Components/Planner/Canvas/CanvasIcons';
 import {CanvasStyle} from '@src/Components/Planner/Canvas/CanvasStyle';
 import {CanvasZ} from '@src/Components/Planner/Canvas/CanvasZ';
 import {NodeGeometry} from '@src/Components/Planner/Canvas/NodeGeometry';
@@ -28,6 +27,7 @@ import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
 import {InputNode} from '@src/Model/Planner/Solver/Response/InputNode';
 import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
 import {MachineGroup} from '@src/Model/Planner/Solver/Response/MachineGroup';
+import {InsetSidePortLayout} from '@src/Components/Planner/Canvas/InsetSidePortLayout';
 import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
 import {Node} from '@src/Model/Planner/Solver/Response/Node';
 import {NodeIO} from '@src/Model/Planner/Solver/Response/NodeIO';
@@ -72,20 +72,8 @@ export class PlannerNodePresenter
 
 	public styleFor(node: Node, warnings: GraphNodeWarnings | undefined): NodeStyle
 	{
-		let style = this.baseStyleFor(node);
-		if (node.locked) {
-			style = {...style, lock: CanvasIcons.LOCK};
-		}
-		if (warnings) {
-			style = {
-				...style,
-				bodyStroke: NodeGeometry.WARNING_STROKE,
-				inputWarning: warnings.inputs.length > 0 ? CanvasIcons.WARNING : '',
-				outputWarning: warnings.outputs.length > 0 ? CanvasIcons.WARNING : '',
-				capacityWarning: warnings.capacity !== null ? CanvasIcons.WARNING : '',
-			};
-		}
-		return style;
+		const style = {...this.baseStyleFor(node), locked: node.locked};
+		return warnings ? {...style, bodyStroke: NodeGeometry.WARNING_STROKE, warning: true} : style;
 	}
 
 	public sizeFor(node: Node): BoxSize
@@ -93,6 +81,11 @@ export class PlannerNodePresenter
 		const base = this.baseSizeFor(node);
 		const scale = this.nodeScale();
 		return {width: base.width * scale, height: base.height * scale};
+	}
+
+	public displayName(node: Node): string
+	{
+		return node instanceof SubplanNode ? this.subplanDisplayName(node) : node.getDisplayName();
 	}
 
 	public nodeScale(): number
@@ -147,26 +140,21 @@ export class PlannerNodePresenter
 						: {}),
 					...fade,
 				},
-				name: {text: style.name, ...recipeLabelAttrs.name, x: textShift, ...this.textFill(style, g.NODE_DARK_NAME_TEXT), ...fade},
-				machines: {text: style.machines, ...recipeLabelAttrs.machines, x: textShift, ...this.textFill(style, g.NODE_DARK_DETAIL_TEXT), ...fade},
-				stats: {text: style.stats, ...recipeLabelAttrs.stats, x: textShift, ...this.textFill(style, g.NODE_DARK_STATS_TEXT), ...fade},
-				zoomedOutName: {
-					...this.zoomedOutNameAttrs(style.name, size, this.hasLeftIcon(node) ? g.TEXT_LEFT_INSET : g.ZOOMED_OUT_NAME_PAD_RIGHT, g.ZOOMED_OUT_NAME_PAD_RIGHT),
-					...this.textFill(style, g.NODE_DARK_NAME_TEXT),
-					...fade,
-				},
+				name: {text: style.name, ...recipeLabelAttrs.name, x: textShift, ...this.textFill(style, g.NODE_DARK_NAME_TEXT, g.NODE_NAME_TEXT), ...fade},
+				machines: {text: style.machines, ...recipeLabelAttrs.machines, x: textShift, ...this.textFill(style, g.NODE_DARK_DETAIL_TEXT, g.NODE_DETAIL_TEXT), ...fade},
+				stats: {text: style.stats, ...recipeLabelAttrs.stats, x: textShift, ...this.textFill(style, g.NODE_DARK_STATS_TEXT, g.NODE_STATS_TEXT), ...fade},
+				...this.zoomedOutAttrs(
+					style.name,
+					this.zoomedOutCounts(node),
+					size,
+					this.hasLeftIcon(node) ? g.TEXT_LEFT_INSET : g.ZOOMED_OUT_NAME_PAD_RIGHT,
+					g.ZOOMED_OUT_NAME_PAD_RIGHT,
+					style,
+					fade,
+				),
 				machineIcon: {...this.iconAttrs(this.nodeIconFor(node)), ...this.leftIconAttrs(node), ...fade},
 				...this.recipeSloopBadges(node, textShift, labelOffset, fade),
-				sloop: {...this.iconAttrs(cornerSloop), ...fade},
-				lock: {...this.iconAttrs(style.lock), y: (cornerSloop ? g.LOCK_ROW2_Y : g.CORNER_INSET) * scale, ...fade},
-				done: this.iconAttrs(style.done),
-				inputWarning: {...this.iconAttrs(style.inputWarning), ...fade},
-				outputWarning: {...this.iconAttrs(style.outputWarning), ...fade},
-				capacityWarning: {
-					...this.iconAttrs(style.capacityWarning),
-					...(node.done ? {refDx: -(g.WARNING_ICON_SIZE + g.CORNER_INSET + g.DONE_ICON_SIZE + 4) * scale} : {}),
-					...fade,
-				},
+				...this.badgeAttrs(style, cornerSloop),
 			},
 		};
 	}
@@ -179,21 +167,18 @@ export class PlannerNodePresenter
 		const ioInset = this.settings.graph().showSubplanItemIcons ? g.SUBPLAN_IO_COLUMN_WIDTH + 4 : g.ZOOMED_OUT_NAME_PAD_RIGHT;
 		const attrs: Record<string, Record<string, string | number>> = {
 			body: {fill: style.bodyFill, stroke: style.bodyStroke, strokeWidth: g.NODE_STROKE_WIDTH, rx: 5, ry: 5},
-			name: {text: this.subplanDisplayName(node), ...this.textFill(style, g.NODE_DARK_NAME_TEXT)},
-			stats: {text: this.subplanStats(node), ...this.textFill(style, g.NODE_DARK_STATS_TEXT)},
-			zoomedOutName: {...this.zoomedOutNameAttrs(this.subplanDisplayName(node), size, ioInset, ioInset), ...this.textFill(style, g.NODE_DARK_NAME_TEXT)},
-			lock: this.iconAttrs(CanvasIcons.LOCK),
+			name: {text: this.subplanDisplayName(node), ...this.textFill(style, g.NODE_DARK_NAME_TEXT, g.NODE_NAME_TEXT)},
+			stats: {text: this.subplanStats(node), ...this.textFill(style, g.NODE_DARK_STATS_TEXT, g.NODE_STATS_TEXT)},
+			...this.zoomedOutAttrs(this.subplanDisplayName(node), [], size, ioInset, ioInset, style, {}),
 		};
 		this.applySubplanIoIcons(attrs, 'in', node.inputs);
 		this.applySubplanIoIcons(attrs, 'out', node.outputs);
-		if (style.darkText) {
-			attrs['inMore']['fill'] = g.NODE_DARK_STATS_TEXT;
-			attrs['outMore']['fill'] = g.NODE_DARK_STATS_TEXT;
-		}
+		attrs['inMore']['fill'] = this.textFill(style, g.NODE_DARK_STATS_TEXT, g.NODE_STATS_TEXT).fill;
+		attrs['outMore']['fill'] = this.textFill(style, g.NODE_DARK_STATS_TEXT, g.NODE_STATS_TEXT).fill;
 		if (node.done) {
 			Object.values(attrs).forEach(attr => attr['opacity'] = CanvasStyle.DONE_OPACITY);
 		}
-		attrs['done'] = this.iconAttrs(style.done);
+		Object.assign(attrs, this.badgeAttrs({...style, locked: true}, ''));
 		return {
 			id: node.id,
 			shape: PlannerShapeRegistry.SUBPLAN_NODE,
@@ -207,21 +192,79 @@ export class PlannerNodePresenter
 		};
 	}
 
-	private zoomedOutNameAttrs(name: string, size: BoxSize, leftInset: number, rightInset: number): Record<string, string | number>
+	/** The label's own size and the most it may grow go to CSS, which scales it up when the zoom makes it too small to read. */
+	private zoomedOutAttrs(
+		name: string,
+		counts: string[],
+		size: BoxSize,
+		leftInset: number,
+		rightInset: number,
+		style: NodeStyle,
+		fade: {opacity?: number},
+	): Record<string, Record<string, string | number | Record<string, string>>>
 	{
+		const g = NodeGeometry;
 		const scale = this.nodeScale();
-		const layout = this.zoomedOutNames.layout(
+		const innerWidth = size.width - (leftInset + rightInset) * scale;
+		const label = this.zoomedOutNames.label(
 			name,
-			size.width - (leftInset + rightInset) * scale,
-			size.height - 2 * NodeGeometry.ZOOMED_OUT_NAME_PAD_Y * scale,
-			NodeGeometry.ZOOMED_OUT_NAME_MAX_FONT * scale,
+			counts,
+			innerWidth,
+			size.height - 2 * g.ZOOMED_OUT_NAME_PAD_Y * scale,
+			g.ZOOMED_OUT_NAME_MAX_FONT * scale,
+			size.height - 2 * g.ZOOMED_OUT_GROW_PAD * scale,
 		);
+		// Offsets from the centre: the inherited rect shape already centres every <text> with refX/refY 0.5.
+		const x = (leftInset - rightInset) * scale / 2;
+		const y = 0;
+		const count = label.count;
 		return {
-			text: layout.text,
-			fontSize: layout.fontSize,
-			lineHeight: this.zoomedOutNames.lineHeight(layout.fontSize),
-			x: (leftInset - rightInset) * scale / 2,
+			zoomedOut: {
+				style: {'--pn-font': String(label.name.fontSize), '--pn-max-scale': label.maxScale.toFixed(3)},
+			},
+			zoomedOutName: {
+				text: label.name.text,
+				fontSize: label.name.fontSize,
+				lineHeight: `${ZoomedOutNameLayout.LINE_HEIGHT_EM}em`,
+				x,
+				y: y + label.nameY,
+				...this.textFill(style, g.NODE_DARK_NAME_TEXT, g.NODE_NAME_TEXT),
+				...fade,
+			},
+			zoomedOutCount: {
+				text: count?.text ?? '',
+				fontSize: count?.fontSize ?? 1,
+				x,
+				y: y + label.countY,
+				...this.textFill(style, g.NODE_DARK_DETAIL_TEXT, g.NODE_DETAIL_TEXT),
+				...fade,
+			},
 		};
+	}
+
+	/** Longest first; the layout takes the first one that fits under the name. */
+	private zoomedOutCounts(node: Node): string[]
+	{
+		if (node instanceof GeneratorNode) {
+			const count = `${Math.ceil(node.amount - 1e-9)}×`;
+			return [`${count} ${node.generator.name}`, count];
+		}
+		if (!(node instanceof RecipeNode)) {
+			return [];
+		}
+		switch (this.settings.graph().machineDisplay) {
+			case 'decimal': {
+				const clock = this.displayClock(node);
+				const machines = `${this.rateFormatter.machineCount(clock > 0 ? node.target * 100 / clock : node.target)}×`;
+				return [this.machinesLine(node), `${machines} @ ${this.rateFormatter.clock(clock)}%`, machines];
+			}
+			case 'percent':
+				return [this.machinesLine(node), `${this.rateFormatter.clock(node.target * 100)}%`];
+			default: {
+				const count = `${Math.ceil(node.amount - 1e-9)}×`;
+				return [`${count} ${node.machine.name}`, count];
+			}
+		}
 	}
 
 	private applySubplanIoIcons(attrs: Record<string, Record<string, string | number>>, prefix: 'in' | 'out', ios: NodeIO[]): void
@@ -279,13 +322,27 @@ export class PlannerNodePresenter
 		};
 		return {
 			groups: {
-				in: {position: ({left: 'left', down: 'top', right: 'right', up: 'bottom'} as const)[direction] ?? 'left', markup, attrs},
-				out: {position: ({left: 'right', down: 'bottom', right: 'left', up: 'top'} as const)[direction] ?? 'right', markup, attrs},
+				in: {position: this.portPosition(({left: 'left', down: 'top', right: 'right', up: 'bottom'} as const)[direction] ?? 'left', scale), markup, attrs},
+				out: {position: this.portPosition(({left: 'right', down: 'bottom', right: 'left', up: 'top'} as const)[direction] ?? 'right', scale), markup, attrs},
 			},
 			items: [
 				...this.portItemsFor(node.inputs, 'in'),
 				...this.portItemsFor(node.outputs, 'out'),
 			],
+		};
+	}
+
+	/** Ports stay clear of the corner badges (badge radius + port radius + a small gap from each corner). */
+	private portPosition(side: 'left' | 'right' | 'top' | 'bottom', scale: number): {name: string; args: Record<string, string | number>}
+	{
+		const portRadius = PlannerNodePresenter.PORT_RADIUS * scale;
+		return {
+			name: InsetSidePortLayout.NAME,
+			args: {
+				side,
+				inset: (NodeGeometry.BADGE_RADIUS + 3) * scale + portRadius,
+				minSpacing: 2 * portRadius + 4 * scale,
+			},
 		};
 	}
 
@@ -305,6 +362,20 @@ export class PlannerNodePresenter
 			});
 		});
 		return items;
+	}
+
+	/** Never faded: a done node keeps its badges readable. */
+	private badgeAttrs(style: NodeStyle, sloopIcon: string): Record<string, Record<string, string>>
+	{
+		const shown = (on: boolean): {display: string} => ({display: on ? 'inline' : 'none'});
+		const r = PlannerShapeRegistry;
+		return {
+			[r.BADGE_LOCK]: shown(style.locked),
+			[r.BADGE_WARNING]: shown(style.warning),
+			[r.BADGE_DONE]: shown(style.done),
+			[r.BADGE_SLOOP]: shown(sloopIcon !== ''),
+			[r.BADGE_SLOOP_ICON]: {'xlink:href': sloopIcon},
+		};
 	}
 
 	private iconAttrs(uri: string): {'xlink:href': string; display: string}
@@ -458,9 +529,9 @@ export class PlannerNodePresenter
 		const accent = this.accentColor(node);
 		const fill = NodeFillResolver.fill(accent, this.settings.graph().nodeFillAmount);
 		const colors = node.done
-			? {bodyFill: NodeGeometry.DONE_FILL, bodyStroke: NodeGeometry.DONE_STROKE, darkText: false}
-			: {bodyFill: fill, bodyStroke: accent, darkText: NodeFillResolver.needsDarkText(fill)};
-		const shared = {...colors, name: node.getDisplayName(), lock: '', done: node.done ? CanvasIcons.DONE : '', inputWarning: '', outputWarning: '', capacityWarning: ''};
+			? {bodyFill: NodeGeometry.DONE_FILL, bodyStroke: NodeGeometry.DONE_STROKE, darkText: false, whiteText: false}
+			: {bodyFill: fill, bodyStroke: accent, darkText: NodeFillResolver.needsDarkText(fill), whiteText: NodeFillResolver.needsWhiteText(fill)};
+		const shared = {...colors, name: node.getDisplayName(), locked: false, done: node.done, warning: false};
 
 		if (node instanceof SubplanNode) {
 			return {...shared, stats: this.subplanStats(node), machines: ''};
@@ -510,9 +581,13 @@ export class PlannerNodePresenter
 		return '#666666';
 	}
 
-	private textFill(style: NodeStyle, dark: string): {fill?: string}
+	/** Always explicit, so an in-place attr update never keeps the previous tone. */
+	private textFill(style: NodeStyle, dark: string, light: string): {fill: string}
 	{
-		return style.darkText ? {fill: dark} : {};
+		if (style.darkText) {
+			return {fill: dark};
+		}
+		return {fill: style.whiteText ? NodeGeometry.NODE_NAME_TEXT : light};
 	}
 
 	private generatorStats(node: GeneratorNode): string
@@ -554,9 +629,7 @@ export class PlannerNodePresenter
 	{
 		switch (this.settings.graph().machineDisplay) {
 			case 'decimal': {
-				const settings = this.planManager.activePlan()?.settings;
-				const planClock = settings ? this.clockSpeeds.forRecipeIn(settings, node.recipe, node.machine) : null;
-				const clock = planClock ?? node.groups[0]?.clockSpeed ?? 100;
+				const clock = this.displayClock(node);
 				const machines = clock > 0 ? node.target * 100 / clock : node.target;
 				return `${this.rateFormatter.machineCount(machines)}× ${node.machine.name} @ ${this.rateFormatter.clock(clock)}%`;
 			}
@@ -568,6 +641,13 @@ export class PlannerNodePresenter
 			default:
 				return `${Math.ceil(node.amount - 1e-9)}× ${node.machine.name}`;
 		}
+	}
+
+	private displayClock(node: RecipeNode): number
+	{
+		const settings = this.planManager.activePlan()?.settings;
+		const planClock = settings ? this.clockSpeeds.forRecipeIn(settings, node.recipe, node.machine) : null;
+		return planClock ?? node.groups[0]?.clockSpeed ?? 100;
 	}
 
 	private recipeStats(node: RecipeNode): string

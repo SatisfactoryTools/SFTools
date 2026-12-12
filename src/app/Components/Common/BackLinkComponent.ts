@@ -35,7 +35,7 @@ import {BackToPlannerResolver} from '@src/Model/Planner/BackToPlannerResolver';
 			border-color: var(--bs-primary);
 		}
 		fa-icon {
-			color: var(--bs-primary);
+			color: var(--sf-orange-text);
 			transition: transform 0.15s;
 		}
 		a:hover fa-icon {
@@ -59,6 +59,17 @@ export class BackLinkComponent implements OnInit, OnDestroy
 		private readonly router: Router,
 	)
 	{
+	}
+
+	/** A link home follows the navbar and Escape: where "Back to planner" is offered, that is where it goes. Links up to a parent page stay. */
+	public get target(): string | string[]
+	{
+		return this.link === '/' ? this.backToPlanner.link() ?? this.link : this.link;
+	}
+
+	public get text(): string
+	{
+		return this.link === '/' && this.backToPlanner.link() !== null ? 'Back to planner' : this.label;
 	}
 
 	public ngOnInit(): void

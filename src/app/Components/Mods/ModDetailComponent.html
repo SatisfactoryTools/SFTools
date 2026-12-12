@@ -1,5 +1,4 @@
-<div class="container mt-5" style="max-width: 860px;">
-	<back-link link="/mods" label="All mods"></back-link>
+<page-frame backLink="/mods" backLabel="All mods">
 
 	@if (loading) {
 		<p class="text-secondary mt-3">Loading…</p>
@@ -12,6 +11,7 @@
 
 		<div class="d-flex align-items-center gap-2 mt-3">
 			@if (currentMod.owned) {
+				<h1 class="visually-hidden">{{ currentMod.name }}</h1>
 				<input
 					type="text"
 					class="form-control bg-dark text-light border-secondary fw-semibold"
@@ -24,7 +24,7 @@
 					<button type="button" class="btn btn-sm btn-primary" [disabled]="savingName" (click)="saveName()">Save name</button>
 				}
 			} @else {
-				<h3 class="mb-0">{{ currentMod.name }}</h3>
+				<h1 class="page-title my-0">{{ currentMod.name }}</h1>
 			}
 			<span class="badge" [class.bg-info]="currentMod.public" [class.bg-secondary]="!currentMod.public">
 				{{ currentMod.public ? 'Public' : 'Private' }}
@@ -96,4 +96,4 @@
 			}
 		</div>
 	}
-</div>
+</page-frame>

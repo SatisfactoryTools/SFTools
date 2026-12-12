@@ -1,0 +1,6 @@
+<span class="d-inline-flex align-items-center flex-wrap gap-2">
+	<span>Needs <power-draw [draw]="draw"></power-draw>.</span>
+	@if (canAdd()) {
+		<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="addPowerPlants()">Add power plants to this plan</button>
+	}
+</span>

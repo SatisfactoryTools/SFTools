@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {env} from '@env/env';
+import {RegisterResponse} from '@src/Model/API/Schema/Auth/RegisterResponse';
 import {TokenResponse} from '@src/Model/API/Schema/Auth/TokenResponse';
 
 @Injectable({providedIn: 'root'})
@@ -14,9 +15,9 @@ export class AuthApiService
 	{
 	}
 
-	public register(login: string, email: string, password: string): Observable<void>
+	public register(login: string, email: string, password: string): Observable<RegisterResponse>
 	{
-		return this.http.post<void>(`${this.base}/register`, {login, email, password});
+		return this.http.post<RegisterResponse>(`${this.base}/register`, {login, email, password});
 	}
 
 	public login(login: string, password: string): Observable<TokenResponse>
