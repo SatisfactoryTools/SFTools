@@ -10,6 +10,8 @@ import {CalculationFailure} from '@src/Model/Planner/Failure/CalculationFailure'
 import {CalculationProblem} from '@src/Model/Planner/Failure/CalculationProblem';
 import {Plan} from '@src/Model/Planner/Plan';
 import {ResourcePoolService} from '@src/Model/Planner/Pool/ResourcePoolService';
+import {SubplanSharingService} from '@src/Model/Planner/Pool/SubplanSharingService';
+import {SettingsGroups} from '@src/Model/Planner/SettingsGroups';
 import {SpecialClasses} from '@src/Model/Planner/SpecialClasses';
 import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
 import {FuelByproductDiagnoser} from '@src/Model/Planner/Solver/FuelByproductDiagnoser';
@@ -38,6 +40,7 @@ export class SolveFailureDiagnoser
 		private readonly rateFormatter: RateFormatter,
 		private readonly producible: ProducibleItemsResolver,
 		private readonly fuelByproducts: FuelByproductDiagnoser,
+		private readonly sharing: SubplanSharingService,
 	)
 	{
 	}
@@ -65,11 +68,19 @@ export class SolveFailureDiagnoser
 
 		// Dropping the limits from a maximise plan makes it unbounded rather
 		// than solvable, so the attribution re-solve only applies to fixed rates.
+		const sharesParent = this.sharing.sharesResources(plan);
 		const constrained = Object.keys(plan.settings.resourceLimits ?? {}).length > 0 || (plan.settings.disabledResources?.length ?? 0) > 0
-			|| this.pool.status(plan) !== null;
+			|| this.pool.status(plan) !== null || sharesParent;
 		if (constrained && this.requests.maximiseTarget(plan, data) === null) {
 			const limits = this.pool.effectiveLimits(plan);
-			const unlimited: Plan = {...plan, settings: {...plan.settings, resourceLimits: undefined, disabledResources: undefined}};
+			// A subplan sharing its parent's resources takes its limits from the parent, so it must stop sharing to calculate without them.
+			const unlimited: Plan = {...plan, settings: {
+				...plan.settings,
+				resourceLimits: undefined,
+				disabledResources: undefined,
+				parentGroups: SettingsGroups.parentGroupsOf(plan).filter(group => group !== 'resources'),
+			}};
+			const parentName = sharesParent ? this.sharing.parentOf(plan)?.name ?? 'the parent plan' : null;
 			const poolFolder = this.pool.status(plan) === null ? null : this.planFolderName(plan);
 			return solver.solve(unlimited, lockedNodes).pipe(
 				map((result): CalculationFailure => {
@@ -83,9 +94,11 @@ export class SolveFailureDiagnoser
 							tabs: [],
 						};
 					}
-					const problems = this.shortfalls(plan, data, limits, result.nodes);
+					const problems = this.shortfalls(plan, data, limits, result.nodes, parentName);
 					return {
-						message: problems.length > 0 ? '' : 'The raw resource limits are too low, or a needed resource is off.',
+						message: problems.length > 0 ? '' : parentName !== null
+							? `The raw resources left over from ${parentName} are not enough, or a needed resource is off.`
+							: 'The raw resource limits are too low, or a needed resource is off.',
 						problems,
 						tabs: ['resources'],
 					};
@@ -99,7 +112,7 @@ export class SolveFailureDiagnoser
 	}
 
 	/** What the calculation without limits used, against the limits the plan has. */
-	private shortfalls(plan: Plan, data: Data, limits: Record<string, number>, nodes: Node[]): CalculationProblem[]
+	private shortfalls(plan: Plan, data: Data, limits: Record<string, number>, nodes: Node[], parentName: string | null): CalculationProblem[]
 	{
 		const used = new Map<string, {item: Item; amount: number}>();
 		nodes.filter((node): node is MineNode => node instanceof MineNode).forEach(node => {
@@ -121,8 +134,11 @@ export class SolveFailureDiagnoser
 			}
 			const limit = limits[className];
 			if (limit !== undefined && amount > limit + SolveFailureDiagnoser.TOLERANCE) {
+				const available = this.rateFormatter.rate(limit, item);
 				problems.push({kind: 'resource-short', itemClassName: className, needed: amount, limit,
-					text: `Not enough ${item.name}: needs ${needed}, your limit is ${this.rateFormatter.rate(limit, item)}.`});
+					text: parentName !== null
+						? `Not enough ${item.name}: needs ${needed}, ${parentName} leaves ${available} for this subplan.`
+						: `Not enough ${item.name}: needs ${needed}, your limit is ${available}.`});
 			}
 		});
 		return problems;

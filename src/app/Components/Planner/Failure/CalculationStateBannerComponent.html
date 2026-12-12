@@ -1,7 +1,10 @@
 @switch (state()) {
 	@case ('failed') {
 		@if (failure(); as failure) {
-			<div class="csb csb-failed" [class.csb-panel]="variant !== 'canvas'" role="alert">
+			<div class="csb csb-failed" [class.csb-panel]="variant !== 'canvas'" [class.csb-dismissible]="dismissible && variant === 'canvas'" role="alert">
+				@if (dismissible && variant === 'canvas') {
+					<button type="button" class="btn-close btn-close-white csb-close" aria-label="Close" (click)="dismiss()"></button>
+				}
 				@if (variant === 'calculator') {
 					<div class="csb-title"><fa-icon [icon]="faCircleExclamation"></fa-icon><span><b>Couldn't calculate.</b>&ngsp;The reason and possible fixes are shown over the graph.</span></div>
 				} @else if (variant === 'panel') {

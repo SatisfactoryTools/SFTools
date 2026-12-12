@@ -1,4 +1,4 @@
-<calculation-state-banner/>
+<calculation-state-banner [dismissible]="true"/>
 @if (planManager.remoteUpdate(); as update) {
 	<div class="remote-update" role="status">
 		<fa-icon [icon]="faRotate"></fa-icon>

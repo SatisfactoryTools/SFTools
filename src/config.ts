@@ -7,6 +7,7 @@ import {AuthInterceptor} from '@src/Model/Auth/AuthInterceptor';
 import {ApiCallLogInterceptor} from '@src/Model/Errors/ApiCallLogInterceptor';
 import {AppErrorHandler} from '@src/Model/Errors/AppErrorHandler';
 import {RetryInterceptor} from '@src/Model/API/RetryInterceptor';
+import {RequestCompressionInterceptor} from '@src/Model/API/RequestCompressionInterceptor';
 import {OfficialAppOnlyInterceptor} from '@src/Model/API/OfficialAppOnlyInterceptor';
 import {ConnectivityInterceptor} from '@src/Model/Network/ConnectivityInterceptor';
 import {LastKnownResponseInterceptor} from '@src/Model/Network/LastKnownResponseInterceptor';
@@ -33,6 +34,7 @@ export const config: ApplicationConfig = {
 		// Order matters: the website's last-known copy answers only once the retries gave up, the offline cache answers before anything is retried, connectivity sees every attempt, and the retry sits outside the auth handling so a retried request re-runs the token logic.
 		{provide: HTTP_INTERCEPTORS, useClass: LastKnownResponseInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: OfflineCacheInterceptor, multi: true},
+		{provide: HTTP_INTERCEPTORS, useClass: RequestCompressionInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: RetryInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: ConnectivityInterceptor, multi: true},
 		{provide: HTTP_INTERCEPTORS, useClass: OfficialAppOnlyInterceptor, multi: true},

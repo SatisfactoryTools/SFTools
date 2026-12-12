@@ -6,6 +6,7 @@ import {ShareCreateRequest} from '@src/Model/API/Schema/Shares/ShareCreateReques
 import {ShareCreateResponse} from '@src/Model/API/Schema/Shares/ShareCreateResponse';
 import {SharePayload} from '@src/Model/API/Schema/Shares/SharePayload';
 import {VisitedSharesResponse} from '@src/Model/API/Schema/Shares/VisitedSharesResponse';
+import {CompressedRequest} from '@src/Model/API/CompressedRequest';
 
 @Injectable({providedIn: 'root'})
 export class SharesApiService
@@ -17,7 +18,7 @@ export class SharesApiService
 
 	public createShare(request: ShareCreateRequest): Observable<ShareCreateResponse>
 	{
-		return this.http.post<ShareCreateResponse>(`${env.apiUrl}/v1/shares`, request);
+		return this.http.post<ShareCreateResponse>(`${env.apiUrl}/v1/shares`, request, {context: CompressedRequest.context()});
 	}
 
 	public getShare(uuid: string): Observable<SharePayload>

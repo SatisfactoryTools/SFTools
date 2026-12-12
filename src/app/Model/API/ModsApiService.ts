@@ -5,6 +5,7 @@ import {map} from 'rxjs/operators';
 import {env} from '@env/env';
 import {Mod} from '@src/Model/API/Schema/Mods/Mod';
 import {ModVersion} from '@src/Model/API/Schema/Mods/ModVersion';
+import {CompressedRequest} from '@src/Model/API/CompressedRequest';
 
 @Injectable({providedIn: 'root'})
 export class ModsApiService
@@ -43,12 +44,12 @@ export class ModsApiService
 
 	public createModVersion(modId: string, name: string, data: object | null): Observable<ModVersion>
 	{
-		return this.http.post<ModVersion>(`${this.base}/${modId}/versions`, {name, data});
+		return this.http.post<ModVersion>(`${this.base}/${modId}/versions`, {name, data}, {context: CompressedRequest.context()});
 	}
 
 	public updateModVersion(modId: string, versionId: string, fields: {name?: string; data?: object | null}): Observable<ModVersion>
 	{
-		return this.http.put<ModVersion>(`${this.base}/${modId}/versions/${versionId}`, fields);
+		return this.http.put<ModVersion>(`${this.base}/${modId}/versions/${versionId}`, fields, {context: CompressedRequest.context()});
 	}
 
 	public deleteModVersion(modId: string, versionId: string): Observable<void>

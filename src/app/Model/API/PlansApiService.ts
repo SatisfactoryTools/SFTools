@@ -6,6 +6,7 @@ import {NameLimit} from '@src/Model/API/NameLimit';
 import {PlanLinkPayload} from '@src/Model/API/Schema/Plans/PlanLinkPayload';
 import {PlanSchema} from '@src/Model/API/Schema/Plans/PlanSchema';
 import {PlansListResponse} from '@src/Model/API/Schema/Plans/PlansListResponse';
+import {CompressedRequest} from '@src/Model/API/CompressedRequest';
 
 @Injectable({providedIn: 'root'})
 export class PlansApiService
@@ -22,7 +23,7 @@ export class PlansApiService
 
 	public createPlan(versionId: string, id: string, name: string, folder: string | null, parent: string | null, data: string, linkAccess?: boolean): Observable<PlanSchema>
 	{
-		return this.http.post<PlanSchema>(this.plansBase(versionId), {id, name: NameLimit.clamp(name), folder, parent, data, linkAccess});
+		return this.http.post<PlanSchema>(this.plansBase(versionId), {id, name: NameLimit.clamp(name), folder, parent, data, linkAccess}, {context: CompressedRequest.context()});
 	}
 
 	public getPlan(versionId: string, id: string): Observable<PlanSchema>
@@ -32,7 +33,7 @@ export class PlansApiService
 
 	public updatePlan(versionId: string, id: string, revision: number, fields: {name?: string; data?: string; linkAccess?: boolean}): Observable<PlanSchema>
 	{
-		return this.http.put<PlanSchema>(`${this.plansBase(versionId)}/${id}`, {...NameLimit.clampFields(fields), revision});
+		return this.http.put<PlanSchema>(`${this.plansBase(versionId)}/${id}`, {...NameLimit.clampFields(fields), revision}, {context: CompressedRequest.context()});
 	}
 
 	public getPlanByLink(id: string): Observable<PlanLinkPayload>
