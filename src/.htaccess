@@ -21,6 +21,10 @@ DirectoryIndex index.php index.html
 	RewriteCond %{REQUEST_FILENAME} -d
 	RewriteRule . - [R=404,L]
 
+	# The server falls back to index.html for any missing file; a chunk removed by a deploy must 404, not load as HTML.
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteRule \.(js|mjs|css|map|json|wasm|ico|gif|jpg|jpeg|png|webp|svg|eot|ttf|otf|woff|woff2)$ - [R=404,L]
+
 	# sitemap.php exists only when the deploy added it, like index.php.
 	RewriteCond %{DOCUMENT_ROOT}/sitemap.php -f
 	RewriteRule ^sitemap\.xml$ sitemap.php [L]

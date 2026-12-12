@@ -4,6 +4,7 @@ import {ErrorKind} from '@src/Model/Errors/ErrorKind';
 import {OfficialAppOnlyResponse} from '@src/Model/API/OfficialAppOnlyResponse';
 import {ConnectivityService} from '@src/Model/Network/ConnectivityService';
 import {ApiUrl} from '@src/Model/API/ApiUrl';
+import {BrowserEnvironment} from '@src/Model/Errors/BrowserEnvironment';
 
 @Injectable({providedIn: 'root'})
 export class ErrorClassifier
@@ -55,7 +56,7 @@ export class ErrorClassifier
 	/** Safari runs userscripts (and some extensions' injected code) as "user-script:N" frames, which have no URL. */
 	private static readonly USER_SCRIPT_FRAME = /(^|[\s@(])user-script:\d/m;
 
-	public constructor(private readonly connectivity: ConnectivityService)
+	public constructor(private readonly connectivity: ConnectivityService, private readonly environment: BrowserEnvironment)
 	{
 	}
 
@@ -94,7 +95,7 @@ export class ErrorClassifier
 		if (error instanceof Error && (this.injectedScriptSyntaxError(error) || this.thrownByOthers(error))) {
 			return 'ignore';
 		}
-		return 'report';
+		return this.environment.isGenuine() ? 'report' : 'ignore';
 	}
 
 	private isPlainObject(error: unknown): boolean

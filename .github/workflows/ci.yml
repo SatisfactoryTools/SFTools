@@ -117,6 +117,14 @@ jobs:
                 run: |
                     ssh deploy-target "
                       cd '$DEPLOY_PATH' &&
+                      if [ -d current/ ]; then
+                        for dir in . media; do
+                          [ -d \"current/\$dir\" ] || continue
+                          mkdir -p \"releases/$RELEASE/\$dir\" &&
+                          find \"current/\$dir/\" -maxdepth 1 -regextype posix-extended -type f -mtime -7 ! -name boot-fallback.js -regex '.*-[0-9A-Za-z_-]{8}\.(js|mjs|css|woff2?|ttf)' \
+                            -exec cp -np {} \"releases/$RELEASE/\$dir/\" \; ;
+                        done
+                      fi;
                       ln -s 'releases/$RELEASE' current.tmp &&
                       mv -T current.tmp current &&
                       ls -1dt releases/*/ | tail -n +6 | xargs -r rm -rf
