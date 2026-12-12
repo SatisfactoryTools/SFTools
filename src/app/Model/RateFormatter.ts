@@ -101,7 +101,8 @@ export class RateFormatter
 
 	private format(value: number, digits: number): string
 	{
-		let text = value.toFixed(Math.max(0, digits));
+		// A cleared rate input leaves null in the request until the user types again.
+		let text = (value ?? 0).toFixed(Math.max(0, digits));
 		// Only with a fractional part - never strip integer zeroes. No regex: this runs in every template, and Firefox's
 		// regex engine throws "too much recursion" when the view tree leaves it little stack.
 		if (text.includes('.')) {
